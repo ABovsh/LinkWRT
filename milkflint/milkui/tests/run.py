@@ -188,7 +188,9 @@ class Router:
 
     def settle(self) -> None:
         """Until the services of the start have run (OpenWrt's 'done' is the last)."""
-        self.sh("i=0; while [ $i -lt 120 ] && { pidof procd >/dev/null; ps w | grep -q '[/]etc/rc.d/S\\|[r]c.common\\|[f]w4\\|[f]irewall4\\|[h]otplug-call'; }; do sleep 1; i=$((i+1)); done; sleep 6")
+        # quiet for eight seconds in a row: a slow router loads its firewall in more than one go
+        busy = "[/]etc/rc.d/S\\|[r]c.common\\|[f]w4\\|[f]irewall4\\|[h]otplug-call"
+        self.sh(f"i=0; q=0; while [ $i -lt 240 ] && [ $q -lt 8 ]; do if ps w | grep -q '{busy}'; then q=0; else q=$((q+1)); fi; sleep 1; i=$((i+1)); done")
         self.sh("i=0; while [ -x /etc/init.d/banip ] && [ $i -lt 60 ] && ! /etc/init.d/banip status 2>/dev/null | grep -q 'status.*active'; do sleep 1; i=$((i+1)); done; [ ! -x /etc/init.d/banip ] || sleep 8")
 
     def restart(self) -> None:
@@ -237,7 +239,7 @@ class Router:
             echo "@@firewall"; nft -s list ruleset | sed 's/counter packets [0-9]* bytes [0-9]*/counter/; s/ # handle .*//' | grep -v 'expires'
             echo "@@kernel"; sysctl -a 2>/dev/null | grep -E '^net\.(core|ipv4|ipv6|netfilter)' | grep -vE 'nf_conntrack_count|random|_id |stable_secret|dentry|netdev_rss_key|tcp_fastopen_key|inode-nr|hop_limit|mtu|fib_info|base_reachable|error_|file-nr'
             echo "@@network"; ip addr | sed 's/^[0-9]*: //' | grep -vE 'valid_lft|dynamic'; ip rule; ip route | sort; ls /sys/class/net/br-lan/brif
-            echo "@@programs"; ps w | awk 'NR>1 && $3 != "0" {$1=$2=$3=$4=""; print}' | sed 's/^ *//' | grep -vE '^(\{|\[|ps |awk|sed|grep|sort|ash|-ash|sh |dropbear|/usr/sbin/dropbear|sleep|udhcpc|/bin/ash|/bin/login|/usr/sbin/uhttpd|ubus call network.interface)|milkui|sshd|xargs' | sort -u
+            echo "@@programs"; ps w | awk 'NR>1 && $3 != "0" {$1=$2=$3=$4=""; print}' | sed 's/^ *//' | grep -vE '^(\{|\[|ps |awk|sed|grep|sort|ash|-ash|sh |dropbear|/usr/sbin/dropbear|flock |utpl |nft |/usr/sbin/nft |sleep|udhcpc|/bin/ash|/bin/login|/usr/sbin/uhttpd|ubus call network.interface)|milkui|sshd|xargs' | sort -u
             """,
             seconds=60,
         )
