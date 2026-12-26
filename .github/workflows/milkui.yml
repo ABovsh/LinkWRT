@@ -55,7 +55,12 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build
-        run: python3 milkflint/milkui/build.py --next --apk docker --out milkui
+        run: |
+          python3 milkflint/milkui/build.py --next --apk docker --out milkui
+          # the same as a source, with a key that is only for this test
+          mkdir key
+          openssl ecparam -name prime256v1 -genkey -noout -out key/test.pem
+          python3 milkflint/milkui/build.py --next --apk docker --out source --key key/test.pem --source http://10.0.2.2:18473
 
       - name: Keep the package
         uses: actions/upload-artifact@v4
@@ -63,6 +68,41 @@ jobs:
           name: milkui
           path: milkui/*.apk
           retention-days: 14
+
+      - name: Keep the source for the installer test
+        uses: actions/upload-artifact@v4
+        with:
+          name: source
+          path: source
+          retention-days: 1
+
+  installer:
+    name: The installer${{ matrix.machine == 'mips' && ' on a small router' || ', an update, and an upgrade of OpenWrt' }}
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [x86, mips]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: The source
+        uses: actions/download-artifact@v4
+        with:
+          name: source
+          path: source
+
+      - name: QEMU
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ${{ matrix.machine == 'mips' && 'qemu-system-mips' || 'qemu-system-x86' }} e2fsprogs >/dev/null
+          sudo chmod 666 /dev/kvm || true
+
+      - name: Install it as a person does
+        run: python3 -u milkflint/milkui/tests/run.py source --part install --machine ${{ matrix.machine }}
 
   machine:
     name: ${{ matrix.name }}

@@ -2,12 +2,16 @@
 """Make the MilkUI package from the source of MilkFlint4.
 
     python3 milkflint/milkui/build.py [--apk PATH-OF-APK] [--out FOLDER] [--review]
+        [--key PRIVATE-KEY [--source ADDRESS]]
 
 There is one source: the interface (milkflint/ui) and its router side
 (package/milkflint/milkflint-ui). This copies both, leaves out what is only for
 the firmware or a Flint, gives everything the name MilkUI, builds it, and packs
 an apk that fits every processor. Nothing in the tree changes. --review writes
 the checksums in reviewed.txt again, after you looked at what changed.
+
+With --key the folder is a whole source: the signed package, the signed list, and
+install.sh. A router trusts it by the public half of the key, which is in both.
 
 It stops when something of the Flint is left in the result.
 """
@@ -33,6 +37,9 @@ SOURCE = ROOT / "package/milkflint/milkflint-ui/files"
 VERSION = (HERE / "version").read_text().strip()
 
 ALPINE = "alpine:3.23"
+# where routers get MilkUI, and the key they know it by
+ADDRESS = "https://raw.githubusercontent.com/REFFIXX/MilkUI/apk"
+PUBLIC_KEY = HERE / "milkui.pem"
 # In this order. The files that describe each router keep its real name.
 WORDS = [
     ("REFFIXX/MilkFlint4", "REFFIXX/MilkUI"), ("flint4-home", "router-home"), ("Milkflint", "Milkui"),
@@ -116,7 +123,7 @@ def put(source: Path, target: Path, mode: int = 0o644) -> None:
     target.chmod(mode)
 
 
-def lay_out(work: Path, dist: Path) -> Path:
+def lay_out(work: Path, dist: Path, address: str, public_key: str) -> Path:
     """The files where the package puts them (as the Makefile of milkflint-ui does)."""
     files, own, root = work / "files", work / "own", work / "root"
     copy_renamed(SOURCE, files, skip=lambda p: p.parts[:2] in WITHOUT or p.parts[:3] in WITHOUT, keep_names=lambda p: p.parts[0] == "boards")
@@ -155,6 +162,13 @@ def lay_out(work: Path, dist: Path) -> Path:
     put(own / "start-page", root / "usr/libexec/milkui/start-page", 0o755)
     put(own / "luci-closed.uc", root / "usr/share/milkui/luci-closed.uc")
     put(own / "first-start", root / "etc/uci-defaults/90-milkui", 0o755)
+    # the source, and what gets MilkUI again after an upgrade of OpenWrt took the package away
+    put(own / "back", root / "etc/init.d/milkui-back", 0o755)
+    for name, text in (("etc/apk/keys/milkui.pem", public_key), ("etc/apk/repositories.d/milkui.list", f"{address}/packages.adb\n")):
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(text)
+    with open(root / "lib/upgrade/keep.d/milkui", "a") as keep:
+        keep.write("# So that MilkUI comes back after an upgrade of OpenWrt.\n/etc/init.d/milkui-back\n/etc/rc.d/S99milkui-back\n/etc/apk/keys/milkui.pem\n/etc/apk/repositories.d/milkui.list\n")
     return root
 
 
@@ -194,6 +208,34 @@ def problems(root: Path) -> list[str]:
 def inspect(root: Path) -> None:
     if found := problems(root):
         fail(f"{len(found)} things that MilkUI must not have:\n  " + "\n  ".join(found[:40]))
+
+
+def apk_command(apk: str, command: list[str], folders: dict[Path, str]) -> None:
+    """apk that makes something: a program of this computer, or Alpine's in Docker."""
+    if apk == "docker":
+        mounts = [part for folder, mode in folders.items() for part in ("-v", f"{folder}:{folder}:{mode}")]
+        command = ["docker", "run", "--rm", "--network", "none", "--user", f"{os.getuid()}:{os.getgid()}", "-e", "SOURCE_DATE_EPOCH=0", *mounts, ALPINE, "apk", *command]
+    else:
+        command = [apk, *command]
+    subprocess.run(command, check=True, env={**os.environ, "SOURCE_DATE_EPOCH": "0"}, stdout=subprocess.DEVNULL)
+
+
+def make_source(out: Path, apk: str, key: Path, address: str, public_key: str) -> None:
+    """The signed list of the packages, and the installer."""
+    packages = sorted(out.glob("milkui-*.apk"))
+    for package in packages:
+        apk_command(apk, ["adbsign", "--allow-untrusted", "--reset-signatures", "--sign-key", str(key), str(package)], {out: "rw", key.parent: "ro"})
+    # with --next: before the update there was only the first one
+    for name, there in (("packages.adb", packages), ("packages-first.adb", packages[:1])):
+        if name == "packages.adb" or len(packages) > 1:
+            apk_command(apk, ["mkndx", "--allow-untrusted", "--sign-key", str(key), "--output", str(out / name), *map(str, there)], {out: "rw", key.parent: "ro"})
+    text = (HERE / "files/install.sh").read_text()
+    room = max(p.stat().st_size for p in packages) // 1024 * 2
+    for name, value in {"SOURCE": address, "NEED": str(room), "KEY": public_key.strip()}.items():
+        text = text.replace(f"@{name}@", value.replace("\n", "\n\t") if name == "KEY" else value)
+    if left := re.search(r"@[A-Z]+@", text):
+        fail(f"install.sh still has {left[0]}")
+    (out / "install.sh").write_text(text)
 
 
 def pack(work: Path, root: Path, apk: str, out: Path, version: str) -> Path:
@@ -263,6 +305,8 @@ def main() -> None:
     parser.add_argument("--check", action="store_true", help="only see that reviewed.txt is up to date, and that the guards work")
     parser.add_argument("--review", action="store_true")
     parser.add_argument("--next", action="store_true", help="also pack it as a later version, to test an update")
+    parser.add_argument("--key", type=Path, help="the private key: also make the source that routers install from")
+    parser.add_argument("--source", default=ADDRESS, help="the address of that source")
     options = parser.parse_args()
     reviewed(options.review)
     if options.review:
@@ -273,12 +317,19 @@ def main() -> None:
         return
     with tempfile.TemporaryDirectory(prefix="milkui-") as folder:
         work = Path(folder)
-        root = lay_out(work, build_ui(work))
+        public_key = PUBLIC_KEY.read_text()
+        if options.key:
+            public_key = subprocess.run(["openssl", "ec", "-in", options.key, "-pubout"], check=True, capture_output=True, text=True).stdout
+            if options.source == ADDRESS and public_key != PUBLIC_KEY.read_text():
+                fail("this is not the key that routers know MilkUI by")
+        root = lay_out(work, build_ui(work), options.source, public_key)
         inspect(root)
         size = sum(p.stat().st_size for p in root.rglob("*") if p.is_file())
         package = pack(work, root, options.apk, options.out.resolve(), VERSION)
         if options.next:
             pack(work, root, options.apk, options.out.resolve(), re.sub(r"-r\d+$", "-r99", VERSION))
+        if options.key:
+            make_source(options.out.resolve(), options.apk, options.key.resolve(), options.source, public_key)
     print(f"{package} ({package.stat().st_size // 1024} KB, {size // 1024} KB unpacked)")
 
 

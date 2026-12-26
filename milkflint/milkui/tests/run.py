@@ -2,6 +2,7 @@
 """Install MilkUI on a plain OpenWrt and see that it is a good guest.
 
     python3 run.py APK [NEXT-APK] [--machine x86|mips|arm] [--part guest|owner|pages|wifi|ap] [--images FOLDER]
+    python3 run.py SOURCE-FOLDER --part install [--machine x86|mips|arm]
 
 The machine is an untouched OpenWrt of images.txt in QEMU. Parts:
   guest   nothing of the router changes with the install, a restart, the other start page, an
@@ -10,12 +11,15 @@ The machine is an untouched OpenWrt of images.txt in QEMU. Parts:
   pages   every page opens without an error, and the pages save (pages.mjs, features.txt)
   wifi    the same on a router with one radio and the basic wpad
   ap      the same on a simple access point: one network, no DHCP, no firewall
+  install the line of the README, with a source of build.py --key: the question, each reason to say
+          no, an update, a wrong key, an upgrade of OpenWrt (x86) after which MilkUI comes back
 """
 
 from __future__ import annotations
 
 import argparse
 import difflib
+import gzip
 import hashlib
 import json
 import os
@@ -26,10 +30,12 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
 import zlib
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -380,12 +386,161 @@ def pages(router: Router, apk: Path, kind: str) -> None:
     check(f"the page tests of the firmware ({len(names)})", "not ok" not in out and out.count("ok - ") >= len(names))
 
 
+class Source:
+    """The folder of build.py --key --source http://10.0.2.2:PORT, as a web address for the router."""
+
+    def __init__(self, folder: Path):
+        # the first version, until the test asks for the next one
+        self.folder, self.answers, self.first = folder, True, True
+        self.address = re.search(r"^SOURCE='(.*)'$", (folder / "install.sh").read_text(), re.M)[1]
+        outer = self
+
+        class Handler(SimpleHTTPRequestHandler):
+            def translate_path(self, path: str) -> str:
+                name = path.rsplit("/", 1)[-1]
+                return str(outer.folder / ("packages-first.adb" if outer.first and name == "packages.adb" else name))
+
+            def do_GET(self) -> None:
+                if outer.answers:
+                    super().do_GET()
+                else:
+                    self.send_error(503)
+
+            def log_message(self, *_args) -> None:
+                pass
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", int(self.address.rsplit(":", 1)[1])), Handler)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+
+def install(router: Router, folder: Path, images: Path) -> None:
+    source = Source(folder)
+    line = f"wget -qO- {source.address}/install.sh"
+    run = f'sh -c "$({line})"'
+    before = router.state()
+
+    def refuses(text: str, change: str, back: str, words: str, how: str = f"{run} sh replace") -> None:
+        router.sh(change)
+        out = router.sh(f"{how} </dev/null; echo status $?", seconds=90)
+        router.sh(back)
+        left = router.sh("ls /etc/apk/keys/milkui.pem /etc/apk/repositories.d/milkui.list /www/milkui.html /etc/config/milkui 2>/dev/null")
+        check(f"it says no: {text}", words in out and "status 1" in out and left == "", f"{out[-500:]} {left}")
+
+    release = "cp /etc/openwrt_release /tmp/release; sed -i \"s/^DISTRIB_%s=.*/DISTRIB_%s='%s'/\" /etc/openwrt_release"
+    again = "cp /tmp/release /etc/openwrt_release"
+    refuses("an older OpenWrt", release % ("RELEASE", "RELEASE", "24.10.5"), again, "needs OpenWrt 25.12")
+    refuses("the firmware of GL.iNet", release % ("RELEASE", "RELEASE", "21.02-SNAPSHOT"), again, "needs OpenWrt 25.12")
+    refuses("a MilkFlint router", release % ("ID", "ID", "MilkFlint4"), again, "has it already")
+    refuses("a switch without DSA", "printf '#!/bin/sh\\necho Found: switch0\\n' >/usr/bin/swconfig; chmod +x /usr/bin/swconfig", "rm /usr/bin/swconfig", "old swconfig")
+    refuses("a choice it does not know", "", "", "is not a choice", f"{run} sh perhaps")
+    refuses("nobody to answer", "", "", "nobody can answer", run)
+    script = (folder / "install.sh").read_bytes()
+    router.sh("cat >/tmp/i.sh", script)
+    source.answers = False
+    refuses("the source is away", "", "", "source does not answer", "sh /tmp/i.sh replace")
+    source.answers = True
+    # a list that somebody else signed
+    other = subprocess.run(["sh", "-c", "openssl ecparam -name prime256v1 -genkey -noout | openssl ec -pubout 2>/dev/null"], check=True, capture_output=True, text=True).stdout.strip()
+    wrong = re.sub(rb"-----BEGIN PUBLIC KEY-----.*?-----END PUBLIC KEY-----", other.replace("\n", "\n\t").encode(), script, flags=re.S)
+    router.sh("cat >/tmp/other.sh", wrong)
+    refuses("a source with the wrong key", "", "", "source does not answer", "sh /tmp/other.sh replace")
+    router.sh("rm -f /tmp/*.sh /tmp/release /tmp/milkui-install.log")
+    same("after all of that the router is as it was", before, router.state(), False)
+
+    # as a person does it: the line of the README in a terminal, a wrong answer, and then 2
+    def ask(answers: str, command_line: str = run, leave: bool = False) -> str:
+        command = ["ssh", "-tt", "-q", "-p", str(router.ssh_port), "-i", router.key, "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null", "root@127.0.0.1", command_line]
+        talk = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        time.sleep(6 * router.slow)
+        for answer in answers:
+            talk.stdin.write(answer.encode() + b"\r")
+            talk.stdin.flush()
+            time.sleep(1)
+        if leave:
+            # the window is closed while it installs
+            router.sh("i=0; while [ $i -lt 60 ] && ! ps w | grep -q '[a]pk add milkui'; do sleep 1; i=$((i+1)); done")
+            talk.kill()
+            talk.wait()
+            router.sh("i=0; while [ $i -lt 90 ] && [ \"$(uci -q get milkui.luci.start)\" != luci ]; do sleep 1; i=$((i+1)); done; sleep 5")
+            return ""
+        # the terminal stays open until the end
+        limit = threading.Timer(170 * router.slow, talk.kill)
+        limit.start()
+        out = talk.stdout.read().decode("utf8", "replace")
+        limit.cancel()
+        talk.wait()
+        return out
+
+    out = ask("72")
+    check("the question, a wrong answer, and next to LuCI", "Type 1 or 2" in out and "Done." in out and "/milkui/" in out, out[-1200:])
+    time.sleep(5 * router.slow)
+    router.settle()
+    start_pages(router, "luci", "installed next to LuCI")
+    same("the install changes nothing of the router", before, router.state(), True)
+    first = router.sh("cat /usr/share/milkui/addon")
+    out = router.sh("apk del milkui 2>&1; echo status $?; ls /etc/apk/keys/milkui.pem /etc/apk/repositories.d/milkui.list /etc/init.d/milkui-back /etc/rc.d/*milkui* 2>/dev/null; rm -rf /etc/config/milkui", seconds=60)
+    check("removed, with its source and key", out.endswith("status 0"), out[-500:])
+
+    ask("2", leave=True)
+    start_pages(router, "luci", "the terminal was closed in the middle")
+    router.sh("apk del milkui; rm -rf /etc/config/milkui", seconds=60)
+
+    out = ask("1", f"{line} | sh")
+    check("also with the script as the input, and in the place of LuCI", "Done." in out, out[-1200:])
+    time.sleep(5 * router.slow)
+    start_pages(router, "milkui", "installed in the place of LuCI")
+
+    # an update comes with OpenWrt's own package manager, or with the line again
+    source.first = False
+    out = router.sh(f"{run}; echo status $?", seconds=100)
+    newest = router.sh("cat /usr/share/milkui/addon")
+    check("the line again: no question, and the newest version", "status 0" in out and "How do you" not in out and newest != first, f"{newest} {out[-600:]}")
+    time.sleep(5 * router.slow)
+    start_pages(router, "milkui", "after the update")
+
+    if router.machine == "x86":
+        router.sh("uci set milkui.mine=mine; uci set milkui.mine.kept=1; uci commit milkui; sync")
+        # the way of a person: OpenWrt's own upgrade, with the settings kept
+        router.sh("cat >/tmp/new.img.gz", gzip.compress((images / "x86.img").read_bytes(), 1))
+        test = router.sh("sysupgrade -T /tmp/new.img.gz 2>&1; echo status $?")
+        check("OpenWrt takes its image", "status 0" in test, test)
+        boot = router.sh("cat /proc/sys/kernel/random/boot_id")
+        source.answers = False
+        router.sh("(sleep 1; sysupgrade /tmp/new.img.gz) >/dev/null 2>&1 &")
+        gone = False
+        for _ in range(120):
+            time.sleep(1)
+            try:
+                now = router.sh("cat /proc/sys/kernel/random/boot_id", seconds=6)
+                if re.fullmatch(r"[0-9a-f-]{36}", now) and now != boot:
+                    gone = router.sh("[ -e /usr/share/milkui/addon ] || echo gone") == "gone"
+                    break
+            except subprocess.TimeoutExpired:
+                continue
+        check("the upgrade took MilkUI away", gone)
+        text, luci = router.web("/")[2], router.web("/cgi-bin/luci/")
+        check("until it is back, LuCI is there", "cgi-bin/luci" in text and luci[0] in (200, 403), f"{text[:200]} {luci[:2]}")
+        time.sleep(15)
+        source.answers = True
+        for _ in range(80):
+            time.sleep(1)
+            if router.sh("cat /usr/share/milkui/addon 2>/dev/null") == newest:
+                break
+        else:
+            check("MilkUI comes back by itself", False, router.sh("ps w | grep -i milkui; cat /tmp/milkui-back.log; logread | grep -v dropbear | tail -20"))
+        time.sleep(6)
+        start_pages(router, "milkui", "back after the upgrade")
+        check("with its settings", router.sh("uci -q get milkui.mine.kept") == "1", router.sh("cat /etc/config/milkui"))
+        router.settle()
+        same("and the router is as it was", before, router.state(), True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("apk", type=Path)
     parser.add_argument("next", type=Path, nargs="?")
     parser.add_argument("--machine", choices=MACHINES, default="x86")
-    parser.add_argument("--part", choices=("guest", "owner", "pages", "wifi", "ap"), default="guest")
+    parser.add_argument("--part", choices=("guest", "owner", "pages", "wifi", "ap", "install"), default="guest")
     parser.add_argument("--images", type=Path, default=HERE / "images")
     options = parser.parse_args()
     # stopped from outside: the machine goes too
@@ -397,7 +552,9 @@ def main() -> None:
             router.start()
             router.first_setup()
             router.settle()
-            if options.part in ("pages", "wifi", "ap"):
+            if options.part == "install":
+                install(router, options.apk, options.images)
+            elif options.part in ("pages", "wifi", "ap"):
                 pages(router, options.apk, options.part)
             else:
                 guest(router, options.apk, options.next, options.part == "owner")

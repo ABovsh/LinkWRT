@@ -1,0 +1,24 @@
+#!/bin/sh /etc/rc.common
+# An OpenWrt upgrade keeps this file, the settings and the source of MilkUI, and takes the packages
+# away. Then this gets MilkUI again, as soon as there is internet. While MilkUI is there, it does nothing.
+START=99
+EXTRA_COMMANDS=get
+
+# Not as a service of procd: the install starts this file again, and procd would then end the install.
+start() {
+	[ -e /usr/share/milkui/addon ] || /etc/init.d/milkui-back get </dev/null >/dev/null 2>&1 &
+}
+
+get() {
+	local try=0
+	while [ $try -lt 120 ] && [ ! -e /usr/share/milkui/addon ]; do
+		apk --wait 300 update >/dev/null 2>&1
+		if apk --wait 300 add milkui >/tmp/milkui-back.log 2>&1; then
+			logger -t milkui 'MilkUI is back after the upgrade of OpenWrt'
+			rm -f /tmp/milkui-back.log
+			return 0
+		fi
+		try=$((try + 1))
+		sleep 30
+	done
+}
