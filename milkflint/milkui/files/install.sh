@@ -84,7 +84,9 @@ main() {
 		give_up 'its source does not answer.' "Is the router online, and is its clock right? It says: $(date). More in $log"
 	say 'Installing...'
 	# from here on it finishes, also when the window of the terminal is closed
-	trap '' HUP INT TERM PIPE
+	# Not TERM: with it a lock of OpenWrt can't be given back, and the install waits for ever.
+	trap '' HUP INT PIPE
+	trap - TERM
 	# what is there already stays as it is: only packages that are missing come with it
 	apk add milkui >"$log" 2>&1 || { cat "$log" >&2; give_up 'the package manager said no (see above). Nothing of your settings has changed.'; }
 	[ -z "$now" ] || apk upgrade milkui >>"$log" 2>&1

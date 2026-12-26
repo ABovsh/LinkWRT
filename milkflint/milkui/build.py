@@ -282,8 +282,19 @@ def pack(work: Path, root: Path, apk: str, out: Path, version: str) -> Path:
     return package
 
 
+def signals(text: str) -> bool:
+    """A script that ignores TERM hands that to `lock`, which is told to let go with TERM. On a slow
+    router the install then waits for ever, now and then."""
+    return not re.search(r"^\s*trap\s+(''|\"\")\s.*\b(TERM|15)\b", text, re.M)
+
+
 def self_test() -> None:
     """Each guard has to catch what it is for."""
+    if signals("trap '' HUP TERM\n") or not signals("trap '' HUP\ntrap - TERM\n"):
+        fail("self-test: ignoring TERM")
+    for script in sorted((HERE / "files").iterdir()):
+        if not signals(script.read_text()):
+            fail(f"{script.name} ignores TERM")
     with tempfile.TemporaryDirectory() as folder:
         for name, text, bad in (
             ("www/x.js", "see github.com/REFFIXX/MilkFlint4", True), ("www/x.js", "The Flint 4 has", True), ("www/x.js", "MilkUI", False),
