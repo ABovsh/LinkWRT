@@ -96,7 +96,7 @@ jobs:
         run: python3 scripts/upstream-watch.py
 
       - name: Wait for a build of MilkFlint2 on this PC
-        run: scripts/wait-for-milkflint2.sh
+        run: scripts/wait-for-pc.sh
 
       # git writes only the files that changed, so make sees what is new
       - name: Sync the source into the build tree

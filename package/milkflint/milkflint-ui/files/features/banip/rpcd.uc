@@ -907,7 +907,7 @@ function feed(req) {
 		own.feeds[name] = f;
 		mkdir('/etc/milkflint', 0o700);
 		chmod('/etc/milkflint', 0o700);
-		b.write_atomic(b.OWN_FEEDS, sprintf('%.J\n', own), 0o644);
+		b.write_atomic(b.OWN_FEEDS, sprintf('%.J\n', own), 0o600);
 		const s = b.sync_custom(true);
 		return (s == 'error') ? fail('write') : ok({ action: after_feed_change(c, [ name ]) });
 	}
@@ -918,7 +918,7 @@ function feed(req) {
 		if (state == 'edited')
 			return fail('edited');
 		delete own.feeds[name];
-		b.write_atomic(b.OWN_FEEDS, sprintf('%.J\n', own), 0o644);
+		b.write_atomic(b.OWN_FEEDS, sprintf('%.J\n', own), 0o600);
 		const s = b.sync_custom(true);
 		if (s == 'error')
 			return fail('write');
@@ -963,7 +963,7 @@ function feed(req) {
 		}
 		for (let n, f in take)
 			own.feeds[n] = f;
-		b.write_atomic(b.OWN_FEEDS, sprintf('%.J\n', own), 0o644);
+		b.write_atomic(b.OWN_FEEDS, sprintf('%.J\n', own), 0o600);
 		const s = b.sync_custom(true);
 		return (s == 'error') ? fail('write') : ok({ imported: keys(take), action: after_feed_change(c, keys(take)) });
 	}
@@ -984,13 +984,13 @@ function feed(req) {
 		for (let name, f in j)
 			if (!b.check_feed(name, f) && (!builtin[name] || sprintf('%J', builtin[name]) != sprintf('%J', f)))
 				own.feeds[name] = f;
-		b.write_atomic(b.OWN_FEEDS, sprintf('%.J\n', own), 0o644);
+		b.write_atomic(b.OWN_FEEDS, sprintf('%.J\n', own), 0o600);
 		const s = b.sync_custom(true);
 		return (s == 'error') ? fail('write') : ok({ own: keys(own.feeds) });
 	}
 	if (op == 'reset') {
 		own.feeds = {};
-		b.write_atomic(b.OWN_FEEDS, sprintf('%.J\n', own), 0o644);
+		b.write_atomic(b.OWN_FEEDS, sprintf('%.J\n', own), 0o600);
 		const s = b.sync_custom(true);
 		return (s == 'error') ? fail('write') : ok();
 	}

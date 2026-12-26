@@ -78,21 +78,31 @@ function regdb_rules(alpha2) {
 function phy_from_path(dev_path) {
 	if (type(dev_path) != 'string' || !length(dev_path))
 		return null;
-	const parts = split(dev_path, '/');
+	const pm = match(dev_path, /^(.*)\+([0-9]+)$/);
+	const base_path = pm ? pm[1] : dev_path;
+	const idx = pm ? +pm[2] : 0;
+	const parts = split(base_path, '/');
 	const tail = parts[length(parts) - 1];
 	if (!length(tail))
 		return null;
+	const matches = [];
 	for (let p in lsdir('/sys/class/ieee80211') ?? []) {
 		if (!match(p, /^phy[0-9]+$/))
 			continue;
 		const resolved = realpath(`/sys/class/ieee80211/${p}/device`) ?? '';
-		if (resolved == '' )
+		if (resolved == '')
 			continue;
 		const rp = split(resolved, '/');
-		if (rp[length(rp) - 1] == tail || index(resolved, dev_path) >= 0)
-			return p;
+		if (rp[length(rp) - 1] == tail || index(resolved, base_path) >= 0) {
+			const idx_str = trim(readfile(`/sys/class/ieee80211/${p}/index`) ?? '');
+			const p_idx = length(idx_str) && match(idx_str, /^[0-9]+$/) ? +idx_str : +substr(p, 3);
+			push(matches, { phy: p, index: p_idx });
+		}
 	}
-	return null;
+	if (!length(matches))
+		return null;
+	sort(matches, (a, b) => a.index - b.index);
+	return idx < length(matches) ? matches[idx].phy : null;
 }
 
 // Resolve a device string — a UCI wifi-device name ("radio1"), multi-radio
@@ -362,9 +372,9 @@ function dfs_channels(phy) {
 	if (!p)
 		return out;
 	for (let line = p.read('line'); length(line); line = p.read('line')) {
-		let m = match(line, /\* ([0-9]+) MHz \[([0-9]+)\]/);
+		let m = match(line, /\* ([0-9]+)(\.[0-9]+)? MHz \[([0-9]+)\]/);
 		if (m) {
-			cur = { mhz: +m[1], channel: +m[2] };
+			cur = { mhz: +m[1], channel: +m[3] };
 			continue;
 		}
 		if (cur == null)
