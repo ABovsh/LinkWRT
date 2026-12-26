@@ -1,1 +1,0 @@
-import{GuestWifiPage as e}from"./page-B0x0l_R0.js";import{t}from"./vendor-react-Dm1fmqBZ.js";var n=t();function r(){return(0,n.jsx)(e,{scope:`iot`})}export{r as IotWifiPage};
