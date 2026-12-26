@@ -728,6 +728,12 @@ function rawBridgePortsWithUpdated(
   return [...new Set([...untagged, ...tagEntries, ...otherEntries])];
 }
 
+/** Ports that would be in no network at all once they leave `net`: they would seem dead. */
+function homelessPorts(leaving: readonly string[], net: VlanNetwork, state: VlanState): string[] {
+  const elsewhere = new Set(state.networks.filter((n) => n.id !== net.id).flatMap((n) => [...n.untaggedPorts, ...n.taggedPorts]));
+  return [...new Set(leaving)].filter((p) => p !== state.wanPort && !elsewhere.has(p));
+}
+
 function applyPortAssignments(
   targetId: string,
   targetBridgeName: string,
@@ -741,19 +747,36 @@ function applyPortAssignments(
   const cleanUntagged = nextUntagged.filter((p) => p !== state.wanPort);
   const cleanTagged = nextTagged.filter((p) => p !== state.wanPort && !cleanUntagged.includes(p));
 
+  const targetNet = state.networks.find((n) => n.id === targetId);
+  const main = state.networks.find((n) => n.kind === 'main');
+
+  // Ports that this VLAN gives up go back to the Main Network: an untagged one unless it is
+  // untagged elsewhere, as when its VLAN is deleted, and a tagged one when it has no network left.
+  const dropped = (ports: readonly string[]): string[] =>
+    ports.filter((p) => p !== state.wanPort && !cleanUntagged.includes(p) && !cleanTagged.includes(p));
+  const goHome =
+    targetNet === undefined || targetNet.id === main?.id
+      ? []
+      : [
+          ...dropped(targetNet.untaggedPorts).filter(
+            (p) => !state.networks.some((n) => n.id !== targetId && n.untaggedPorts.includes(p)),
+          ),
+          ...homelessPorts(dropped(targetNet.taggedPorts), targetNet, state),
+        ];
+
   // Remove any newly claimed untagged ports from every other bridge so a physical port
   // only ever sits untagged in one LAN/VLAN bridge at a time.
   for (const net of state.networks) {
     if (net.id === targetId || net.bridgeSection === undefined) continue;
-    const stillUntagged = net.untaggedPorts.filter((p) => !cleanUntagged.includes(p));
-    if (stillUntagged.length !== net.untaggedPorts.length) {
+    const kept = net.untaggedPorts.filter((p) => !cleanUntagged.includes(p));
+    const stillUntagged = net.id === main?.id ? [...new Set([...kept, ...goHome])] : kept;
+    if (kept.length !== net.untaggedPorts.length || stillUntagged.length !== kept.length) {
       const nextRaw = rawBridgePortsWithUpdated(net, state.networkSections, stillUntagged, net.taggedPorts, net.vid);
       const c = setBridgePortsChange(state.networkSections, net.bridgeName, net.bridgeSection, nextRaw);
       if (c !== undefined) changes.push(c);
     }
   }
 
-  const targetNet = state.networks.find((n) => n.id === targetId);
   const prevVid = targetNet?.vid ?? null;
   const rawTargetEntries =
     targetNet?.bridgeSection === undefined
@@ -1143,8 +1166,10 @@ export function deleteVlanChanges(net: VlanNetwork, state: VlanState): Change[] 
   const changes: Change[] = [];
   const main = state.networks.find((n) => n.kind === 'main');
 
-  // Return untagged ports to br-lan while preserving any existing tagged entries on br-lan.
-  if (main !== undefined && net.untaggedPorts.length > 0) {
+  // Return its ports to br-lan while preserving any existing tagged entries on br-lan. A port that
+  // is still in another VLAN stays there.
+  const returning = [...net.untaggedPorts, ...homelessPorts(net.taggedPorts, net, state)];
+  if (main !== undefined && returning.length > 0) {
     const existingRaw =
       main.bridgeSection === undefined
         ? []
@@ -1152,7 +1177,7 @@ export function deleteVlanChanges(net: VlanNetwork, state: VlanState): Change[] 
             state.networkSections.find((s) => s['.name'] === main.bridgeSection),
             'ports',
           );
-    const returned = [...new Set([...existingRaw, ...net.untaggedPorts])];
+    const returned = [...new Set([...existingRaw, ...returning])];
     const c = setBridgePortsChange(state.networkSections, main.bridgeName, main.bridgeSection, returned);
     if (c !== undefined) changes.push(c);
   }
