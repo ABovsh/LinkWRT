@@ -188,7 +188,7 @@ class Router:
 
     def settle(self) -> None:
         """Until the services of the start have run (OpenWrt's 'done' is the last)."""
-        self.sh("i=0; while [ $i -lt 60 ] && { pidof procd >/dev/null; ps w | grep -q '[/]etc/rc.d/S\\|[r]c.common'; }; do sleep 1; i=$((i+1)); done; sleep 6")
+        self.sh("i=0; while [ $i -lt 120 ] && { pidof procd >/dev/null; ps w | grep -q '[/]etc/rc.d/S\\|[r]c.common\\|[f]w4\\|[f]irewall4\\|[h]otplug-call'; }; do sleep 1; i=$((i+1)); done; sleep 6")
         self.sh("i=0; while [ -x /etc/init.d/banip ] && [ $i -lt 60 ] && ! /etc/init.d/banip status 2>/dev/null | grep -q 'status.*active'; do sleep 1; i=$((i+1)); done; [ ! -x /etc/init.d/banip ] || sleep 8")
 
     def restart(self) -> None:
