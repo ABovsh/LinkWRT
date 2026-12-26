@@ -62,6 +62,7 @@ import { feature as wifiIot } from './wifi-iot/feature';
 import { feature as wifiHealth } from './wifi-health/feature';
 import { feature as wifiRoaming } from './wifi-roaming/feature';
 import { feature as wifiScan } from './wifi-scan/feature';
+import { feature as whySlow } from './why-slow/feature';
 import { feature as wifi } from './wifi/feature';
 
 const byId: { readonly [K in FeatureId]: Feature & { id: K } } = {
@@ -88,6 +89,7 @@ const byId: { readonly [K in FeatureId]: Feature & { id: K } } = {
   tailscale,
   cloudflared,
   'traffic-flow': trafficFlow,
+  'why-slow': whySlow,
   'network-quality': networkQuality,
   'weekly-report': weeklyReport,
   'network-diagnostics': networkDiagnostics,

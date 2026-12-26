@@ -28,6 +28,7 @@ export const featureIds = [
   'cloudflared',
   'notifications',
   'traffic-flow',
+  'why-slow',
   'network-quality',
   'network-diagnostics',
   'test-bench',
