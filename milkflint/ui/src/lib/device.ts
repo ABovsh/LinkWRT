@@ -44,6 +44,8 @@ const deviceSchema = z.object({
   radios: z.array(
     z.object({
       phy: z.string(),
+      /** Where it sits in the router, as the wireless config names it. */
+      path: z.string().nullish(),
       radio: z.number().nullish(),
       bands: z.array(z.object({ band: z.string(), generation: z.number(), width: z.number() })),
     }),

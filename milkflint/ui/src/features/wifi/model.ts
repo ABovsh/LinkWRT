@@ -3,6 +3,7 @@
 // what a save writes. Networks & radios (page.tsx) edits a band's network and
 // radio; the Wi-Fi driver page (features/wifi-driver) its driver settings.
 // Each page writes only its own part, so one never rewrites the other's.
+import type { BandChoice } from './band-choice';
 import { withTwin } from '@/lib/twins';
 import { isValidUnicastMac, normalizeMac } from '@/lib/api/network';
 import type { Change, Section } from '@/lib/api/uci';
@@ -243,6 +244,7 @@ export interface RadioForm {
 
 /** What the Networks & radios page edits of a band; the rest is the Wi-Fi driver page's. */
 export const NETWORK_FIELDS = [
+  'band',
   'enabled',
   'channel',
   'modePrefix',
@@ -286,6 +288,8 @@ export interface RadioOptions {
   twtLimits: boolean;
   /** Multi-user (MU-MIMO / OFDMA) flags on the radio now */
   muru: MuruStatus | undefined;
+  /** The bands to choose from, for a radio that has more than one (band-choice.ts). */
+  choice?: BandChoice | undefined;
 }
 
 export interface WifiData {
@@ -525,6 +529,7 @@ export function networkChanges(f: RadioForm, before: RadioForm, radioNeeded = fa
     section: f.radio,
     values: {
       disabled: f.enabled || radioNeeded ? '0' : '1',
+      ...(f.band !== before.band && { band: f.band }),
       channel: f.channel,
       htmode: f.modePrefix === 'NOHT' ? 'NOHT' : `${f.modePrefix}${f.width}`,
     },
@@ -704,7 +709,9 @@ export interface Impact {
   /** The band, or MLO_BAND for the Multi-Link network (see mloImpacts) */
   band: string;
   twin?: number | undefined;
-  kind: 'off' | 'rejoin' | 'restart';
+  /** 'band': its radio moves to the band `to` */
+  kind: 'off' | 'rejoin' | 'restart' | 'band';
+  to?: string | undefined;
   /** For 'rejoin': what changed that devices must know */
   changed: ('name' | 'password' | 'security')[];
   radarS: number;
@@ -724,7 +731,9 @@ export function networkImpacts(
   return forms.flatMap((f, i): Impact[] => {
     const before = saved[i];
     if (before?.enabled !== true) return [];
-    if (!f.enabled) return [{ band: f.band, ...(f.twin !== undefined && { twin: f.twin }), kind: 'off', changed: [], radarS: 0 }];
+    // the band as it is now: that is where its devices are
+    const was = { band: before.band, ...(before.twin !== undefined && { twin: before.twin }) };
+    if (!f.enabled) return [{ ...was, kind: 'off', changed: [], radarS: 0 }];
     const changed: Impact['changed'] = [];
     if (f.iface !== undefined) {
       if (f.ssid !== before.ssid) changed.push('name');
@@ -733,10 +742,10 @@ export function networkImpacts(
     }
     if (!countryChanged && !networkChanged(f, before)) return [];
     const radarS = radarCheckSeconds(f, options[f.radio]);
+    if (f.band !== before.band) return [{ ...was, kind: 'band', to: f.band, changed, radarS }];
     return [
       {
-        band: f.band,
-        ...(f.twin !== undefined && { twin: f.twin }),
+        ...was,
         kind: changed.length > 0 ? 'rejoin' : 'restart',
         changed,
         radarS,
@@ -779,7 +788,7 @@ function list(items: readonly string[]): string {
 export function impactLines(impacts: readonly Impact[], allOff = false): string[] {
   const groups = new Map<string, Impact[]>();
   for (const im of impacts) {
-    const key = `${im.kind}:${im.changed.join('+')}`;
+    const key = `${im.kind}:${im.to ?? ''}:${im.changed.join('+')}`;
     groups.set(key, [...(groups.get(key) ?? []), im]);
   }
   const lines: string[] = [];
@@ -794,7 +803,7 @@ export function impactLines(impacts: readonly Impact[], allOff = false): string[
     const radar =
       waiting.length === 0
         ? ''
-        : ` ${list(waiting.map(radioLabel))} then ${waiting.length === 1 ? 'stays' : 'stay'} off for ${radarWait(Math.max(...waiting.map((g) => g.radarS)))} while the router listens for radar.`;
+        : ` ${list(waiting.map((g) => (g.to === undefined ? radioLabel(g) : bandLabel(g.to))))} then ${waiting.length === 1 ? 'stays' : 'stay'} off for ${radarWait(Math.max(...waiting.map((g) => g.radarS)))} while the router listens for radar.`;
     switch (first.kind) {
       case 'off':
         lines.push(
@@ -809,6 +818,15 @@ export function impactLines(impacts: readonly Impact[], allOff = false): string[
           what.length > 0
             ? `Devices on ${bands} disconnect and must join again with the new ${what.join(' and ')}, ${thisOne}.${radar}`
             : `Devices on ${bands} disconnect and reconnect with the new security, ${thisOne}; some may have to join again.${radar}`,
+        );
+        break;
+      }
+      case 'band': {
+        const what = first.changed.filter((c) => c !== 'security');
+        lines.push(
+          `${bands} ${one ? 'moves' : 'move'} to ${bandLabel(first.to ?? '')}: devices there drop, ${thisOne}. Those that have ${bandLabel(first.to ?? '')} ${
+            what.length > 0 ? `can join again with the new ${what.join(' and ')}` : 'reconnect'
+          }.${radar}`,
         );
         break;
       }

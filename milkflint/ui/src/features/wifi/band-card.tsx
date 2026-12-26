@@ -300,6 +300,7 @@ export function BandCard({
   onShowRadar,
   options,
   rules,
+  onBand,
 }: {
   form: RadioForm;
   /** The band as saved: what's on air, and what its QR code joins */
@@ -312,6 +313,8 @@ export function BandCard({
   options: RadioOptions | undefined;
   /** The country's rules, for each channel's power limit */
   rules: readonly RegRule[] | undefined;
+  /** Another band for a radio that has more than one */
+  onBand: (band: string) => void;
 }): ReactElement {
   const errors = validateNetwork(form);
   const id = (field: string): string => `${form.radio}-${field}`;
@@ -441,7 +444,7 @@ export function BandCard({
             <div className="@min-[28rem]:col-start-2 @min-[28rem]:row-span-2 @min-[28rem]:row-start-1">
               <JoinCode saved={saved} edited={credentialsEdited} />
             </div>
-            <RadioFields form={form} options={options} rules={rules} onChange={set} />
+            <RadioFields form={form} options={options} rules={rules} onChange={set} onBand={onBand} />
           </div>
         </div>
       </CardContent>
