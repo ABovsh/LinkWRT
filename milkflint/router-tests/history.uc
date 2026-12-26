@@ -2,7 +2,7 @@
 // what changed and never what a password is, and going back gives exactly the
 // files of that time, also when LuCI or a terminal made a change in between.
 'use strict';
-import { access, lsdir, readfile, stat, unlink, writefile } from 'fs';
+import { access, lsdir, open, readfile, stat, unlink, writefile } from 'fs';
 import { cursor } from 'uci';
 import * as h from '/usr/libexec/milkflint/history.uc';
 import * as undo from '/usr/libexec/milkflint/undo.uc';
@@ -79,6 +79,32 @@ const now = file('histtest');
 is('undo', length(undo.undo()) > 0, true);
 is('undo changed it', file('histtest') == now, false);
 undo.clear();
+
+// The timer that undoes it runs until then. It must not keep the history busy, and when
+// nobody confirms, it has to undo the way back: that is when a person is locked out.
+h.note('');
+set('histtest', 'a', 'color', 'black');
+const last = h.note('dns'), black = file('histtest');
+is('back once more', h.go_back(last.id).ok, true);
+is('it went back', file('histtest') == black, false);
+const before_note = clock(true)[0];
+h.note('');
+is('the history is free while the timer runs', clock(true)[0] - before_note < 3, true);
+const wait = undo.load();
+wait.until = 0;
+writefile('/etc/milkflint/undo/state.json', sprintf('%J', wait));
+for (let i = 0; i < 100 && (file('histtest') != black || h.steps()[-1].page != 'undo'); i++)
+	sleep(100);
+is('the timer undid it by itself', file('histtest') == black, true);
+is('and that is a step too', h.steps()[-1].page, 'undo');
+
+// somebody else has the lock and never lets go: an answer, and not a page that waits for ever
+const other = open('/tmp/milkflint-history.lock', 'w');
+other.lock('x');
+is('busy', h.go_back(last.id).error != null, true);
+is('a save goes on without it', h.note('dns'), null);
+other.lock('u');
+other.close();
 
 // what survives a power cut between the two writes is not a second truth
 h.note('');

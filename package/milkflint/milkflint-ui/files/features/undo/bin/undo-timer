@@ -22,8 +22,9 @@ while (undo.load()?.id == ARGV[0]) {
 	const back = undo.undo();
 	if (length(back)) {
 		system([ 'logger', '-t', 'milkflint-undo', 'no page reached the router after the last change, so it was undone' ]);
-		history.note('undo');
+		// first the way back to the router, then the history
 		undo.apply(back);
+		history.note('undo');
 	}
 	break;
 }
