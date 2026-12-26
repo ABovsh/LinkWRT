@@ -1,15 +1,25 @@
 # MilkFlint4 3.2.10
 
+<p align="center"><img src="https://github.com/REFFIXX/MilkFlint4/raw/main/docs/media/readme/hero.svg" width="100%" alt="MilkFlint4, with its new logo: a smiling milk drop with a 4 in it"></p>
+
 OpenWrt `main` · kernel **6.18.68** · GL.iNet GL-BE14000 (Flint 4) only · **Monokai milk** theme.
 
-The bug round: what you told us, and what a lot of random testing found.
+A new logo, and the bug round: what you told us, and what a lot of random testing found.
 
 **In short**
 
+- **A new logo**: the smiling milk drop.
 - **Your own theme stays** after a reload.
 - **VLANs** never leave a port or a Wi-Fi without a network.
 - **Access point mode** works with a provider that uses a VLAN.
+- **Multi-WAN** uses a line again after a short break.
 - **Safer**: a name with a hidden second line is refused everywhere.
+
+## A new logo
+
+<img src="https://github.com/REFFIXX/MilkFlint4/raw/main/milkflint/logo.svg" width="120" align="right" alt="The new logo: a smiling milk drop with a 4 in it">
+
+Say hello to the drop. It is half full of milk, it smiles, and it wears the number of your router. You see it in the menu, on the login page, and on the tab of your browser.
 
 ## Fixed
 
@@ -32,15 +42,30 @@ The bug round: what you told us, and what a lot of random testing found.
 
 - It works when your provider uses a VLAN, and two ports no longer get the same MAC address.
 
+### Multi-WAN
+
+- A line that dropped and came back at once could stay unused, while the page said that it was online. Without a second line that worked, there was no internet. Now the line is used again.
+
+### Device Control
+
+- A pause that you set just as another one ended could be refused, or lost. Now it is always saved.
+- When the firewall refuses a pause, the page says so. Before, it looked saved.
+
+### Pages that stopped
+
+- **Router Access** opens when the certificate for HTTPS is damaged. Before, the whole page stopped, also the part for the password.
+- A link to a device that was cut off no longer stops **Device Control** or **Data usage**.
+
 ### Safer
 
-- When the firewall refuses a pause in **Device Control**, the page says so. Before, it looked saved.
 - A name with a second line in it could run a command, for someone who was logged in. All checks of names now look at the whole text.
 - **LuCI Access** can no longer change the settings of the web server, and the log of Cloudflare Tunnel is private.
 - The GeoIP files are checked before they go into the firmware.
 
 ## New tests
 
+- Every page is opened with a router that gives no answer, a wrong one, or a very odd one.
+- 150 pauses in a row, while the router changes the same list.
 - Thousands of random VLAN edits and moves of the internet port, with a check after each step.
 - About 4000 calls with bad input, to every part of the router side.
 
