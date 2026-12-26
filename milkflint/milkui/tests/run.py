@@ -114,8 +114,9 @@ class Router:
         }[self.machine]
         self.console = self.work / "console"
         self.console.unlink(missing_ok=True)
-        rest = ["-m", self.memory, "-display", "none", "-monitor", "none", "-chardev", f"socket,id=con,path={self.console},server=on,wait=off", "-serial", "chardev:con"]
-        self.process = subprocess.Popen([str(x) for x in [*base, *rest, *net]], stderr=subprocess.DEVNULL)
+        rest = ["-m", self.memory, "-display", "none", "-vga", "none", "-monitor", "none", "-chardev", f"socket,id=con,path={self.console},server=on,wait=off", "-serial", "chardev:con"]
+        with open(self.work / "qemu.log", "w") as log:
+            self.process = subprocess.Popen([str(x) for x in [*base, *rest, *net]], stderr=log)
 
     def stop(self) -> None:
         if self.process:
@@ -124,9 +125,19 @@ class Router:
 
     def first_setup(self) -> None:
         """A key for ssh and the extra network, typed on the console. All else stays as OpenWrt ships it."""
-        time.sleep(1)
         con = socket.socket(socket.AF_UNIX)
-        con.connect(str(self.console))
+        for _ in range(60):
+            try:
+                con.connect(str(self.console))
+                break
+            except OSError:
+                if self.process.poll() is not None:
+                    break
+                time.sleep(0.5)
+        else:
+            raise SystemExit("The machine has no console")
+        if self.process.poll() is not None:
+            raise SystemExit("The machine did not start: " + (self.work / "qemu.log").read_text())
         con.settimeout(1)
         seen = ""
 

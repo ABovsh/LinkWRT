@@ -107,6 +107,12 @@ jobs:
           sudo apt-get install -y --no-install-recommends ${{ matrix.machine == 'mips' && 'qemu-system-mips' || 'qemu-system-x86' }} e2fsprogs >/dev/null
           sudo chmod 666 /dev/kvm || true
 
+      - name: Node
+        if: contains('pages wifi ap', matrix.part)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
       - name: Browser
         if: contains('pages wifi ap', matrix.part)
         working-directory: milkflint/ui
