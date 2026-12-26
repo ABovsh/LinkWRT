@@ -38,7 +38,7 @@ jobs:
           persist-credentials: false
 
       - name: Wait for a build of MilkFlint2 on this PC
-        run: scripts/wait-for-milkflint2.sh
+        run: scripts/wait-for-pc.sh
 
       - name: Build this commit, and the last release if it is not kept yet
         run: |

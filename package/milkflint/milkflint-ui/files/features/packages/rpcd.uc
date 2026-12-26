@@ -16,21 +16,41 @@ const MAX_RESULTS = 80;
 // Packages essential to the router/UI/SSH/LCD that must never be removed or
 // overwritten from public snapshot feeds via this UI.
 const PROTECTED = {
+	'adguardhome': true,
+	'banip': true,
 	'base-files': true,
+	'burrow': true,
+	'burrow-airvpn': true,
+	'burrow-ivpn': true,
+	'burrow-mullvad': true,
+	'burrow-nord': true,
+	'burrow-proton': true,
+	'burrow-wireguard': true,
 	'busybox': true,
+	'ca-bundle': true,
+	'curl': true,
+	'dnsproxy': true,
 	'dropbear': true,
+	'e2fsprogs': true,
 	'ethtool': true,
+	'f2fsck': true,
+	'firewall4': true,
 	'glinet-panel-ui': true,
 	'kernel': true,
 	'libc': true,
 	'libgcc1': true,
+	'luci-app-burrow': true,
+	'luci-app-log-viewer': true,
 	'luci-base': true,
 	'luci-theme-footstrap': true,
 	'mesh11sd': true,
 	'milkflint-bcrypt': true,
 	'milkflint-ui': true,
 	'milkflint4-lcd-control': true,
+	'mkf2fs': true,
+	'mt7988-wo-firmware': true,
 	'netifd': true,
+	'nftables': true,
 	'openwrt-keyring': true,
 	'procd': true,
 	'rpcd': true,
@@ -48,6 +68,7 @@ const PROTECTED = {
 	'uhttpd-mod-ubus': true,
 	'uhttpd-mod-ucode': true,
 	'usteer': true,
+	'wireguard-tools': true,
 	'wpad-mbedtls': true,
 };
 
@@ -57,7 +78,7 @@ function sh_quote(s) {
 
 // Reject leading '-' so apk never interprets package names as CLI options.
 function valid_pkg(name) {
-	return type(name) == 'string' && match(name, /^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/) != null;
+	return type(name) == 'string' && match(name, /^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/s) != null;
 }
 
 function is_kmod(name) {
@@ -70,7 +91,7 @@ function read_pins() {
 		const t = trim(line);
 		if (t == '' || substr(t, 0, 1) == '!')
 			continue;
-		const m = match(t, /^([A-Za-z0-9][A-Za-z0-9._+-]*)(@[A-Za-z0-9._-]+)?([=<>~]+)(.+)$/);
+		const m = match(t, /^([A-Za-z0-9][A-Za-z0-9._+-]*)(@[A-Za-z0-9._-]+)?([=<>~]+)(.+)$/s);
 		if (m)
 			pins[m[1]] = m[3] + m[4];
 	}
@@ -89,7 +110,7 @@ function read_installed() {
 				name: cur.name,
 				version: cur.version,
 				description: cur.description ?? '',
-				size: match(cur.size ?? '', /^[0-9]+$/) ? +cur.size : 0,
+				size: match(cur.size ?? '', /^[0-9]+$/s) ? +cur.size : 0,
 				pinned,
 				locked: pinned || !!PROTECTED[cur.name] || is_kmod(cur.name),
 				is_kmod: is_kmod(cur.name)
@@ -133,7 +154,7 @@ function run_apk(cmd, timeout_s, from_head) {
 
 function search_packages(query) {
 	const q = trim(query ?? '');
-	if (type(q) != 'string' || !match(q, /^[A-Za-z0-9][A-Za-z0-9._+-]{1,47}$/))
+	if (type(q) != 'string' || !match(q, /^[A-Za-z0-9][A-Za-z0-9._+-]{1,47}$/s))
 		return { error: 'Enter 2–48 letters, digits, dots, underscores, plus, or dashes (starting with a letter or digit).', results: [] };
 	const installed = {};
 	for (let p in read_installed())
@@ -148,7 +169,7 @@ function search_packages(query) {
 		if (t == '')
 			continue;
 		// Typical apk search -v -d output: "tcpdump-4.99.5-r1 - Network monitoring..."
-		const m = match(t, /^([A-Za-z0-9][A-Za-z0-9._+-]*)-([0-9][A-Za-z0-9._~+-]*)[ \t]+-[ \t]+(.*)$/);
+		const m = match(t, /^([A-Za-z0-9][A-Za-z0-9._+-]*)-([0-9][A-Za-z0-9._~+-]*)[ \t]+-[ \t]+(.*)$/s);
 		if (!m)
 			continue;
 		const name = m[1];

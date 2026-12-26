@@ -44,7 +44,7 @@ function first_ip(ips) {
 	for (let ip in ips) {
 		if (type(ip) != 'string' || ip == '')
 			continue;
-		if (match(ip, /^\d+\.\d+\.\d+\.\d+$/))
+		if (match(ip, /^\d+\.\d+\.\d+\.\d+$/s))
 			return ip;
 		if (v6 == '')
 			v6 = ip;
@@ -171,7 +171,9 @@ return {
 		set_enabled: {
 			args: { enabled: false },
 			call: function(req) {
-				return set_enabled(req.args.enabled ? true : false);
+				if (type(req.args?.enabled) != 'bool')
+					return { ...status(), error: 'enabled must be a boolean' };
+				return set_enabled(req.args.enabled);
 			},
 		},
 		login: {

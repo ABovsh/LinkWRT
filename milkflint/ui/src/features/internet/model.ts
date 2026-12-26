@@ -348,7 +348,10 @@ export function portRoleChanges(
   if (!board.includes(nextPort)) return { ok: false, error: 'That port is not on this board.' };
   const wan = sections.find((s) => s['.type'] === 'interface' && s['.name'] === 'wan');
   if (wan === undefined) return { ok: false, error: 'The WAN interface is missing.' };
-  const currentDevice = str(wan, 'device') ?? 'wan';
+  const currentDevice = str(wan, 'device') ?? '';
+  if (str(wan, 'proto') === 'none' || currentDevice === '') {
+    return { ok: false, error: 'Cannot move the internet port in Access Point mode or when WAN has no device.' };
+  }
   const current = wanPort([...sections], currentDevice);
   if (current.port === nextPort) return { ok: true, changes: [] };
   const taken = sections.find(

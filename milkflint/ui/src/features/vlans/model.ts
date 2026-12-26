@@ -26,6 +26,7 @@ import {
 } from '../dns/device-dns';
 import { addIntercept, interceptOn, isInterceptSection } from '../dns/intercept';
 import { wanPort } from '../internet/model';
+import { GUEST_IDS } from '../wifi-guest/guest';
 
 export type VlanKind = 'main' | 'guest' | 'custom' | 'external';
 export type PortBindMode = 'off' | 'untagged' | 'tagged';
@@ -143,11 +144,47 @@ export interface RawVlanInputs {
   builtin: readonly BuiltinPort[];
 }
 
+const GUEST_ID_SET: ReadonlySet<string> = new Set(GUEST_IDS);
 const GUEST_RE = /^guest\d*$/;
+
+export function isGuestSsid(group: Pick<WifiSsidGroup, 'networks'>): boolean {
+  return group.networks.some((n) => GUEST_ID_SET.has(n));
+}
+
+export function nextWifiNetwork(
+  currentNets: readonly string[],
+  action: { add: string; managedIds: ReadonlySet<string> } | { remove: string; fallback: string },
+): string | string[] {
+  if ('add' in action) {
+    const preserved = currentNets.filter((n) => !action.managedIds.has(n));
+    const next = [...new Set([...preserved, action.add])];
+    return next.length === 1 ? (next[0] ?? action.add) : next;
+  }
+  const remaining = currentNets.filter((n) => n !== action.remove);
+  const next = remaining.length > 0 ? remaining : [action.fallback];
+  return next.length === 1 ? (next[0] ?? action.fallback) : next;
+}
+
+function isDhcpPort(s: Section): boolean {
+  const ports = list(s, 'dest_port')
+    .flatMap((p) => p.split(/\s+/))
+    .filter((p) => p !== '');
+  if (ports.length === 0) return false;
+  return ports.every((p) => /^(?:67(?:-68)?|68)$/.test(p)) && ports.some((p) => p === '67' || p === '67-68');
+}
+
+function isDnsPort(s: Section): boolean {
+  const ports = list(s, 'dest_port')
+    .flatMap((p) => p.split(/\s+/))
+    .filter((p) => p !== '');
+  return ports.length === 1 && ports[0] === '53';
+}
 const CUSTOM_VLAN_RE = /^vlan(\d{1,4})$/;
 const BLOCK_WAN_RULE_PREFIX = 'milkflint_vlan_nowan_';
 const DHCP_RULE_PREFIX = 'milkflint_vlan_dhcp_';
 const DNS_RULE_PREFIX = 'milkflint_vlan_dns_';
+/** 1.0.3 wrote its DNS rule under this name. */
+const OLD_DNS_SERVER_RULE_PREFIX = 'milkflint_vlan_forward_dns_';
 /** Lets a VLAN reach its DNS servers on another of the router's networks, and nothing else there. */
 const DNS_SERVER_RULE_PREFIX = 'milkflint_vlan_dnssrv_';
 const FWD_WAN_PREFIX = 'milkflint_vlan_wan_';
@@ -554,8 +591,8 @@ export function newVlanDraft(state: VlanState): VlanDraft {
   };
 }
 
-export function draftFromVlan(net: VlanNetwork, state?: VlanState): VlanDraft {
-  const ssids = state === undefined ? [...net.ssids] : state.ssids.filter((g) => g.networks.includes(net.id)).map((g) => g.key);
+export function draftFromVlan(net: VlanNetwork, state: VlanState): VlanDraft {
+  const ssids = state.ssids.filter((g) => g.networks.includes(net.id)).map((g) => g.key);
   return {
     isNew: false,
     id: net.id,
@@ -587,6 +624,8 @@ export function validateVlanDraft(d: VlanDraft, state: VlanState): Partial<Recor
   else if (d.label.trim().length > 48) errors.label = 'Use 48 characters or fewer.';
 
   const reservedTags = new Set<number>();
+  const wanVid = wanPort([...state.networkSections], state.wanDevice).vlan;
+  if (wanVid !== '' && /^\d{1,4}$/.test(wanVid)) reservedTags.add(Number(wanVid));
   for (const sec of state.networkSections) {
     if (sec['.type'] !== 'device' || str(sec, 'type') !== 'bridge') continue;
     const owner = state.networks.find((n) => n.bridgeSection === sec['.name']);
@@ -674,6 +713,13 @@ export function validateVlanDraft(d: VlanDraft, state: VlanState): Partial<Recor
   );
   if (wanClash !== undefined) {
     errors.untaggedPorts = `${wanClash} is in use for an internet connection.`;
+  } else {
+    for (const p of d.taggedPorts) {
+      if (d.untaggedPorts.includes(p)) {
+        errors.taggedPorts = `${p} cannot be both untagged and tagged on the same VLAN.`;
+        break;
+      }
+    }
   }
 
   return errors;
@@ -728,6 +774,12 @@ function rawBridgePortsWithUpdated(
   return [...new Set([...untagged, ...tagEntries, ...otherEntries])];
 }
 
+/** Ports that would be in no network at all once they leave `net`: they would seem dead. */
+function homelessPorts(leaving: readonly string[], net: VlanNetwork, state: VlanState): string[] {
+  const elsewhere = new Set(state.networks.filter((n) => n.id !== net.id).flatMap((n) => [...n.untaggedPorts, ...n.taggedPorts]));
+  return [...new Set(leaving)].filter((p) => p !== state.wanPort && !elsewhere.has(p));
+}
+
 function applyPortAssignments(
   targetId: string,
   targetBridgeName: string,
@@ -740,20 +792,36 @@ function applyPortAssignments(
   const changes: Change[] = [];
   const cleanUntagged = nextUntagged.filter((p) => p !== state.wanPort);
   const cleanTagged = nextTagged.filter((p) => p !== state.wanPort && !cleanUntagged.includes(p));
+  const targetNet = state.networks.find((n) => n.id === targetId);
+  const main = state.networks.find((n) => n.kind === 'main');
+
+  // Ports that this VLAN gives up go back to the Main Network: an untagged one unless it is
+  // untagged elsewhere, as when its VLAN is deleted, and a tagged one when it has no network left.
+  const dropped = (ports: readonly string[]): string[] =>
+    ports.filter((p) => p !== state.wanPort && !cleanUntagged.includes(p) && !cleanTagged.includes(p));
+  const goHome =
+    targetNet === undefined || targetNet.id === main?.id
+      ? []
+      : [
+          ...dropped(targetNet.untaggedPorts).filter(
+            (p) => !state.networks.some((n) => n.id !== targetId && n.untaggedPorts.includes(p)),
+          ),
+          ...homelessPorts(dropped(targetNet.taggedPorts), targetNet, state),
+        ];
 
   // Remove any newly claimed untagged ports from every other bridge so a physical port
   // only ever sits untagged in one LAN/VLAN bridge at a time.
   for (const net of state.networks) {
     if (net.id === targetId || net.bridgeSection === undefined) continue;
-    const stillUntagged = net.untaggedPorts.filter((p) => !cleanUntagged.includes(p));
-    if (stillUntagged.length !== net.untaggedPorts.length) {
+    const kept = net.untaggedPorts.filter((p) => !cleanUntagged.includes(p));
+    const stillUntagged = net.id === main?.id ? [...new Set([...kept, ...goHome])] : kept;
+    if (kept.length !== net.untaggedPorts.length || stillUntagged.length !== kept.length) {
       const nextRaw = rawBridgePortsWithUpdated(net, state.networkSections, stillUntagged, net.taggedPorts, net.vid);
       const c = setBridgePortsChange(state.networkSections, net.bridgeName, net.bridgeSection, nextRaw);
       if (c !== undefined) changes.push(c);
     }
   }
 
-  const targetNet = state.networks.find((n) => n.id === targetId);
   const prevVid = targetNet?.vid ?? null;
   const rawTargetEntries =
     targetNet?.bridgeSection === undefined
@@ -781,21 +849,32 @@ function applyPortAssignments(
 function applySsidAssignments(targetId: string, desiredSsids: readonly string[], state: VlanState): Change[] {
   const changes: Change[] = [];
   const desired = new Set(desiredSsids);
+  const managedIds = new Set(state.networks.map((n) => n.id));
+  const mainId = state.networks.find((n) => n.kind === 'main')?.id ?? 'lan';
   for (const group of state.ssids) {
-    const wantsTarget = desired.has(group.key) || desired.has(group.ssid);
+    // Never steal or detach Guest Wi-Fi SSIDs from wifi-guest.
+    if (isGuestSsid(group)) continue;
+    const wantsTarget = desired.has(group.key);
     for (const secName of group.sections) {
       const sec = state.wirelessSections.find((s) => s['.name'] === secName);
       if (sec === undefined) continue;
       const currentNets = list(sec, 'network');
       const hasTarget = currentNets.includes(targetId);
       if (wantsTarget && !hasTarget) {
-        changes.push({ op: 'set', config: 'wireless', section: secName, values: { network: targetId } });
-      } else if (!wantsTarget && hasTarget) {
+        changes.push({
+          op: 'set',
+          config: 'wireless',
+          section: secName,
+          values: { network: nextWifiNetwork(currentNets, { add: targetId, managedIds }) },
+        });
+      } else if (!wantsTarget && hasTarget && targetId !== mainId) {
         // Removing an SSID from this VLAN moves it safely back to main LAN so it isn't orphaned.
-        const fallback = targetId === 'lan' ? undefined : 'lan';
-        if (fallback !== undefined) {
-          changes.push({ op: 'set', config: 'wireless', section: secName, values: { network: fallback } });
-        }
+        changes.push({
+          op: 'set',
+          config: 'wireless',
+          section: secName,
+          values: { network: nextWifiNetwork(currentNets, { remove: targetId, fallback: mainId }) },
+        });
       }
     }
   }
@@ -868,21 +947,23 @@ function ensureFirewallForVlan(d: VlanDraft, id: string, zoneName: string, state
   // DHCP & DNS rules when router admin access is blocked (reuse existing rules such as Guest Wi-Fi's guest_dhcp/guest_dns).
   const dhcpRuleName = `${DHCP_RULE_PREFIX}${id}`;
   const dnsRuleName = `${DNS_RULE_PREFIX}${id}`;
-  const existingDhcp = state.firewallSections.find(
-    (s) =>
-      s['.type'] === 'rule' &&
-      (s['.name'] === dhcpRuleName ||
-        (str(s, 'src') === zoneName && /^67(?:-68)?$/.test(str(s, 'dest_port') ?? '') && str(s, 'target') === 'ACCEPT')),
-  );
-  const existingDns = state.firewallSections.find(
-    (s) =>
-      s['.type'] === 'rule' &&
-      (s['.name'] === dnsRuleName ||
-        (str(s, 'src') === zoneName &&
-          str(s, 'dest') === undefined &&
-          str(s, 'dest_port') === '53' &&
-          str(s, 'target') === 'ACCEPT')),
-  );
+  const ownedDhcp = state.firewallSections.find((s) => s['.type'] === 'rule' && s['.name'] === dhcpRuleName);
+  const ownedDns = state.firewallSections.find((s) => s['.type'] === 'rule' && s['.name'] === dnsRuleName);
+  const existingDhcp =
+    ownedDhcp ??
+    state.firewallSections.find(
+      (s) => s['.type'] === 'rule' && str(s, 'src') === zoneName && isDhcpPort(s) && str(s, 'target') === 'ACCEPT',
+    );
+  const existingDns =
+    ownedDns ??
+    state.firewallSections.find(
+      (s) =>
+        s['.type'] === 'rule' &&
+        str(s, 'src') === zoneName &&
+        str(s, 'dest') === undefined &&
+        isDnsPort(s) &&
+        str(s, 'target') === 'ACCEPT',
+    );
   if (d.blockRouterAdmin) {
     if (existingDhcp === undefined) {
       changes.push({
@@ -903,8 +984,9 @@ function ensureFirewallForVlan(d: VlanDraft, id: string, zoneName: string, state
       });
     }
   } else {
-    if (existingDhcp !== undefined) changes.push({ op: 'delete', config: 'firewall', section: existingDhcp['.name'] });
-    if (existingDns !== undefined) changes.push({ op: 'delete', config: 'firewall', section: existingDns['.name'] });
+    // Only delete MilkFlint's own VLAN rules; never remove guest_dhcp/guest_dns or user-created rules.
+    if (ownedDhcp !== undefined) changes.push({ op: 'delete', config: 'firewall', section: ownedDhcp['.name'] });
+    if (ownedDns !== undefined) changes.push({ op: 'delete', config: 'firewall', section: ownedDns['.name'] });
   }
 
   // Block private WAN subnet (GL.iNet "Block WAN Subnet" parity)
@@ -915,6 +997,7 @@ function ensureFirewallForVlan(d: VlanDraft, id: string, zoneName: string, state
       name: `Block WAN subnet (${d.label.trim()})`,
       src: zoneName,
       dest: state.wanZone,
+      family: 'ipv4',
       dest_ip: ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'],
       target: 'REJECT',
       enabled: '1',
@@ -1017,53 +1100,70 @@ export function saveVlanChanges(d: VlanDraft, state: VlanState): Change[] {
   changes.push(...applyPortAssignments(id, bridgeName, bridgeSection, vidNum, d.untaggedPorts, d.taggedPorts, state));
 
   // 2. Network interface (never overwrite AP mode DHCP client addressing on Main Network)
+  const existingIface = d.isNew ? undefined : state.networkSections.find((s) => s['.type'] === 'interface' && s['.name'] === id);
   if (!isMain || current.proto === 'static') {
-    const ifaceValues: Record<string, string> = {
-      proto: 'static',
-      device: bridgeName,
-      ipaddr: d.ipaddr.trim(),
-      netmask: d.netmask.trim(),
-    };
-    if (d.isNew) {
-      changes.push({ op: 'add', config: 'network', type: 'interface', name: id, values: ifaceValues });
+    const existingIps = existingIface === undefined ? [] : list(existingIface, 'ipaddr');
+    const usesCidrList = Array.isArray(existingIface?.['ipaddr']) && existingIps.some((v) => v.includes('/'));
+    if (usesCidrList) {
+      const prefix = prefixLength(d.netmask.trim());
+      const updatedIps = [`${d.ipaddr.trim()}/${String(prefix)}`, ...existingIps.slice(1)];
+      changes.push({
+        op: 'set',
+        config: 'network',
+        section: id,
+        values: { proto: 'static', device: bridgeName, ipaddr: updatedIps },
+      });
+      if (str(existingIface, 'netmask') !== undefined) {
+        changes.push({ op: 'unset', config: 'network', section: id, options: ['netmask'] });
+      }
     } else {
-      changes.push({ op: 'set', config: 'network', section: id, values: ifaceValues });
+      const ifaceValues: Record<string, string> = {
+        proto: 'static',
+        device: bridgeName,
+        ipaddr: d.ipaddr.trim(),
+        netmask: d.netmask.trim(),
+      };
+      if (d.isNew) {
+        changes.push({ op: 'add', config: 'network', type: 'interface', name: id, values: ifaceValues });
+      } else {
+        changes.push({ op: 'set', config: 'network', section: id, values: ifaceValues });
+      }
     }
   }
 
-  // 3. DHCP pool
-  const dhcpValues: Record<string, string | string[]> = {
-    interface: id,
-    start: d.start.trim() === '' ? '100' : d.start.trim(),
-    limit: d.limit.trim() === '' ? '150' : d.limit.trim(),
-    leasetime: d.leasetime.trim() === '' ? '12h' : d.leasetime.trim(),
-    ignore: d.dhcpEnabled ? '0' : '1',
-    // without it, dnsmasq hands out no addresses
-    ...(d.dhcpEnabled && { dhcpv4: 'server' }),
-  };
-  const existingDhcp =
-    current?.dhcpSection === undefined
-      ? undefined
-      : state.dhcpSections.find((section) => section['.name'] === current.dhcpSection);
-  // The main network's are in mainDnsChanges. With DHCP off, the dialog does not show the servers,
-  // so what is saved stays.
-  const editsDns = !isMain && d.dhcpEnabled;
-  const savedOptions = list(existingDhcp, 'dhcp_option');
-  const dhcpOptions = editsDns ? savedOptions.filter((option) => !isDnsOption(option)) : savedOptions;
-  const dnsServers = editsDns ? splitAddresses(d.dnsServers) : [];
-  if (dnsServers.length > 0) dhcpOptions.push(`6,${[...new Set(dnsServers)].join(',')}`);
-  if (dhcpOptions.length > 0) dhcpValues['dhcp_option'] = dhcpOptions;
-  if (current?.dhcpSection !== undefined) {
-    changes.push({ op: 'set', config: 'dhcp', section: current.dhcpSection, values: dhcpValues });
-    if (dhcpOptions.length === 0 && list(existingDhcp, 'dhcp_option').length > 0) {
-      changes.push({ op: 'unset', config: 'dhcp', section: current.dhcpSection, options: ['dhcp_option'] });
+  // 3. DHCP pool (never overwrite DHCP server state when Main Network is in AP mode)
+  if (!isMain || current.proto === 'static') {
+    const dhcpValues: Record<string, string | string[]> = {
+      interface: id,
+      start: d.start.trim() === '' ? '100' : d.start.trim(),
+      limit: d.limit.trim() === '' ? '150' : d.limit.trim(),
+      leasetime: d.leasetime.trim() === '' ? '12h' : d.leasetime.trim(),
+      ignore: d.dhcpEnabled ? '0' : '1',
+      dhcpv4: d.dhcpEnabled ? 'server' : 'disabled',
+    };
+    const existingDhcp =
+      current?.dhcpSection === undefined
+        ? undefined
+        : state.dhcpSections.find((section) => section['.name'] === current.dhcpSection);
+    // The main network's are in mainDnsChanges. With DHCP off, the dialog does not show the servers,
+    // so what is saved stays.
+    const editsDns = !isMain && d.dhcpEnabled;
+    const savedOptions = list(existingDhcp, 'dhcp_option');
+    const dhcpOptions = editsDns ? savedOptions.filter((option) => !isDnsOption(option)) : savedOptions;
+    const dnsServers = editsDns ? splitAddresses(d.dnsServers) : [];
+    if (dnsServers.length > 0) dhcpOptions.push(`6,${[...new Set(dnsServers)].join(',')}`);
+    if (dhcpOptions.length > 0) dhcpValues['dhcp_option'] = dhcpOptions;
+    if (current?.dhcpSection !== undefined) {
+      changes.push({ op: 'set', config: 'dhcp', section: current.dhcpSection, values: dhcpValues });
+      if (dhcpOptions.length === 0 && list(existingDhcp, 'dhcp_option').length > 0) {
+        changes.push({ op: 'unset', config: 'dhcp', section: current.dhcpSection, options: ['dhcp_option'] });
+      }
+    } else {
+      changes.push({ op: 'add', config: 'dhcp', type: 'dhcp', name: id, values: dhcpValues });
     }
-  } else {
-    changes.push({ op: 'add', config: 'dhcp', type: 'dhcp', name: id, values: dhcpValues });
+    if (isMain && d.dhcpEnabled)
+      changes.push(...mainDnsChanges(d, state, current.dhcpSection ?? id, existingDhcp, current.zoneName ?? 'lan'));
   }
-
-  if (isMain && d.dhcpEnabled)
-    changes.push(...mainDnsChanges(d, state, current.dhcpSection ?? id, existingDhcp, current.zoneName ?? 'lan'));
 
   // 4. Wi-Fi SSID bindings
   changes.push(...applySsidAssignments(id, d.ssids, state));
@@ -1073,7 +1173,11 @@ export function saveVlanChanges(d: VlanDraft, state: VlanState): Change[] {
     const metaValues: Record<string, string> = { label: d.label.trim() };
     if (vidNum !== null) metaValues['vid'] = String(vidNum);
     if (current?.metaSection !== undefined) {
+      const existingMeta = state.milkflintSections.find((s) => s['.name'] === current.metaSection);
       changes.push({ op: 'set', config: 'milkflint', section: current.metaSection, values: metaValues });
+      if (vidNum === null && str(existingMeta, 'vid') !== undefined) {
+        changes.push({ op: 'unset', config: 'milkflint', section: current.metaSection, options: ['vid'] });
+      }
     } else {
       changes.push({
         op: 'add',
@@ -1086,55 +1190,12 @@ export function saveVlanChanges(d: VlanDraft, state: VlanState): Change[] {
     const zoneName = current?.zoneName ?? id;
     changes.push(...ensureFirewallForVlan(d, id, zoneName, state));
   }
+  const oldDnsRule = `${OLD_DNS_SERVER_RULE_PREFIX}${id}`;
+  if (!isMain && state.firewallSections.some((s) => s['.name'] === oldDnsRule)) {
+    changes.push({ op: 'delete', config: 'firewall', section: oldDnsRule });
+  }
 
   return changes;
-}
-
-/** Quick single-port untagged bind/move from the card grid. */
-export function movePortToVlanChanges(port: string, targetId: string, state: VlanState): Change[] {
-  if (port === state.wanPort) return [];
-  const target = state.networks.find((n) => n.id === targetId);
-  if (target === undefined) return [];
-  const alreadyHere = target.untaggedPorts.includes(port);
-  const nextUntagged = alreadyHere ? target.untaggedPorts.filter((p) => p !== port) : [...target.untaggedPorts, port];
-  if (alreadyHere && target.kind !== 'main') {
-    // Unbinding an untagged port from a non-main VLAN returns it to Main Network (`lan`).
-    const main = state.networks.find((n) => n.kind === 'main');
-    if (main !== undefined) {
-      return applyPortAssignments(
-        main.id,
-        main.bridgeName,
-        main.bridgeSection,
-        main.vid,
-        [...main.untaggedPorts, port],
-        main.taggedPorts,
-        state,
-      );
-    }
-  }
-  return applyPortAssignments(
-    target.id,
-    target.bridgeName,
-    target.bridgeSection,
-    target.vid,
-    nextUntagged,
-    target.taggedPorts,
-    state,
-  );
-}
-
-/** Quick single-SSID bind/move from the card grid. Accepts either group.key or plain SSID. */
-export function moveSsidToVlanChanges(ssidOrKey: string, targetId: string, state: VlanState): Change[] {
-  const group = state.ssids.find((g) => g.key === ssidOrKey) ?? state.ssids.find((g) => g.ssid === ssidOrKey);
-  if (group === undefined) return [];
-  const alreadyHere = group.networks.includes(targetId);
-  const nextNet = alreadyHere && targetId !== 'lan' ? 'lan' : targetId;
-  return group.sections.map((secName) => ({
-    op: 'set',
-    config: 'wireless',
-    section: secName,
-    values: { network: nextNet },
-  }));
 }
 
 /** Delete a custom VLAN safely: return its physical ports and Wi-Fi SSIDs to Main Network (`lan`). */
@@ -1143,8 +1204,10 @@ export function deleteVlanChanges(net: VlanNetwork, state: VlanState): Change[] 
   const changes: Change[] = [];
   const main = state.networks.find((n) => n.kind === 'main');
 
-  // Return untagged ports to br-lan while preserving any existing tagged entries on br-lan.
-  if (main !== undefined && net.untaggedPorts.length > 0) {
+  // Return its ports to br-lan while preserving any existing tagged entries on br-lan. A port that
+  // is still in another VLAN stays there.
+  const returning = [...net.untaggedPorts, ...homelessPorts(net.taggedPorts, net, state)];
+  if (main !== undefined && returning.length > 0) {
     const existingRaw =
       main.bridgeSection === undefined
         ? []
@@ -1152,15 +1215,16 @@ export function deleteVlanChanges(net: VlanNetwork, state: VlanState): Change[] 
             state.networkSections.find((s) => s['.name'] === main.bridgeSection),
             'ports',
           );
-    const returned = [...new Set([...existingRaw, ...net.untaggedPorts])];
+    const returned = [...new Set([...existingRaw, ...returning])];
     const c = setBridgePortsChange(state.networkSections, main.bridgeName, main.bridgeSection, returned);
     if (c !== undefined) changes.push(c);
   }
 
-  // Return bound Wi-Fi SSIDs to lan.
+  // Its Wi-Fi goes home, unless it is in another network too.
   for (const s of state.wirelessSections) {
     if (s['.type'] === 'wifi-iface' && list(s, 'network').includes(net.id)) {
-      changes.push({ op: 'set', config: 'wireless', section: s['.name'], values: { network: 'lan' } });
+      const network = nextWifiNetwork(list(s, 'network'), { remove: net.id, fallback: main?.id ?? 'lan' });
+      changes.push({ op: 'set', config: 'wireless', section: s['.name'], values: { network } });
     }
   }
 

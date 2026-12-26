@@ -34,7 +34,7 @@ export const EXTRA = 'devctl_extra';
 // the longest a pause or extra time may be set for (a week and a day)
 export const MAX_S = 8 * 86400;
 
-const MAC = /^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/;
+const MAC = /^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/s;
 
 export function is_mac(m) {
 	return type(m) == 'string' && length(m) == 17 && match(m, MAC) != null;
@@ -125,7 +125,9 @@ export function nft(text) {
 		return true;
 	const f = `${RUN}/device-control.nft`;
 	mkdir(RUN);
-	writefile(f, text);
+	const n = writefile(f, text);
+	if (n == null || n < length(text))
+		return false;
 	return system(`nft -f ${f} 2>/dev/null`) == 0;
 };
 
@@ -256,7 +258,7 @@ function internet_zones(c) {
 	const out = {};
 	c.foreach('firewall', 'zone', (z) => {
 		const nets = as_list(z.network);
-		if (z.name == 'wan' || ('wan' in nets) || ('wan6' in nets))
+		if (z.name == 'wan' || z.masq == '1' || ('wan' in nets) || ('wan6' in nets))
 			out[z.name] = true;
 	});
 	return out;
@@ -317,8 +319,9 @@ function blocks(r, day, sec) {
 // Local day (0 Monday) and second of the day for Unix time t at offset off.
 export function local(t, off) {
 	const l = t + off;
-	const sec = l % 86400;
-	return { day: (int(l / 86400) + 3) % 7, sec, midnight: t - sec };
+	const sec = ((l % 86400) + 86400) % 86400;
+	const day_idx = int((l - sec) / 86400);
+	return { day: (((day_idx + 3) % 7) + 7) % 7, sec, midnight: t - sec };
 };
 
 // Whether a device is kept off the internet at t: paused, or a rule (a
@@ -389,7 +392,7 @@ export function totals() {
 };
 
 function minute_cap(v) {
-	if (type(v) != 'string' || match(v, /^[0-9]+$/) == null)
+	if (type(v) != 'string' || match(v, /^[0-9]+$/s) == null)
 		return 0;
 	const n = int(v);
 	return (n >= 1 && n <= 1440) ? n : 0;
@@ -403,18 +406,26 @@ export function day_stamp(now, off) {
 export function load_usage() {
 	const raw = read_json(USAGE);
 	if (type(raw) != 'object')
-		return { day: '', bytes: {}, minutes: {} };
+		return { day: '', bytes: {}, minutes: {}, last: 0 };
+	const last = +(raw.last || 0);
 	return {
 		day: type(raw.day) == 'string' ? raw.day : '',
 		bytes: type(raw.bytes) == 'object' ? raw.bytes : {},
-		minutes: type(raw.minutes) == 'object' ? raw.minutes : {}
+		minutes: type(raw.minutes) == 'object' ? raw.minutes : {},
+		last: (last != last || last < 0) ? 0 : last
 	};
 }
 
 export function save_usage(u) {
 	mkdir('/etc/milkflint', 0o700);
 	chmod('/etc/milkflint', 0o700);
-	return write_atomic(USAGE, sprintf('%J\n', { day: u.day, bytes: u.bytes, minutes: u.minutes }), 0o600);
+	const last = +(u.last || 0);
+	return write_atomic(USAGE, sprintf('%J\n', {
+		day: u.day,
+		bytes: u.bytes,
+		minutes: u.minutes,
+		last: (last != last || last < 0) ? 0 : last
+	}), 0o600);
 }
 
 // Count one shared minute when a person's devices move ACTIVITY bytes since
@@ -462,10 +473,12 @@ export function sample_budgets(st, now, off) {
 		nowb[mac] = (+pair[0] || 0) + (+pair[1] || 0);
 	const last = +(usage.last || 0);
 	const elapsed = last > 0 ? now - last : 60;
-	if (last > 0 && elapsed < 55)
+	if (!usage_changed && last > 0 && elapsed < 55)
 		return true;
 	usage.last = now;
 	usage_changed = true;
+	const prev = { paused: { ...st.paused }, extra: { ...st.extra } };
+	const newly_paused = [];
 	let changed = false;
 	const until = l.midnight + 86400;
 	for (let person in people) {
@@ -498,15 +511,24 @@ export function sample_budgets(st, now, off) {
 			if (p == 0 || (p != null && p >= until))
 				continue;
 			st.paused[mac] = until;
+			if (!(mac in newly_paused))
+				push(newly_paused, mac);
 			changed = true;
 		}
 	}
 	if (usage_changed)
 		save_usage(usage);
 	if (changed) {
-		save_state(st);
-		if (sets_ready())
-			fill(st, now);
+		const ready = sets_ready();
+		if (ready && !fill(st, now)) {
+			st.paused = prev.paused;
+		} else if (!save_state(st)) {
+			if (ready)
+				fill(prev, now);
+			st.paused = prev.paused;
+		} else if (ready && length(newly_paused)) {
+			cut(newly_paused);
+		}
 	}
 	return true;
 }
