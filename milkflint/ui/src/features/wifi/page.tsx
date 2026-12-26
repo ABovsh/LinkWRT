@@ -24,7 +24,7 @@ import { loadWifi } from './load';
 import { MLO_MIN_LINKS, mloChanged, mloChanges, type MloForm, mloImpacts, mloRadiosNeeded, mloSaveErrors } from './mlo';
 import { MloCard } from './mlo-card';
 import {
-  bandLabel,
+  radioLabel,
   bandOrder,
   encryptionWhenEnablingAll,
   impactLines,
@@ -124,7 +124,7 @@ export function WifiPage(): ReactElement {
     mlo?.enabled !== true &&
     (saved.some((f) => f.enabled) || savedMlo?.enabled === true);
   const warnings = impactLines(impacts, allOff);
-  const turningOff = impacts.filter((im) => im.kind === 'off').map((im) => bandLabel(im.band));
+  const turningOff = impacts.filter((im) => im.kind === 'off').map(radioLabel);
   const confirm: SaveConfirm | undefined =
     turningOff.length === 0
       ? undefined

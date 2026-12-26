@@ -22,6 +22,7 @@ import { airtimeBandsOf, airtimeOf, airtimeOption } from './airtime';
 import { HOLD_BACK_OPTIONS, holdBackOf } from './hold-back';
 import { type MloForm, mloOf } from './mlo';
 import { inBand, type RadioForm, type RadioOptions, radiosCountry, type WifiData } from './model';
+import { twinOf } from '@/lib/twins';
 import { muruOf, muruOption } from './muru';
 import { sprOf, sprOption } from './spatial-reuse';
 import { twtOf, twtOption } from './twt';
@@ -77,6 +78,10 @@ export function wirelessForms(sections: readonly Section[], milkflint: readonly 
     return {
       radio: name,
       band,
+      twin: twinOf(
+        used.map((u) => ({ name: u['.name'], band: str(u, 'band') ?? '2g' })),
+        name,
+      ),
       // OpenWrt 25.12 ships the radio on and its access point off, so
       // either one being disabled means nothing is broadcasting. A radio
       // with no network of its own that's on for the Multi-Link network

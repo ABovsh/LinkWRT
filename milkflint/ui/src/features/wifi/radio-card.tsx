@@ -210,7 +210,7 @@ export function RadioFields({
           {...explain(
             form.band === '6g'
               ? block === undefined
-                ? 'On Flint 4, prefer a Preferred Scanning Channel (PSC: 5, 21, 37, 53, … every 16 / 80 MHz) instead of Auto — ACS on dual MLD (5 + 6 GHz) can deadlock, and MilkFlint defaults to PSC 37. Phones mainly scan PSCs; non-PSC channels are harder to find.'
+                ? 'Choose a Preferred Scanning Channel (PSC: 5, 21, 37, 53, …) rather than Auto. 37 is a good one. Phones mainly scan PSCs; non-PSC channels are harder to find.'
                 : `At ${String(width)} MHz this takes up channels ${describeBlock(form.band, block)}. Prefer a Preferred Scanning Channel (PSC: 5, 21, 37, 53, …) as primary so phones find the AP quickly; non-PSC primaries rely on out-of-band discovery. Channel ${form.channel} is the primary.`
               : block === undefined
                 ? 'Auto picks the quietest one at start-up.'
@@ -431,7 +431,7 @@ export function RadioFields({
                   label="MU-MIMO"
                   status={form.beamforming ? undefined : 'Needs beamforming.'}
                   {...explain(
-                    'Beamforming to several devices at once for better multi-client throughput. Recommended: On on this Flint 4 (MT7996). Turn Off if a particular client keeps dropping when the air is busy — some older cards mishandle MU-MIMO.',
+                    'Beamforming to several devices at once for better multi-client throughput. Recommended: On. Turn Off if a particular client keeps dropping when the air is busy — some older cards mishandle MU-MIMO.',
                     [`${radio}.mu_beamformer`, `${radio}.he_mu_beamformer`, `${radio}.mu_beamformee`],
                   )}
                 >
