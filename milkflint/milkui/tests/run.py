@@ -535,12 +535,28 @@ def install(router: Router, folder: Path, images: Path) -> None:
         same("and the router is as it was", before, router.state(), True)
 
 
+def live(router: Router) -> None:
+    """What people get now: the line of the README in REFFIXX/MilkUI, from the internet."""
+    readme = urllib.request.urlopen("https://raw.githubusercontent.com/REFFIXX/MilkUI/main/README.md", timeout=30).read().decode()
+    line = re.search(r"^sh -c .*install\.sh.*$", readme, re.M)
+    if not check("the README has the line to install", line is not None):
+        return
+    before = router.state()
+    out = router.sh(f"{line[0]} sh replace </dev/null 2>&1; echo status $?", seconds=170)
+    check("the line installs MilkUI", "status 0" in out, out[-900:])
+    start_pages(router, "milkui", "from the internet")
+    print("   " + router.sh("apk list -I milkui"))
+    check("removed", "status 0" in router.sh("apk del milkui >/dev/null 2>&1; echo status $?"))
+    time.sleep(6 * router.slow)
+    same("the router is as it was", before, router.state(), False)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("apk", type=Path)
+    parser.add_argument("apk", type=Path, help="a package; for install the folder of a source; for live anything")
     parser.add_argument("next", type=Path, nargs="?")
     parser.add_argument("--machine", choices=MACHINES, default="x86")
-    parser.add_argument("--part", choices=("guest", "owner", "pages", "wifi", "ap", "install"), default="guest")
+    parser.add_argument("--part", choices=("guest", "owner", "pages", "wifi", "ap", "install", "live"), default="guest")
     parser.add_argument("--images", type=Path, default=HERE / "images")
     options = parser.parse_args()
     # stopped from outside: the machine goes too
@@ -554,6 +570,8 @@ def main() -> None:
             router.settle()
             if options.part == "install":
                 install(router, options.apk, options.images)
+            elif options.part == "live":
+                live(router)
             elif options.part in ("pages", "wifi", "ap"):
                 pages(router, options.apk, options.part)
             else:

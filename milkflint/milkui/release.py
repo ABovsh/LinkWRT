@@ -82,6 +82,7 @@ def main() -> int:
             for package in old[-(KEEP - 1) :]:
                 shutil.copy(package, out)
         run(sys.executable, str(HERE / "build.py"), "--apk", options.apk, "--key", str(KEY), "--out", str(out))
+        (out / "packages-first.adb").unlink(missing_ok=True)  # only for the test of an update
         print("\n".join(sorted(p.name for p in out.iterdir())))
         if not options.publish:
             return 0

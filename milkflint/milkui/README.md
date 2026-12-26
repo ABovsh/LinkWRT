@@ -16,6 +16,8 @@ of the source: `build.py` makes the package from `milkflint/ui` and `package/mil
 | `reviewed.txt` | Each script of a feature that acts by itself, and what it means on someone's own router. |
 | `tests/run.py` | Puts the package on a plain OpenWrt in QEMU and compares the whole router before and after. |
 
+After a release, `python3 milkflint/milkui/tests/run.py - --part live` installs what people get now, with the line of the README, from the internet.
+
 ```bash
 python3 milkflint/milkui/build.py --next --apk docker --out /tmp/milkui
 ```
