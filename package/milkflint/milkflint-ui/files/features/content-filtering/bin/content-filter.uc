@@ -207,7 +207,11 @@ export function build_schedule(enabled, days, start_hhmm, stop_hhmm) {
 	const start = parse_hhmm_ms(start_hhmm);
 	const end = parse_hhmm_ms(stop_hhmm);
 	const clean = clean_days(days);
-	if (start == null || end == null || end <= start || !length(clean))
+	if (start != null && end != null && end <= start) {
+		system([ 'logger', '-t', 'milkflint-contentfilter', `Skipping blocked-services schedule: overnight window (${start_hhmm}-${stop_hhmm}) is not supported.` ]);
+		return null;
+	}
+	if (start == null || end == null || !length(clean))
 		return { time_zone: 'Local' };
 	const sched = { time_zone: 'Local' };
 	for (let d in CANONICAL_DAYS)
@@ -424,10 +428,9 @@ export function sync_global_and_lists(agh, cfg, profiles, person_ips, api_s) {
 			enabled: cfg.ads || lists_res.active_lists > 0 || length(merged) > 0,
 			interval: 24
 		});
-		send('PUT', '/control/blocked_services/update', {
-			ids: expand_services(cfg.categories, cfg.services),
-			schedule: build_schedule(cfg.schedule_enabled, cfg.schedule_days, cfg.schedule_start, cfg.schedule_stop)
-		});
+		const schedule = build_schedule(cfg.schedule_enabled, cfg.schedule_days, cfg.schedule_start, cfg.schedule_stop);
+		if (schedule != null)
+			send('PUT', '/control/blocked_services/update', { ids: expand_services(cfg.categories, cfg.services), schedule });
 	} else if (cfg.configured) {
 		send('POST', '/control/parental/disable', null);
 		send('POST', '/control/safebrowsing/disable', null);
