@@ -16,6 +16,7 @@ import { feature as dns } from './dns/feature';
 import { feature as firewall } from './firewall/feature';
 import { feature as firewallLog } from './firewall-log/feature';
 import { groups } from './groups';
+import { feature as history } from './history/feature';
 import { feature as https } from './https/feature';
 import type { FeatureId } from './ids';
 import { feature as internet } from './internet/feature';
@@ -119,6 +120,7 @@ const byId: { readonly [K in FeatureId]: Feature & { id: K } } = {
   schedules,
   logs,
   'usb-share': usbShare,
+  history,
   'backup-reset': backupReset,
   themes,
 };
