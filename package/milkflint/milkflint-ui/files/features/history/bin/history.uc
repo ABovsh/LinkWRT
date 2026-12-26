@@ -39,17 +39,30 @@ function put(path, text) {
 	return true;
 }
 
-// one at a time: two pages can save at once
+// One at a time: two pages can save at once. It never waits for ever: rpcd
+// answers no other page while it waits. A program that is started in here gets
+// the lock too, and keeps it as long as it runs, so start none.
 function locked(fn) {
 	mkdir(PARENT, 0o700);
 	mkdir(DIR, 0o700);
 	chmod(DIR, 0o700);
 	const f = open('/tmp/milkflint-history.lock', 'w', 0o600);
-	if (!f || !f.lock('x'))
+	if (!f)
 		return null;
+	let mine = false;
+	for (let i = 0; i < 50 && !mine; i++) {
+		mine = f.lock('xn') == true;
+		if (!mine)
+			sleep(100);
+	}
+	if (!mine) {
+		f.close();
+		return null;
+	}
 	let r;
 	try { r = fn(); }
-	catch (e) { f.close(); die(e); }
+	catch (e) { f.lock('u'); f.close(); die(e); }
+	f.lock('u');
 	f.close();
 	return r;
 }
@@ -230,7 +243,8 @@ export function changes(id) {
 // The settings as they were before this step. Undo keeps a copy of those of
 // now, and puts them back when no page reaches the router after this.
 export function go_back(id) {
-	return locked(function() {
+	let armed = null;
+	const done = locked(function() {
 		note_now('');
 		const all = steps();
 		const at = index(map(all, (s) => `${s.id}`), `${id}`);
@@ -252,19 +266,23 @@ export function go_back(id) {
 			return { ok: true, configs, seconds: 0 };
 		// uci has changes that wait for a commit in here: they were made for the settings of now
 		const seconds = length(filter(configs, (n) => n in [ 'network', 'wireless', 'uhttpd' ])) ? 180 : 60;
-		const armed = undo.arm(configs, seconds);
+		armed = undo.arm(configs, seconds);
 		if (armed == null)
 			return { error: 'The router could not keep a copy of the settings, so nothing changed.' };
 		for (let n in configs) {
 			unlink(`/tmp/.uci/${n}`);
 			if (target[n] == null ? !unlink(`/etc/config/${n}`) : !put(`/etc/config/${n}`, target[n])) {
 				undo.undo();
+				armed = null;
 				return { error: 'The router could not write the settings, so the old ones are back.' };
 			}
 		}
 		system([ 'sync' ]);
 		note_now('history');
-		system([ 'start-stop-daemon', '-S', '-b', '-x', '/usr/libexec/milkflint/undo-timer', '--', armed ]);
 		return { ok: true, configs, seconds };
 	});
+	// after the lock: this one runs until somebody confirms, and it needs the lock itself
+	if (armed != null)
+		system([ 'start-stop-daemon', '-S', '-b', '-x', '/usr/libexec/milkflint/undo-timer', '--', armed ]);
+	return done ?? { error: 'The history is busy. Try again in a moment.' };
 };
