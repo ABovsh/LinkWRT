@@ -8,6 +8,7 @@ import { reboot, type Board, firmwareName } from '@/lib/api/system';
 import { href, type Route } from '@/lib/router';
 import { useDevice } from '@/lib/device';
 import { useRouterMode } from '@/lib/router-mode';
+import { ADDON } from '@/lib/product';
 import { logout } from '@/lib/session';
 import { cn, errorMessage } from '@/lib/utils';
 import { PageSearch } from './page-search';
@@ -31,13 +32,22 @@ export function Logo({ className, ...props }: ComponentProps<'svg'>): ReactEleme
       </clipPath>
       <path d={STONE} strokeWidth="3" strokeLinejoin="round" className="fill-brand-stone stroke-brand-stone" />
       <path d={MILK} className="fill-brand-milk" clipPath={`url(#${clip})`} />
-      <path d={FOUR} fill="none" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" className="stroke-primary" />
+      {!ADDON && (
+        <path d={FOUR} fill="none" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" className="stroke-primary" />
+      )}
     </svg>
   );
 }
 
 /** MilkFlint's stylized wordmark: tight bold tracking with a primary circle spark over the i in Flint. */
 export function Wordmark({ className }: { className?: string }): ReactElement {
+  if (ADDON) {
+    return (
+      <span className={cn('leading-none font-bold tracking-[-0.042em]', className)}>
+        Milk<span className="text-primary">UI</span>
+      </span>
+    );
+  }
   return (
     <span className={cn('inline-flex items-baseline leading-none font-bold tracking-[-0.042em]', className)}>
       <span className="sr-only">MilkFlint</span>

@@ -114,7 +114,7 @@ function rss_dev() {
 }
 
 // Ethernet IRQ role from its /proc/interrupts name. MT7986 GIC numbers are
-// not used: this image is MT7988, and a name of just "ethernet" is not a ring.
+// not used: only another processor has it, and a name of just "ethernet" is not a ring.
 function eth_irq_kind(name) {
 	if (match(name, /tx/))
 		return 'tx';

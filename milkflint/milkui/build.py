@@ -1,0 +1,286 @@
+#!/usr/bin/env python3
+"""Make the MilkUI package from the source of MilkFlint4.
+
+    python3 milkflint/milkui/build.py [--apk PATH-OF-APK] [--out FOLDER] [--review]
+
+There is one source: the interface (milkflint/ui) and its router side
+(package/milkflint/milkflint-ui). This copies both, leaves out what is only for
+the firmware or a Flint, gives everything the name MilkUI, builds it, and packs
+an apk that fits every processor. Nothing in the tree changes. --review writes
+the checksums in reviewed.txt again, after you looked at what changed.
+
+It stops when something of the Flint is left in the result.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+UI = ROOT / "milkflint/ui"
+SOURCE = ROOT / "package/milkflint/milkflint-ui/files"
+VERSION = (HERE / "version").read_text().strip()
+
+ALPINE = "alpine:3.23"
+# In this order. The files that describe each router keep its real name.
+WORDS = [
+    ("REFFIXX/MilkFlint4", "REFFIXX/MilkUI"), ("flint4-home", "router-home"), ("Milkflint", "Milkui"),
+    ("MilkFlint4", "MilkUI"), ("milkflint4", "milkui"), ("MILKFLINT4", "MILKUI"),
+    ("MilkFlint", "MilkUI"), ("milkflint", "milkui"), ("MILKFLINT", "MILKUI"),
+    ("Flint 4", "Router"), ("GL-BE14000", "this router"), ("MT7988A", "a router"),
+]
+# Only for the firmware, or only for the display of the Flint 4.
+WITHOUT = {("features", "lcd-setup"), ("features", "apk-pins"), ("features", "startup", "init")}
+# Files of a feature that act by themselves: each is looked at before it goes on someone's router.
+ACTS = ("init", "uci-defaults", "uci-defaults-migrate", "uci-defaults-upgrade", "preinit", "upgrade.sh")
+DEPENDS = """luci-base rpcd rpcd-mod-file rpcd-mod-iwinfo rpcd-mod-luci rpcd-mod-rpcsys rpcd-mod-ucode cgi-io
+    uhttpd uhttpd-mod-ubus uhttpd-mod-ucode ucode ucode-mod-fs ucode-mod-uci ucode-mod-ubus ucode-mod-uloop
+    ucode-mod-resolv ucode-mod-nl80211 ucode-mod-socket ucode-mod-rtnl""".split()
+# What must not be in the result: a name, an image or a link of the firmware.
+LEFTOVERS = re.compile(rb"milk-?flint|flint ?4|be14000|MT7988", re.I)
+MODULES = {"fs", "uci", "ubus", "uloop", "resolv", "nl80211", "socket", "rtnl"}
+
+
+def fail(message: str) -> None:
+    raise SystemExit(f"milkui: {message}")
+
+
+def rename(text: bytes) -> bytes:
+    for old, new in WORDS:
+        text = text.replace(old.encode(), new.encode())
+    return text
+
+
+def reviewed(write: bool) -> None:
+    """Every script that acts by itself has a line, for the file as it is now."""
+    record = HERE / "reviewed.txt"
+    lines = record.read_text().splitlines()
+    notes = {}
+    for line in lines:
+        if line and not line.startswith("#"):
+            name, digest, note = line.split(None, 2)
+            notes[name] = (digest, note)
+    found = {}
+    for folder in sorted(SOURCE.glob("features/*/")):
+        for name in ACTS:
+            if (folder / name).is_file():
+                found[f"{folder.name}/{name}"] = hashlib.sha256((folder / name).read_bytes()).hexdigest()[:12]
+        for file in sorted([*folder.glob("hotplug.d/*/*"), *folder.glob("nftables.d/**/*.nft")]):
+            found[str(file.relative_to(SOURCE / "features"))] = hashlib.sha256(file.read_bytes()).hexdigest()[:12]
+    if write:
+        head = [line for line in lines if line.startswith("#")]
+        rows = [f"{name:<62} {digest}  {notes.get(name, ('', 'NOT LOOKED AT'))[1]}" for name, digest in found.items()]
+        record.write_text("\n".join([*head, *rows]) + "\n")
+        return
+    problems = [f"{name}: {'changed' if name in notes else 'new'}" for name, digest in found.items() if notes.get(name, ("",))[0] != digest]
+    problems += [f"{name}: is gone" for name in notes if name not in found]
+    problems += [f"{name}: nobody looked at it" for name, (_, note) in notes.items() if "NOT LOOKED AT" in note]
+    if problems:
+        fail("these act by themselves on someone's router. Look at each, then run build.py --review and write in reviewed.txt what it means:\n  " + "\n  ".join(problems))
+
+
+def copy_renamed(source: Path, target: Path, skip=lambda path: False, keep_names=lambda path: False) -> None:
+    for path in sorted(source.rglob("*")):
+        inside = path.relative_to(source)
+        if path.is_dir() or skip(inside):
+            continue
+        out = target / rename(str(inside).encode()).decode()
+        out.parent.mkdir(parents=True, exist_ok=True)
+        data = path.read_bytes()
+        out.write_bytes(data if b"\0" in data or keep_names(inside) else rename(data))
+        shutil.copymode(path, out)
+
+
+def build_ui(work: Path) -> Path:
+    ui = work / "ui"
+    copy_renamed(UI, ui, skip=lambda p: p.parts[0] in {"node_modules", "dist", "tests", ".vite"})
+    (ui / "node_modules").symlink_to(UI / "node_modules")
+    subprocess.run(["npx", "vite", "build"], cwd=ui, check=True, env={**os.environ, "VITE_ADDON": "1"}, stdout=subprocess.DEVNULL)
+    return ui / "dist"
+
+
+def put(source: Path, target: Path, mode: int = 0o644) -> None:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, target)
+    target.chmod(mode)
+
+
+def lay_out(work: Path, dist: Path) -> Path:
+    """The files where the package puts them (as the Makefile of milkflint-ui does)."""
+    files, own, root = work / "files", work / "own", work / "root"
+    copy_renamed(SOURCE, files, skip=lambda p: p.parts[:2] in WITHOUT or p.parts[:3] in WITHOUT, keep_names=lambda p: p.parts[0] == "boards")
+    copy_renamed(HERE / "files", own)
+    shutil.copytree(dist, root / "www/milkui")
+    put(files / "milkui.html", root / "www/milkui.html")
+    put(files / "rpcd.uc", root / "usr/share/rpcd/ucode/milkui")
+    put(files / "acl.json", root / "usr/share/rpcd/acl.d/milkui.json")
+    put(files / "keep.d/milkui", root / "lib/upgrade/keep.d/milkui")
+    for board in (files / "boards").glob("*.json"):
+        data = json.loads(board.read_text())
+        # the display needs a package that only the firmware has
+        data.pop("display", None)
+        target = root / "usr/share/milkui/boards" / board.name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(data, ensure_ascii=False) + "\n")
+    for folder in sorted((files / "features").iterdir()):
+        name = folder.name
+        for file, target, mode in (
+            ("rpcd.uc", f"usr/share/rpcd/ucode/milkui-{name}", 0o644),
+            ("acl.json", f"usr/share/rpcd/acl.d/milkui-{name}.json", 0o644),
+            ("init", f"etc/init.d/milkui-{name}", 0o755),
+            ("upgrade.sh", f"lib/upgrade/milkui-{name}.sh", 0o644),
+            ("cgi", f"www/cgi-bin/milkui-{name}", 0o755),
+        ):
+            if (folder / file).is_file():
+                put(folder / file, root / target, mode)
+        for file in (folder / "bin").glob("*"):
+            put(file, root / "usr/libexec/milkui" / file.name, 0o755)
+        for file in (folder / "licenses").glob("*"):
+            put(file, root / f"www/licenses/{name}" / file.name)
+        for kind, target in (("nftables.d", "usr/share/nftables.d"), ("hotplug.d", "etc/hotplug.d")):
+            for file in (folder / kind).rglob("*"):
+                if file.is_file():
+                    put(file, root / target / file.relative_to(folder / kind))
+    put(own / "start-page", root / "usr/libexec/milkui/start-page", 0o755)
+    put(own / "luci-closed.uc", root / "usr/share/milkui/luci-closed.uc")
+    put(own / "first-start", root / "etc/uci-defaults/90-milkui", 0o755)
+    return root
+
+
+def problems(root: Path) -> list[str]:
+    """What is of the Flint in the result, and what this package has no right to."""
+    out = []
+    for path in sorted(root.rglob("*")):
+        name = str(path.relative_to(root))
+        if LEFTOVERS.search(name.encode()) and "/boards/" not in name:
+            out.append(f"{name}: its name")
+        if not path.is_file() or "/boards/" in name:
+            continue
+        data = path.read_bytes()
+        for found in LEFTOVERS.finditer(data):
+            around = data[max(0, found.start() - 30) : found.end() + 30].decode("utf8", "replace").replace("\n", " ")
+            # the program of another package, and how an image of GL.iNet is told from one of OpenWrt
+            if data[found.start() : found.end() + 6] == b"flint4-geoip" or b"(?:gl-)?be14000-" in data[found.start() - 9 : found.end() + 1]:
+                continue
+            out.append(f"{name}: …{around}…")
+        for module in re.findall(rb"^import .* from '([a-z0-9]+)';", data, re.M):
+            if module.decode() not in MODULES:
+                out.append(f"{name}: needs ucode-mod-{module.decode()}, which is not in DEPENDS")
+        if name.startswith("etc/uci-defaults/") and name != "etc/uci-defaults/90-milkui":
+            out.append(f"{name}: only first-start may act at the first start")
+        if data[:2] == b"#!" and not name.startswith(("etc/uci-defaults/", "etc/hotplug.d/", "usr/libexec/", "etc/init.d/", "www/cgi-bin/")):
+            out.append(f"{name}: a script in an unusual place")
+    for name in ("www/index.html", "www/cgi-bin/luci"):
+        if (root / name).exists():
+            out.append(f"{name}: belongs to LuCI")
+    for handler in root.glob("usr/share/milkui/*.uc"):
+        # without this, uhttpd does not start at all
+        if not handler.read_text().startswith("{%"):
+            out.append(f"{handler.name}: the web server reads it as a template, so it starts with {{%")
+    return out
+
+
+def inspect(root: Path) -> None:
+    if found := problems(root):
+        fail(f"{len(found)} things that MilkUI must not have:\n  " + "\n  ".join(found[:40]))
+
+
+def pack(work: Path, root: Path, apk: str, out: Path, version: str) -> Path:
+    (root / "usr/share/milkui/addon").write_text(f"{version}\n")
+    about = root / "lib/apk/packages"
+    about.mkdir(parents=True, exist_ok=True)
+    (about / "milkui.rusers").write_text("adguardvpn=854:adguardvpn=854\n")
+    (about / "milkui.conffiles").write_text("/etc/config/milkui\n/etc/milkui/\n")
+    listed = sorted("/" + str(p.relative_to(root)) for p in root.rglob("*") if p.is_file())
+    (about / "milkui.list").write_text("\n".join(listed) + "\n")
+    start = '#!/bin/sh\n[ -s "${IPKG_INSTROOT}/lib/functions.sh" ] || exit 0\n. "${IPKG_INSTROOT}/lib/functions.sh"\nexport root="${IPKG_INSTROOT}" pkgname=milkui\n'
+    # later, so that an install from a web page gets its answer first
+    again = '[ -n "$root" ] || (sleep 2; /etc/init.d/uhttpd restart; killall -HUP rpcd) >/dev/null 2>&1 &\n'
+    scripts = {
+        "post-install": start + "add_group_and_user\ndefault_postinst\n" + again,
+        "post-upgrade": start.replace("#!/bin/sh\n", "#!/bin/sh\nexport PKG_UPGRADE=1\n") + "add_group_and_user\ndefault_postinst\n" + again,
+        "pre-deinstall": start + "/usr/libexec/milkui/start-page remove\nrm -f /etc/sysctl.d/99-milkui-tuning.conf\ndefault_prerm\n",
+        "post-deinstall": "#!/bin/sh\nrm -rf /tmp/milkui /root/milkui-*\n"
+        # the timer of LuCI Access, and the two lines that fw4 took in from /usr/share/nftables.d
+        "kill $(pgrep -f 'milkui[.]luci[.]until') 2>/dev/null\nnft list ruleset 2>/dev/null | grep -q MilkUI && /etc/init.d/firewall reload >/dev/null 2>&1\n"
+        "(sleep 2; /etc/init.d/uhttpd restart; killall -HUP rpcd) >/dev/null 2>&1 &\n",
+    }
+    out.mkdir(parents=True, exist_ok=True)
+    package = out / f"milkui-{version}.apk"
+    command = [apk, "mkpkg", "--files", str(root), "--output", str(package)]
+    for key, value in {
+        "name": "milkui", "version": version, "arch": "noarch", "license": "MIT", "origin": "milkui",
+        "description": "MilkUI: a web interface for OpenWrt", "url": "https://github.com/REFFIXX/MilkUI",
+        "depends": " ".join(DEPENDS),
+    }.items():
+        command += ["--info", f"{key}:{value}"]
+    for name, text in scripts.items():
+        (work / name).write_text(text)
+        command += ["--script", f"{name}:{work / name}"]
+    if apk == "docker":
+        # Alpine's own apk, which can make packages: OpenWrt's cannot. Root owns the files.
+        inner = ["apk", *command[1:]]
+        inner[inner.index("--files") + 1] = "/root/files"
+        copy = f"cp -r {shlex.quote(str(root))} /root/files && chown -R 0:0 /root/files && {shlex.join(inner)} && chown {os.getuid()}:{os.getgid()} {shlex.quote(str(package))}"
+        command = ["docker", "run", "--rm", "--network", "none", "-e", "SOURCE_DATE_EPOCH=0", "-v", f"{work}:{work}:ro", "-v", f"{out}:{out}", ALPINE, "sh", "-c", copy]
+    elif os.geteuid() != 0:
+        command.insert(0, "fakeroot")
+    subprocess.run(command, check=True, env={**os.environ, "SOURCE_DATE_EPOCH": "0"})
+    return package
+
+
+def self_test() -> None:
+    """Each guard has to catch what it is for."""
+    with tempfile.TemporaryDirectory() as folder:
+        for name, text, bad in (
+            ("www/x.js", "see github.com/REFFIXX/MilkFlint4", True), ("www/x.js", "The Flint 4 has", True), ("www/x.js", "MilkUI", False),
+            ("usr/libexec/milkui/x", "import { connect } from 'uclient';", True), ("usr/libexec/milkui/x", "import { open } from 'fs';", False),
+            ("etc/uci-defaults/91-x", "exit 0", True), ("www/cgi-bin/luci", "", True), ("etc/profile.d/x", "#!/bin/sh", True),
+            ("usr/share/milkui/luci-closed.uc", "global.handle_request = 1;", True), ("usr/share/milkui/luci-closed.uc", "{%\nglobal.handle_request = 1;", False),
+        ):
+            root = Path(tempfile.mkdtemp(dir=folder))
+            (root / name).parent.mkdir(parents=True)
+            (root / name).write_text(text)
+            if bool(problems(root)) != bad:
+                fail(f"self-test: {name} with {text!r}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--apk", default="apk", help="an apk-tools 3 that has mkpkg, or \"docker\" for the one of Alpine")
+    parser.add_argument("--out", type=Path, default=ROOT / "milkflint/milkui/out")
+    parser.add_argument("--check", action="store_true", help="only see that reviewed.txt is up to date, and that the guards work")
+    parser.add_argument("--review", action="store_true")
+    parser.add_argument("--next", action="store_true", help="also pack it as a later version, to test an update")
+    options = parser.parse_args()
+    reviewed(options.review)
+    if options.review:
+        return
+    if options.check:
+        self_test()
+        print("milkui: ok")
+        return
+    with tempfile.TemporaryDirectory(prefix="milkui-") as folder:
+        work = Path(folder)
+        root = lay_out(work, build_ui(work))
+        inspect(root)
+        size = sum(p.stat().st_size for p in root.rglob("*") if p.is_file())
+        package = pack(work, root, options.apk, options.out.resolve(), VERSION)
+        if options.next:
+            pack(work, root, options.apk, options.out.resolve(), re.sub(r"-r\d+$", "-r99", VERSION))
+    print(f"{package} ({package.stat().st_size // 1024} KB, {size // 1024} KB unpacked)")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

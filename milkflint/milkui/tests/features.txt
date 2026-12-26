@@ -1,0 +1,6 @@
+# Page tests of the firmware (milkflint/vm-tests/vm/features) that fit a plain OpenWrt with only
+# MilkUI. The others need packages that a plain OpenWrt does not have, a second machine, a radio, or a
+# first-start script of the firmware (device-control), or curl (https).
+static-routes
+themes
+tuning

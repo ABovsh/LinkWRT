@@ -1,0 +1,43 @@
+#!/bin/sh
+# The first start of MilkFlint4 on someone's own OpenWrt, and after each update of it.
+# It only writes /etc/config/milkflint, and the start page in /etc/config/uhttpd. Network, Wi-Fi,
+# firewall, DHCP and other packages stay as they are until a person saves a page.
+if [ ! -f /etc/config/milkflint ]; then
+	touch /etc/config/milkflint
+	# What was here first stays as its owner has it, until they save its page (init of the feature).
+	for theirs in banip adguardhome; do
+		[ -x "/etc/init.d/$theirs" ] && [ "$("/etc/init.d/$theirs" running && echo 1)" = 1 ] || continue
+		uci set milkflint.theirs=theirs
+		uci set "milkflint.theirs.$theirs=1"
+	done
+fi
+# Packages that the owner added on Software & Packages come back after an OpenWrt upgrade.
+if [ "$(uci -q get milkflint.packages.restore)" != 0 ] && [ -f /etc/milkflint/packages-added ]; then
+	mv /etc/milkflint/packages-added /etc/milkflint/packages-pending
+fi
+
+# first SECTION OPTION VALUE: a first value, never over one that is there
+first() {
+	uci -q get "milkflint.$1" > /dev/null || uci set "milkflint.$1=$1"
+	uci -q get "milkflint.$1.$2" > /dev/null || uci set "milkflint.$1.$2=$3"
+}
+first luci start milkflint
+first luci access 0
+# what runs in the background or asks the internet is off until someone wants it
+first usb sharing 0
+first netquality enabled 0
+first geoip auto 0
+first logs persist 0
+first logs wifi 0
+first logs radar 0
+# a package that was here first keeps running, or stays off
+if [ -x /etc/init.d/nlbwmon ] && ! /etc/init.d/nlbwmon enabled; then first datastats enabled 0; fi
+if [ -s /srv/adguardhome/AdGuardHome.yaml ] || [ -s /etc/adguardhome/AdGuardHome.yaml ] || [ -s /etc/adguardhome.yaml ]; then
+	first adguardhome router_login 0
+else
+	first adguardhome router_login 1
+fi
+first adguardhome fallback 0
+uci commit milkflint
+/usr/libexec/milkflint/start-page apply
+exit 0

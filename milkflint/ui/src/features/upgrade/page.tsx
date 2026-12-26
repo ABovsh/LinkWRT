@@ -20,6 +20,7 @@ import { usePoll } from '@/hooks/use-poll';
 import { type Board, firmwareName, getBoard, getInfo } from '@/lib/api/system';
 import { formatBytes, formatDuration } from '@/lib/format';
 import { href } from '@/lib/router';
+import { ADDON, OPENWRT_IMAGES } from '@/lib/product';
 import { cn, errorMessage } from '@/lib/utils';
 import { type RestartPhase, waitForRouterAndReload } from '../backup-reset/api';
 import { BackupFirst } from '../backup-reset/backup-first';
@@ -191,7 +192,7 @@ export function UpgradePage(): ReactElement {
         });
         setStage({ kind: 'checking', name: file.name });
         const [validation, check] = await Promise.all([validateImage(), checkImage()]);
-        const choice = keepChoice({ running, image: file.name, allowBackup: validation.allow_backup });
+        const choice = keepChoice({ running, image: file.name, allowBackup: validation.allow_backup, addon: ADDON });
         setKeep(choice.keep);
         setStage({ kind: 'ready', name: file.name, validation, check, choice });
       } catch (err) {
@@ -289,7 +290,11 @@ export function UpgradePage(): ReactElement {
     <>
       <PageHeader
         title="Upgrade"
-        description="Install a new firmware image. Upgrading from MilkFlint keeps your settings, unless you choose to erase them."
+        description={
+          ADDON
+            ? 'Install a new OpenWrt image. It replaces the whole system, so install MilkUI again after it.'
+            : 'Install a new firmware image. Upgrading from MilkFlint keeps your settings, unless you choose to erase them.'
+        }
       />
       <div className="flex flex-col gap-4">
         <RunningNow board={board} outcome={stage.kind === 'idle' ? outcome : undefined} />
@@ -297,7 +302,11 @@ export function UpgradePage(): ReactElement {
         <Card>
           <CardHeading
             title="Firmware image"
-            description="A sysupgrade image for this router: a MilkFlint release, your own build, or one from openwrt.org."
+            description={
+              ADDON
+                ? 'A sysupgrade image of OpenWrt for this router.'
+                : 'A sysupgrade image for this router: a MilkFlint release, your own build, or one from openwrt.org.'
+            }
           />
           <CardContent className="flex flex-col gap-4">
             {stage.kind === 'upgrading' ? (
@@ -416,11 +425,11 @@ export function UpgradePage(): ReactElement {
                   <input type="file" className="sr-only" accept=".bin,.img,.gz,.itb" onChange={choose} />
                 </label>
                 <p className="text-sm text-muted-foreground">
-                  MilkFlint’s images are on its{' '}
-                  <a href={RELEASES} target="_blank" rel="noreferrer" className="font-medium link">
-                    releases page
+                  {ADDON ? 'Find the image for your model in the ' : 'MilkFlint’s images are on its '}
+                  <a href={ADDON ? OPENWRT_IMAGES : RELEASES} target="_blank" rel="noreferrer" className="font-medium link">
+                    {ADDON ? 'firmware selector of OpenWrt' : 'releases page'}
                   </a>
-                  : take the one ending in sysupgrade.bin.
+                  {ADDON ? ': take the one named sysupgrade.' : ': take the one ending in sysupgrade.bin.'}
                 </p>
               </>
             )}
