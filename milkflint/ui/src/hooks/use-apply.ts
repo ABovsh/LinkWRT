@@ -7,6 +7,8 @@
 // fail on.
 import { useCallback, useState } from 'react';
 import { applyUnchecked, applyWithRollback, type Change, confirm, firewallError, rollback, stage } from '@/lib/api/uci';
+import { noteChange } from '@/lib/history';
+import { current } from '@/lib/router';
 import { armUndo, cancelUndo, undoPlan, watchUndo } from '@/lib/undo';
 import { errorMessage } from '@/lib/utils';
 
@@ -100,6 +102,7 @@ export function useApply(onApplied?: () => void): {
             return false;
           }
         }
+        void noteChange(current());
         setState({ phase: 'done', nothingChanged: false, note: options?.note });
         onApplied?.();
         return true;

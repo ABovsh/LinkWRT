@@ -56,6 +56,7 @@ export const featureIds = [
   'schedules',
   'logs',
   'usb-share',
+  'history',
   'backup-reset',
   'themes',
 ] as const;
