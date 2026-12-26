@@ -18,14 +18,14 @@ function text(path) {
 
 function number(path) {
 	const v = text(path);
-	return match(v, /^-?[0-9]+$/) ? +v : null;
+	return match(v, /^-?[0-9]+$/s) ? +v : null;
 }
 
 // Three temperatures that go up, as numbers, or null.
 export function parse(low, medium, high) {
 	const out = [];
 	for (let i, v in [ low, medium, high ]) {
-		if (!match(`${v ?? ''}`, /^[0-9]{2,3}$/))
+		if (!match(`${v ?? ''}`, /^[0-9]{2,3}$/s))
 			return null;
 		const n = +v;
 		if (n < (i ? out[i - 1] + APART : LOWEST) || n > DEFAULT[i])
@@ -40,16 +40,16 @@ export function find(sys) {
 	const base = `${sys ?? '/sys'}/class/thermal`;
 	let fan = null, zone = null;
 	for (let name in lsdir(base) ?? []) {
-		if (match(name, /^cooling_device[0-9]+$/) && text(`${base}/${name}/type`) == 'pwm-fan')
+		if (match(name, /^cooling_device[0-9]+$/s) && text(`${base}/${name}/type`) == 'pwm-fan')
 			fan = `${base}/${name}`;
-		if (match(name, /^thermal_zone[0-9]+$/) && text(`${base}/${name}/type`) == 'cpu-thermal')
+		if (match(name, /^thermal_zone[0-9]+$/s) && text(`${base}/${name}/type`) == 'cpu-thermal')
 			zone = `${base}/${name}`;
 	}
 	if (!fan || !zone)
 		return null;
 	const trips = [];
 	for (let f in lsdir(zone) ?? []) {
-		const m = match(f, /^trip_point_([0-9]+)_type$/);
+		const m = match(f, /^trip_point_([0-9]+)_type$/s);
 		if (!m || text(`${zone}/${f}`) != 'active')
 			continue;
 		const path = `${zone}/trip_point_${m[1]}_temp`;

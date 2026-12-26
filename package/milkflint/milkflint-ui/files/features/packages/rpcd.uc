@@ -78,7 +78,7 @@ function sh_quote(s) {
 
 // Reject leading '-' so apk never interprets package names as CLI options.
 function valid_pkg(name) {
-	return type(name) == 'string' && match(name, /^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/) != null;
+	return type(name) == 'string' && match(name, /^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/s) != null;
 }
 
 function is_kmod(name) {
@@ -91,7 +91,7 @@ function read_pins() {
 		const t = trim(line);
 		if (t == '' || substr(t, 0, 1) == '!')
 			continue;
-		const m = match(t, /^([A-Za-z0-9][A-Za-z0-9._+-]*)(@[A-Za-z0-9._-]+)?([=<>~]+)(.+)$/);
+		const m = match(t, /^([A-Za-z0-9][A-Za-z0-9._+-]*)(@[A-Za-z0-9._-]+)?([=<>~]+)(.+)$/s);
 		if (m)
 			pins[m[1]] = m[3] + m[4];
 	}
@@ -110,7 +110,7 @@ function read_installed() {
 				name: cur.name,
 				version: cur.version,
 				description: cur.description ?? '',
-				size: match(cur.size ?? '', /^[0-9]+$/) ? +cur.size : 0,
+				size: match(cur.size ?? '', /^[0-9]+$/s) ? +cur.size : 0,
 				pinned,
 				locked: pinned || !!PROTECTED[cur.name] || is_kmod(cur.name),
 				is_kmod: is_kmod(cur.name)
@@ -154,7 +154,7 @@ function run_apk(cmd, timeout_s, from_head) {
 
 function search_packages(query) {
 	const q = trim(query ?? '');
-	if (type(q) != 'string' || !match(q, /^[A-Za-z0-9][A-Za-z0-9._+-]{1,47}$/))
+	if (type(q) != 'string' || !match(q, /^[A-Za-z0-9][A-Za-z0-9._+-]{1,47}$/s))
 		return { error: 'Enter 2–48 letters, digits, dots, underscores, plus, or dashes (starting with a letter or digit).', results: [] };
 	const installed = {};
 	for (let p in read_installed())
@@ -169,7 +169,7 @@ function search_packages(query) {
 		if (t == '')
 			continue;
 		// Typical apk search -v -d output: "tcpdump-4.99.5-r1 - Network monitoring..."
-		const m = match(t, /^([A-Za-z0-9][A-Za-z0-9._+-]*)-([0-9][A-Za-z0-9._~+-]*)[ \t]+-[ \t]+(.*)$/);
+		const m = match(t, /^([A-Za-z0-9][A-Za-z0-9._+-]*)-([0-9][A-Za-z0-9._~+-]*)[ \t]+-[ \t]+(.*)$/s);
 		if (!m)
 			continue;
 		const name = m[1];
