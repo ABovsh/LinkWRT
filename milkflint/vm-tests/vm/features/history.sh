@@ -9,6 +9,8 @@ on() {
 steps() { ubus call milkflint.history list | jsonfilter -e '@.steps[*].page' | grep -c "^$1$"; }
 check() {
 	want "the router keeps a history" 'ubus call milkflint.history list | grep -q steps'
+	# nothing to go back with, so nothing may be changed
+	ubus call milkflint.history list >/dev/null 2>&1 || return 0
 	ubus call milkflint.history note '{"page":""}' >/dev/null
 	old=$(uci -q get system.@system[0].hostname)
 	uci set system.@system[0].hostname='vm-history'
@@ -21,6 +23,12 @@ check() {
 	want "it goes back" 'ubus call milkflint.history go_back "{\"id\":$id}" | grep -q "\"ok\": true"' 2
 	ubus call milkflint.undo confirm >/dev/null
 	is system.@system[0].hostname "$old"
+	# the other tests need the old name, also when this one failed
+	if [ "$(uci -q get system.@system[0].hostname)" != "$old" ]; then
+		uci set system.@system[0].hostname="$old"
+		uci commit system
+		reload_config
+	fi
 	want "the service has the old name again" '[ "$(cat /proc/sys/kernel/hostname)" = "$old" ]'
 	want "the way back is a step too" '[ "$(steps history)" -gt 0 ]' 2
 	want "only root can read it" '[ "$(ls -ld /etc/milkflint/history | cut -c1-10)" = drwx------ ]' 2

@@ -64,6 +64,7 @@ export const keywords: Partial<Readonly<Record<FeatureId, string>>> = {
   schedules: 'cron crontab reboot restart schedule wifi off command job timer',
   themes: 'theme appearance look colour color colours colors palette dark light mode honey plain custom accent contrast',
   logs: 'syslog kernel log crash kfence debug',
+  'why-slow': 'slow internet lag buffering speed problem bad wifi troubleshoot help doctor',
   history: 'undo changes log restore previous version go back rollback who changed',
   'backup-reset': 'backup restore factory reset restart reboot',
 };
