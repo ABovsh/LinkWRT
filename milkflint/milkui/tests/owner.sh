@@ -3,6 +3,9 @@ apk update >/dev/null 2>&1
 apk add banip nlbwmon miniupnpd-nftables sqm-scripts >/tmp/apk.log 2>&1 || { tail -n 5 /tmp/apk.log; exit 1; }
 uci set banip.global.ban_enabled=1
 uci set banip.global.ban_autodetect=1
+# This test tries SSH while the router starts, and gives up on a slow answer. banIP blocks an
+# address for one such line. Its rule for the logins on the web page stays.
+uci del_list banip.global.ban_logterm='Exit before auth from'
 uci commit banip
 echo '198.51.100.7' >> /etc/banip/banip.blocklist
 /etc/init.d/banip enable
