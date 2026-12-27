@@ -9,9 +9,10 @@
 //   - recent blocked inbound probes from Firewall Log (/tmp/log-viewer/events.json if present)
 'use strict';
 
-import { access, open, popen, readfile } from 'fs';
+import { access, mkdir, open, popen, readfile, writefile } from 'fs';
 import { cursor } from 'uci';
 import { connect } from 'ubus';
+import * as geo from '/usr/libexec/milkflint/geo.uc';
 
 // rpcd runs one call at a time, so this stays short: one pass over the table with
 // split() (a regex for each line took 50 times as long), and what is known from the
@@ -30,6 +31,11 @@ catch (e) {
 }
 const MAX_CT_LINES = 16000;
 const MAX_GEO_BATCH = 200;
+// without the program of Firewall Log this plugin reads the list itself, a few each time
+const GEO_PROGRAM = '/usr/bin/flint4-geoip';
+const MAX_GEO_OWN = 40;
+const GEO_FETCH = '/usr/libexec/milkflint/geo-fetch';
+const GEO_FETCH_STATE = '/var/run/milkflint/geo-fetch';
 const MAX_GEO_CACHE = 6000;
 const GEO_TTL = 6 * 3600;
 const GEO_MISS_TTL = 300;
@@ -208,6 +214,37 @@ function geo_source() {
 	return { mode: 'none', dir: '' };
 }
 
+// what the program of Firewall Log says about addresses, one JSON object a line
+function geo_ask(ips, src) {
+	const res = sh_rc(`timeout 2 env GEOIP_DB_DIR='${src.dir}' ${GEO_PROGRAM} --batch '${join("' '", ips)}' 2>/dev/null`);
+	const found = [];
+	for (let line in split(res.out, '\n')) {
+		try {
+			push(found, json(line));
+		}
+		catch (e) {
+			continue;
+		}
+	}
+	return { found, ok: res.rc == 0 };
+}
+
+// the same, read here
+function geo_read(ips, src) {
+	const country = geo.open_db(`${src.dir}/GeoLite2-Country.mmdb`);
+	const asn = geo.open_db(`${src.dir}/GeoLite2-ASN.mmdb`);
+	const found = map(ips, (ip) => {
+		const where = geo.lookup(country, ip)?.country, who = geo.lookup(asn, ip);
+		return {
+			ip, country_code: where?.iso_code, country_name: where?.names?.en,
+			asn: who?.autonomous_system_number, asn_organization: who?.autonomous_system_organization
+		};
+	});
+	geo.close_db(country);
+	geo.close_db(asn);
+	return { found, ok: country != null };
+}
+
 // where these addresses are: from memory, and for up to MAX_GEO_BATCH new ones from the database
 function resolve_geo(ips, src, now) {
 	if (src.mode != geo_mode) {
@@ -216,6 +253,8 @@ function resolve_geo(ips, src, now) {
 	}
 	if (src.mode == 'none')
 		return;
+	const program = access(GEO_PROGRAM, 'x') == true;
+	const most = program ? MAX_GEO_BATCH : MAX_GEO_OWN;
 	const todo = [];
 	for (let ip in ips) {
 		const hit = geo_cache[ip];
@@ -224,25 +263,18 @@ function resolve_geo(ips, src, now) {
 		if (!is_valid_ip(ip))
 			continue;
 		push(todo, ip);
-		if (length(todo) >= MAX_GEO_BATCH)
+		if (length(todo) >= most)
 			break;
 	}
-	if (!length(todo) || access('/usr/bin/flint4-geoip', 'x') != true)
+	if (!length(todo))
 		return;
 	if (length(geo_cache) > MAX_GEO_CACHE)
 		geo_cache = {};
-	const res = sh_rc(`timeout 2 env GEOIP_DB_DIR='${src.dir}' /usr/bin/flint4-geoip --batch '${join("' '", todo)}' 2>/dev/null`);
+	const res = program ? geo_ask(todo, src) : geo_read(todo, src);
 	// what the database does not know, and for a short time only if it did not answer
 	for (let ip in todo)
-		geo_cache[ip] = { cc: '', country: '', asn: '', org: '', ts: now, miss: res.rc != 0 };
-	for (let line in split(res.out, '\n')) {
-		let obj = null;
-		try {
-			obj = json(line);
-		}
-		catch (e) {
-			continue;
-		}
+		geo_cache[ip] = { cc: '', country: '', asn: '', org: '', ts: now, miss: !res.ok };
+	for (let obj in res.found) {
 		if (type(obj) != 'object' || type(obj.ip) != 'string')
 			continue;
 		geo_cache[obj.ip] = {
@@ -804,6 +836,8 @@ function snapshot(req) {
 	return {
 		ts: now,
 		geoSource: gsrc.mode,
+		// getting the list: busy, or why it did not work (failed, room)
+		geoFetch: (gsrc.mode == 'none') ? trim(readfile(GEO_FETCH_STATE) ?? '') : '',
 		homeCc: home_country(net),
 		wan: {
 			device: join(', ', net.devs),
@@ -858,6 +892,17 @@ return {
 		snapshot: {
 			args: { cc: '', asn: '', device: '', proto: '', port: 0 },
 			call: snapshot
+		},
+
+		// Gets the country list, for a router whose image has none.
+		get_geo: {
+			call: function() {
+				if (geo_source().mode != 'none')
+					return { ok: true };
+				mkdir('/var/run/milkflint', 0o755);
+				writefile(GEO_FETCH_STATE, 'busy\n');
+				return { ok: system([ 'start-stop-daemon', '-S', '-b', '-x', GEO_FETCH ]) == 0 };
+			}
 		}
 	}
 };
