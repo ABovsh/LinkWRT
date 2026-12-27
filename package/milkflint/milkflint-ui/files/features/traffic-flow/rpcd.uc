@@ -9,7 +9,7 @@
 //   - recent blocked inbound probes from Firewall Log (/tmp/log-viewer/events.json if present)
 'use strict';
 
-import { access, mkdir, open, popen, readfile, writefile } from 'fs';
+import { access, mkdir, open, popen, readfile, stat, writefile } from 'fs';
 import { cursor } from 'uci';
 import { connect } from 'ubus';
 import * as geo from '/usr/libexec/milkflint/geo.uc';
@@ -40,6 +40,12 @@ const MAX_GEO_CACHE = 6000;
 const GEO_TTL = 6 * 3600;
 const GEO_MISS_TTL = 300;
 const MAX_FLOWS_OUT = 80;
+
+// "busy" for long is one that was killed before its end
+function geo_fetch_state() {
+	const said = trim(readfile(GEO_FETCH_STATE) ?? '');
+	return (said == 'busy' && time() - (stat(GEO_FETCH_STATE)?.mtime ?? 0) > 1200) ? 'failed' : said;
+}
 
 let last = null;
 let geo_cache = {};
@@ -837,7 +843,7 @@ function snapshot(req) {
 		ts: now,
 		geoSource: gsrc.mode,
 		// getting the list: busy, or why it did not work (failed, room)
-		geoFetch: (gsrc.mode == 'none') ? trim(readfile(GEO_FETCH_STATE) ?? '') : '',
+		geoFetch: (gsrc.mode == 'none') ? geo_fetch_state() : '',
 		homeCc: home_country(net),
 		wan: {
 			device: join(', ', net.devs),

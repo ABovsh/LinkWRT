@@ -6,7 +6,7 @@
 // OpenWrt's build service made, and update MilkUI itself.
 'use strict';
 
-import { access, popen, readfile, stat, unlink } from 'fs';
+import { access, popen, readfile, stat, statvfs, unlink, writefile } from 'fs';
 import { cursor } from 'uci';
 import { newer } from '/usr/libexec/milkflint/watch.uc';
 
@@ -16,6 +16,8 @@ const FETCH = '/usr/libexec/milkflint/fetch-image';
 const FETCH_STATE = '/tmp/milkflint-fetch';
 const UPDATE_STATE = '/tmp/milkflint-addon-update';
 const SERVER = 'https://sysupgrade.openwrt.org';
+// bytes of memory that stay free next to an image
+const SPARE = 16 * 1048576;
 const PROJECT = 'REFFIXX/MilkFlint4';
 
 function run(cmd) {
@@ -36,7 +38,14 @@ function server() {
 
 function working(state) {
 	const pid = trim(readfile(state + '.pid') ?? '');
-	return match(pid, /^[0-9]+$/s) != null && stat(`/proc/${pid}`) != null;
+	// the number can belong to another program by now
+	return match(pid, /^[0-9]+$/s) != null && index(readfile(`/proc/${pid}/cmdline`) ?? '', state) >= 0;
+}
+
+// The image that a person picks now is the one that counts: no download may replace it later.
+function stop_fetch() {
+	if (working(FETCH_STATE))
+		system(`kill ${trim(readfile(FETCH_STATE + '.pid'))} 2>/dev/null`);
 }
 
 function fetch_status() {
@@ -50,11 +59,25 @@ function fetch_status() {
 }
 
 // starts the download of an image, which is kept only when its checksum is right
-function get_image(url, sum) {
+function get_image(url, sum, size) {
 	if (working(FETCH_STATE))
-		return { started: false, error: 'An image is on its way already.' };
+		// the same one, asked for again by a page that was opened anew: go on with it
+		return trim(readfile(FETCH_STATE + '.sum') ?? '') == sum
+			? { started: true }
+			: { started: false, error: 'Another image is on its way already.' };
+	// it is here already, from a page that was left before the end
+	if (stat(IMAGE) && split(run(`sha256sum ${IMAGE}`).output, ' ')[0] == sum) {
+		writefile(FETCH_STATE, 'ok');
+		return { started: true };
+	}
 	unlink(IMAGE);
+	unlink(IMAGE + '.part');
 	unlink(FETCH_STATE);
+	const fs = statvfs('/tmp');
+	const room = fs ? fs.bavail * fs.frsize : 0;
+	if (size > 0 && room < size + SPARE)
+		return { started: false, error: `The image needs ${int((size + SPARE) / 1048576)} MB of memory, and ${int(room / 1048576)} MB is free. Restart the router and try again.` };
+	writefile(FETCH_STATE + '.sum', sum);
 	system(`${FETCH} '${url}' ${sum} ${IMAGE} ${FETCH_STATE} </dev/null >/dev/null 2>&1 & echo $! > ${FETCH_STATE}.pid`);
 	return { started: true };
 }
@@ -73,10 +96,12 @@ function newest_firmware() {
 	}
 	const tag = answer?.tag_name;
 	if (type(tag) != 'string' || !match(tag, /^v[0-9]+\.[0-9]+\.[0-9]+$/s))
-		return { running, version: null, newer: false, error: 'GitHub does not answer. Is the router online?' };
+		return { running, version: null, newer: false, error: 'GitHub does not answer. Is the router online? If it is, try again in a while.' };
 	const from = `https://github.com/${PROJECT}/releases/download/${tag}/`, end = `-${board}-squashfs-sysupgrade.bin`;
 	const found = { running, version: substr(tag, 1), newer: newer(tag, running), error: '' };
 	for (let a in (type(answer.assets) == 'array') ? answer.assets : []) {
+		if (type(a) != 'object')
+			continue;
 		// GitHub writes the + of a version as %2B
 		const name = `${a.name}`, url = from + replace(name, '+', '%2B'), sum = match(`${a.digest}`, /^sha256:([0-9a-f]{64})$/s)?.[1];
 		if (board != '' && sum && match(name, /^[A-Za-z0-9_.+-]+$/s) && substr(name, -length(end)) == end && replace(`${a.browser_download_url}`, '+', '%2B') == url)
@@ -156,7 +181,7 @@ return {
 				const found = newest_firmware();
 				if (!found.image || !found.newer)
 					return { started: false, error: found.error || 'You have the newest version.' };
-				return get_image(found.image.url, found.image.sha256);
+				return get_image(found.image.url, found.image.sha256, found.image.size);
 			}
 		},
 		addon_status: {
@@ -187,6 +212,7 @@ return {
 		},
 		check: {
 			call: function() {
+				stop_fetch();
 				const st = stat(IMAGE);
 				if (!st)
 					return { present: false };
@@ -207,6 +233,9 @@ return {
 			call: function(req) {
 				if (!stat(IMAGE))
 					return { started: false, error: 'No firmware image found.' };
+				// it would replace the image that was checked
+				if (working(FETCH_STATE))
+					return { started: false, error: 'Another image is still on its way. Wait for it, or remove it.' };
 				if (type(req.args?.keep) != 'bool')
 					return { started: false, error: 'Explicit keep-settings choice is required.' };
 				const force = req.args?.force === true;
@@ -226,6 +255,7 @@ return {
 		},
 		discard: {
 			call: function() {
+				stop_fetch();
 				unlink(IMAGE);
 				return { discarded: true };
 			}

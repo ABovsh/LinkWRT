@@ -224,6 +224,8 @@ export function UpgradePage(): ReactElement {
       }
       try {
         setStage({ kind: 'uploading', name: file.name, progress: 0 });
+        // a download that still runs would take the place of this file
+        await discardImage().catch(() => undefined);
         await uploadImage(file, (progress) => {
           setStage({ kind: 'uploading', name: file.name, progress });
         });
