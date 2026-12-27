@@ -43,7 +43,7 @@ in_openwrt() {
 # it runs with an internet that lies, so not next to the others in one OpenWrt
 in_openwrt 'ash /tests/upgrade-newest.sh' >"$root/newest" 2>&1 &
 newest=$!
-in_openwrt 'ash /tests/plugins.sh && ucode /tests/bad-input.uc && ucode /tests/pause-race.uc && ucode /tests/history.uc && ucode /tests/terminal.uc && ash /tests/cloudflared.sh && ash /tests/packages.sh && ash /tests/adguardhome.sh && ucode /tests/address.uc && ucode /tests/dns-allowed.uc && ucode /tests/geo.uc && ucode /tests/fan.uc /tmp/fan && ucode /tests/controls.uc /tmp/controls && PATH=/tmp/mesh-bin:$PATH ucode /tests/mesh-status.uc /tmp/mesh-bin'
+in_openwrt 'ash /tests/plugins.sh && ucode /tests/bad-input.uc && ucode /tests/pause-race.uc && ucode /tests/history.uc && ucode /tests/terminal.uc && ash /tests/cloudflared.sh && ash /tests/packages.sh && ash /tests/adguardhome.sh && ucode /tests/address.uc && ucode /tests/dns-allowed.uc && ucode /tests/wifi-login.uc && ucode /tests/geo.uc && ucode /tests/fan.uc /tmp/fan && ucode /tests/controls.uc /tmp/controls && PATH=/tmp/mesh-bin:$PATH ucode /tests/mesh-status.uc /tmp/mesh-bin'
 code=0
 wait "$newest" || code=$?
 cat "$root/newest"

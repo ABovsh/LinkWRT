@@ -1,0 +1,11 @@
+{
+	"milkflint-wifi-uplink": {
+		"description": "MilkFlint web interface: the login page of a joined Wi-Fi network",
+		"read": {
+			"ubus": { "milkflint.wifilogin": [ "status" ] }
+		},
+		"write": {
+			"ubus": { "milkflint.wifilogin": [ "open", "close" ] }
+		}
+	}
+}

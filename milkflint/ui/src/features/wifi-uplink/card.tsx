@@ -27,6 +27,7 @@ import { getScan, loadRadios, startScan } from '../wifi-scan/api';
 import { scanIfaces } from '../wifi-scan/model';
 import { bandLabel } from '../wifi-scan/spectrum';
 import { loadUplink, loadUplinkConfigs, type UplinkData, type UplinkRadio } from './api';
+import { WifiLogin } from './login';
 import {
   type Joinable,
   joinable,
@@ -188,6 +189,7 @@ export function WifiUplinkCard({ busy = false, onChanged }: { busy?: boolean; on
               </div>
             </div>
           )}
+          {saved?.enabled === true && <WifiLogin />}
           {live?.clash !== undefined && (
             <Note tone="warning" icon={<TriangleAlertIcon />} title="Both networks use the same addresses">
               {saved?.ssid} and your own network ({live.clash}) have the same range, so traffic can’t find its way. Give your own

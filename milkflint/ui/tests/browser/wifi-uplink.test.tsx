@@ -5,8 +5,23 @@ import { cleanup, render } from 'vitest-browser-react';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import type * as Api from '@/features/wifi-uplink/api';
 import { WifiUplinkCard } from '@/features/wifi-uplink/card';
+import type * as Ubus from '@/lib/ubus';
 
-const router = vi.hoisted((): { data: unknown } => ({ data: undefined }));
+const router = vi.hoisted((): { data: unknown; login: Record<string, unknown>; asked: string[] } => ({
+  data: undefined,
+  login: {},
+  asked: [],
+}));
+vi.mock('@/lib/ubus', async (importOriginal) => ({
+  ...(await importOriginal<typeof Ubus>()),
+  call: (object: string, method: string) => {
+    if (object !== 'milkflint.wifilogin') return Promise.reject(new Error(object));
+    if (method !== 'status') router.asked.push(method);
+    if (method === 'open') router.login = { ...router.login, open: 600 };
+    if (method === 'close') router.login = { ...router.login, open: 0 };
+    return Promise.resolve(router.login);
+  },
+}));
 vi.mock('@/features/wifi-uplink/api', async (importOriginal) => ({
   ...(await importOriginal<typeof Api>()),
   loadUplink: () => Promise.resolve(router.data),
@@ -40,6 +55,8 @@ const base = {
 
 beforeEach(() => {
   router.data = base;
+  router.login = { state: 'online', ssid: 'Phone', url: null, vpn: false, open: 0 };
+  router.asked = [];
 });
 afterEach(async () => {
   await cleanup();
@@ -84,4 +101,24 @@ test('a router without Wi-Fi has no card', async () => {
   const screen = await show();
   await new Promise((done) => setTimeout(done, 300));
   await expect.element(screen.getByText('Internet over Wi-Fi')).not.toBeInTheDocument();
+});
+
+test('a hotel that wants a login: one press, then its page', async () => {
+  router.login = { state: 'login', ssid: 'Hotel', url: 'http://10.5.0.1/login', vpn: true, open: 0 };
+  const screen = await show();
+  await expect.element(screen.getByText('Hotel wants you to log in first')).toBeVisible();
+  await expect.element(screen.getByRole('link', { name: 'Send Through a VPN' })).toBeVisible();
+  await screen.getByRole('button', { name: 'Log in…' }).click();
+  const page = screen.getByRole('link', { name: 'Open the login page' });
+  await expect.element(page).toHaveAttribute('href', 'http://10.5.0.1/login');
+  await expect.element(screen.getByText(/10 minutes at most/)).toBeVisible();
+  await screen.getByRole('button', { name: 'Stop' }).click();
+  await expect.element(screen.getByRole('button', { name: 'Log in…' })).toBeVisible();
+  expect(router.asked).toEqual(['open', 'close']);
+});
+
+test('a network that lets everybody through says nothing about a login', async () => {
+  const screen = await show();
+  await expect.element(screen.getByText('Internet over Wi-Fi')).toBeVisible();
+  await expect.element(screen.getByText(/log in first/)).not.toBeInTheDocument();
 });
