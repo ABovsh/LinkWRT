@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=milkflint4-lcd-control
-PKG_VERSION:=1.1.0
+PKG_VERSION:=1.2.0
 PKG_RELEASE:=1
 PKG_LICENSE:=MIT OFL-1.1
 
@@ -32,6 +32,10 @@ define Package/milkflint4-lcd-control/install
 	$(INSTALL_DIR) $(1)/usr/share/milkflint/lcd/fonts
 	$(INSTALL_DATA) ./files/languages.json $(1)/usr/share/milkflint/lcd/
 	$(INSTALL_DATA) ./files/fonts/* $(1)/usr/share/milkflint/lcd/fonts/
+	# the milk background (draw-background.py makes it), and the panel starts with it
+	$(INSTALL_DIR) $(1)/usr/share/glinet-panel-ui/backgrounds $(1)/etc/uci-defaults
+	$(INSTALL_DATA) ./files/bg-9-milk.png $(1)/usr/share/glinet-panel-ui/backgrounds/
+	$(INSTALL_BIN) ./files/milk-background $(1)/etc/uci-defaults/95-milkflint-panel-background
 endef
 
 $(eval $(call BuildPackage,milkflint4-lcd-control))

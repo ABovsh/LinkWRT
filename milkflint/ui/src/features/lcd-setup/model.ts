@@ -60,6 +60,20 @@ export const PANEL_LANGUAGES: readonly (readonly [code: string, name: string])[]
   ['bg', 'Български'],
 ];
 
+/** The backgrounds by their number in the panel's settings. */
+export const PANEL_BACKGROUNDS: readonly string[] = [
+  'None, plain dark',
+  'Vertical lines',
+  'Horizontal lines',
+  'Vertical waves',
+  'Horizontal waves',
+  'Steep diagonals',
+  'Flat diagonals',
+  'Steep diagonal waves',
+  'Flat diagonal waves',
+  'Milk',
+];
+
 export interface LcdForm {
   brightness: number;
   autoLock: number;
@@ -89,7 +103,7 @@ export const defaults: LcdForm = {
   brightness: 100,
   autoLock: 5,
   idleMode: 'on',
-  background: 7,
+  background: 9,
   listOpacity: null,
   scroll: true,
   testPages: false,
@@ -132,7 +146,12 @@ export function parseLcd(section: Section | undefined): LcdForm {
     brightness: clamp(Number(str(section, 'brightness') ?? defaults.brightness), 10, 100, defaults.brightness),
     autoLock: clamp(Number(str(section, 'auto_lock') ?? defaults.autoLock), 1, 30, defaults.autoLock),
     idleMode: rawIdle === 'blank' ? 'blank' : 'on',
-    background: clamp(Number(str(section, 'background') ?? defaults.background), 0, 8, defaults.background),
+    background: clamp(
+      Number(str(section, 'background') ?? defaults.background),
+      0,
+      PANEL_BACKGROUNDS.length - 1,
+      defaults.background,
+    ),
     listOpacity: opacityOf(str(section, 'list_opacity')),
     scroll: bool(section, 'scroll', true),
     testPages: bool(section, 'test_pages'),
@@ -188,8 +207,8 @@ export function validateLcd(form: LcdForm): string | undefined {
   if (!Number.isInteger(form.dwell) || form.dwell < 3 || form.dwell > 60) {
     return 'Slideshow pause is 3 to 60 seconds.';
   }
-  if (!Number.isInteger(form.background) || form.background < 0 || form.background > 8) {
-    return 'Background pattern must be a whole number from 0 to 8.';
+  if (!Number.isInteger(form.background) || form.background < 0 || form.background >= PANEL_BACKGROUNDS.length) {
+    return 'Choose a background from the list.';
   }
   if (form.listOpacity !== null && (!Number.isInteger(form.listOpacity) || form.listOpacity < 0 || form.listOpacity > 100)) {
     return 'List background opacity must be a whole number from 0 to 100%.';
@@ -219,7 +238,7 @@ export function toChanges(form: LcdForm, sections: readonly Section[]): Change[]
     brightness: String(clamp(form.brightness, 10, 100, defaults.brightness)),
     auto_lock: String(clamp(form.autoLock, 1, 30, defaults.autoLock)),
     idle_mode: form.idleMode,
-    background: String(clamp(form.background, 0, 8, defaults.background)),
+    background: String(clamp(form.background, 0, PANEL_BACKGROUNDS.length - 1, defaults.background)),
     scroll: form.scroll ? '1' : '0',
     test_pages: form.testPages ? '1' : '0',
     slideshow: form.slideshow ? '1' : '0',

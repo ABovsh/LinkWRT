@@ -19,7 +19,17 @@ import { useApply } from '@/hooks/use-apply';
 import { useLoad } from '@/hooks/use-load';
 import { errorMessage } from '@/lib/utils';
 import { loadLcd, reloadLcd, setLcdMode, type LcdPower } from './api';
-import { movePage, pageOn, PANEL_LANGUAGES, PANEL_PAGES, type LcdForm, toChanges, validateLcd, withPage } from './model';
+import {
+  movePage,
+  pageOn,
+  PANEL_BACKGROUNDS,
+  PANEL_LANGUAGES,
+  PANEL_PAGES,
+  type LcdForm,
+  toChanges,
+  validateLcd,
+  withPage,
+} from './model';
 
 const IDLE_OPTIONS: readonly { value: 'on' | 'blank'; label: string; title: string }[] = [
   { value: 'on', label: 'Clock stays on', title: 'Leave the idle clock visible' },
@@ -331,28 +341,29 @@ export function LcdSetupPage(): ReactElement {
                   </Field>
                   <Field
                     id="lcd-background"
-                    label="Background pattern"
-                    {...explain('Choose one of eight subtle background patterns, or use 0 for a plain black background.', [
-                      'glinet_panel.panel.background',
-                    ])}
+                    label="Background"
+                    {...explain(
+                      'The picture behind the clock and the pages of the panel. None is the dark colour of MilkFlint4.',
+                      ['glinet_panel.panel.background'],
+                    )}
                   >
-                    <Input
-                      id="lcd-background"
-                      type="number"
-                      min={0}
-                      max={8}
-                      className="w-28"
-                      value={Number.isNaN(form.background) ? '' : form.background}
-                      onChange={(event) => {
-                        const raw = event.target.value;
-                        if (raw === '') {
-                          set('background', Number.NaN);
-                          return;
-                        }
-                        const value = Number(raw);
-                        if (Number.isFinite(value)) set('background', value);
+                    <Select
+                      value={String(form.background)}
+                      onValueChange={(v) => {
+                        set('background', Number(v));
                       }}
-                    />
+                    >
+                      <SelectTrigger id="lcd-background" className="w-52">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {[PANEL_BACKGROUNDS.length - 1, ...PANEL_BACKGROUNDS.keys()].slice(0, -1).map((number) => (
+                          <SelectItem key={number} value={String(number)}>
+                            {PANEL_BACKGROUNDS[number]}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </Field>
                   <Field
                     id="lcd-opacity"

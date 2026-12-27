@@ -320,7 +320,7 @@ const configs = {
       brightness: '100',
       auto_lock: '5',
       idle_mode: 'on',
-      background: '7',
+      background: '9',
       list_opacity: '85',
       scroll: '1',
       pages: ['traffic', 'wifi', 'clients', 'system'],

@@ -1,0 +1,11 @@
+#!/bin/sh
+# The panel shows its milk background, unless someone chose another one. The file of the panel's
+# package has comments until the first save, by its page or on the panel itself. A save drops them.
+FILE=/etc/config/glinet_panel
+
+if grep -q '^[[:space:]]*#' "$FILE" 2>/dev/null &&
+	[ "$(uci -q get glinet_panel.@panel[0].background)" = 7 ]; then
+	uci set glinet_panel.@panel[0].background=9
+	uci commit glinet_panel
+fi
+exit 0
