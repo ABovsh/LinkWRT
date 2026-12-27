@@ -33,7 +33,8 @@ export const keywords: Partial<Readonly<Record<FeatureId, string>>> = {
   'network-quality': 'ping jitter loss latency monitor quality',
   'network-diagnostics':
     'diagnostics ping traceroute nslookup dns lookup route table arp ndp neighbour neighbor wan health iperf iperf3 speed test',
-  notifications: 'notifications ntfy alert phone public ip address change outage down attack firmware event interface down device joined webhook push',
+  notifications:
+    'notifications ntfy alert phone public ip address change outage down attack firmware event interface down device joined webhook push',
   'burrow-vpn': 'burrow vpn wireguard mullvad proton nord rotation kill switch provider',
   tailscale: 'tailscale tailnet vpn wireguard login remote mesh subnet',
   cloudflared: 'cloudflare tunnel cloudflared argo zero trust token remote access expose cgnat',
@@ -54,7 +55,8 @@ export const keywords: Partial<Readonly<Record<FeatureId, string>>> = {
   'dynamic-dns': 'dynamic dns dyndns ddns hostname domain cloudflare ddclient WAN changing address selfhosting',
   'wifi-driver':
     'airtime fairness twt target wake time spatial reuse bss colour mu edca mu-mimo mimo ofdma muru downlink uplink multicast dscp qos map beamforming driver',
-  tuning: 'zram swap compressed memory ram low flow offload packet steering rps cpu governor performance schedutil fan cooling temperature noise rpm',
+  tuning:
+    'zram swap compressed memory ram low flow offload packet steering rps cpu governor performance schedutil fan cooling temperature noise rpm',
   'usb-share': 'usb disk samba smb share mount storage dlna minidlna tizen tv media',
   'system-overview': 'hardware model firmware memory storage about',
   startup: 'init services init.d rc.local boot enable disable start stop restart reload daemon',

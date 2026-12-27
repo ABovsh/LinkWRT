@@ -10,7 +10,8 @@ import { ADDON } from '@/lib/product';
 import { call } from '@/lib/ubus';
 import { errorMessage } from '@/lib/utils';
 
-export type NeedPage = 'adguardhome' | 'banip' | 'data-statistics' | 'dns' | 'mwan3' | 'sqm' | 'tailscale' | 'upnp' | 'wireguard' | 'zram';
+export type NeedPage =
+  'adguardhome' | 'banip' | 'data-statistics' | 'dns' | 'mwan3' | 'sqm' | 'tailscale' | 'upnp' | 'wireguard' | 'zram';
 
 const statusSchema = z.object({ busy: z.boolean(), page: z.string(), ok: z.boolean(), error: z.string() });
 type Status = z.output<typeof statusSchema>;
