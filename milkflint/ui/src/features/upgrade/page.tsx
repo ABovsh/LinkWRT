@@ -495,7 +495,9 @@ export function UpgradePage(): ReactElement {
                   <a href={ADDON ? OPENWRT_IMAGES : RELEASES} target="_blank" rel="noreferrer" className="font-medium link">
                     {ADDON ? 'firmware selector of OpenWrt' : 'releases page'}
                   </a>
-                  {ADDON ? ': take the one named sysupgrade.' : ': take the one ending in sysupgrade.bin.'}
+                  {ADDON
+                    ? ': take the one named sysupgrade.'
+                    : `: take the one ending in ${board?.board_name === undefined ? '' : `${board.board_name.replace(',', '_')}-squashfs-`}sysupgrade.bin.`}
                 </p>
               </>
             )}
