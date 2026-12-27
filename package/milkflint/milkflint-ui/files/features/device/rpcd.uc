@@ -137,6 +137,7 @@ return {
 					sensors: sensors(),
 					usb: length(glob('/sys/bus/usb/devices/usb*')) > 0,
 					wpad: wpad(),
+					apk: access('/usr/bin/apk') == true,
 					packages: installed(slice(want, 0, 100))
 				});
 			}

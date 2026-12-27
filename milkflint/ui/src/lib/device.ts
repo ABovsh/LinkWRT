@@ -68,6 +68,8 @@ export interface Needs {
   wifi?: true;
   display?: true;
   package?: string;
+  /** OpenWrt's packages of today. GL.iNet's older firmware has opkg. */
+  apk?: true;
 }
 
 /** Packages no source offers, so a page for one is there only with it. */
@@ -78,6 +80,7 @@ export function fits(needs: Needs | undefined, device: Device | undefined, lacks
   if (needs === undefined || device === undefined) return true;
   if (needs.wifi === true && device.radios.length === 0) return false;
   if (needs.display === true && !device.display) return false;
+  if (needs.apk === true && device.quirks.includes('no-apk')) return false;
   return needs.package === undefined || device.packages[needs.package] !== false;
 }
 

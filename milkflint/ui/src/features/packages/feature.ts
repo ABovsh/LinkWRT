@@ -9,6 +9,7 @@ export const feature = {
   icon: PackageIcon,
   group: 'advanced',
   order: 25,
+  needs: { apk: true },
   page: lazyPage(
     () => import('./page'),
     (m) => m.PackagesPage,

@@ -1,11 +1,12 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { MenuIcon } from 'lucide-react';
+import { EyeIcon, MenuIcon } from 'lucide-react';
 import { type ReactElement, type ReactNode, useEffect, useRef, useState } from 'react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { usePoll } from '@/hooks/use-poll';
 import { getBoard } from '@/lib/api/system';
 import type { Route } from '@/lib/router';
 import { routerName } from '@/lib/router-name';
-import { refreshDevice } from '@/lib/device';
+import { refreshDevice, useDevice } from '@/lib/device';
 import { refreshRouterMode } from '@/lib/router-mode';
 import { useSession } from '@/lib/session';
 import { useTheme } from '@/lib/theme';
@@ -29,6 +30,7 @@ export function AppShell({ route, title, children }: { route: Route; title: stri
   useEffect(() => {
     if (board !== undefined) document.title = routerName(board);
   }, [board]);
+  const lookOnly = useDevice()?.quirks.includes('look-only') === true;
   const [menuOpen, setMenuOpen] = useState(false);
   const phoneBar = useRef<HTMLElement>(null);
   useStickyOffset(phoneBar);
@@ -99,6 +101,13 @@ export function AppShell({ route, title, children }: { route: Route; title: stri
       </DialogPrimitive.Root>
 
       <main className="mx-auto w-full max-w-(--mf-content-max) px-4 pt-5 pb-24 sm:px-6 lg:px-(--mf-gutter) lg:pt-8">
+        {lookOnly && (
+          <Alert variant="info" className="mb-6">
+            <EyeIcon />
+            <AlertTitle>Look only</AlertTitle>
+            <AlertDescription>These pages show your router. It refuses every change, so nothing is saved.</AlertDescription>
+          </Alert>
+        )}
         {password !== 'set' && <PasswordBar password={password} />}
         {children}
       </main>

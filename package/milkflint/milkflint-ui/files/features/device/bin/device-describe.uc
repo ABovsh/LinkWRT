@@ -199,6 +199,6 @@ export function describe(input) {
 		usb: input.usb ?? false,
 		wpad: input.wpad ?? {},
 		packages: input.packages ?? {},
-		quirks: input.own?.quirks ?? []
+		quirks: [ ...(input.own?.quirks ?? []), ...(input.apk === false ? [ 'no-apk' ] : []) ]
 	};
 };

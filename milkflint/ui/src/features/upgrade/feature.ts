@@ -9,6 +9,7 @@ export const feature = {
   icon: CloudUploadIcon,
   group: 'system',
   order: 20,
+  needs: { apk: true },
   page: lazyPage(
     () => import('./page'),
     (m) => m.UpgradePage,

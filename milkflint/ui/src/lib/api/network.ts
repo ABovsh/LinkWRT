@@ -48,8 +48,9 @@ const deviceSchema = z.object({
   txqueuelen: z.number().optional(),
   statistics: z
     .object({
-      rx_bytes: z.number(),
-      tx_bytes: z.number(),
+      // a bridge that is turned off has no numbers
+      rx_bytes: z.number().default(0),
+      tx_bytes: z.number().default(0),
       rx_packets: z.number().optional(),
       tx_packets: z.number().optional(),
     })
