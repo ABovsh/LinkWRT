@@ -21,7 +21,7 @@ for (let i = 0; i < 50 && !length(c.list(SHELL) ?? []); i++) sleep(100);
 ok('it starts', length(c.list(SHELL) ?? []) == 1);
 c.call('milkflint.terminal', 'start', {});
 sleep(500);
-ok('it starts only once', out('pgrep -f milkflint/[t]erminal.uc | wc -l') == '1');
+ok('it starts only once', out('pgrep -f milkflint/[t]erminal | wc -l') == '1');
 
 const me = login();
 const one = ask(me, 'open', { rows: 33, cols: 101 });

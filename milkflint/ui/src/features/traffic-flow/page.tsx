@@ -19,7 +19,7 @@ import { getTrafficSnapshot, matchesFilter, type TrafficFilter, type TrafficSnap
 import { GlobeCanvas } from './globe-canvas';
 import { MapCanvas } from './map-canvas';
 import { PipelineCanvas } from './pipeline-canvas';
-import { PopOut } from './pop-out';
+import { PopOut } from '@/components/pop-out';
 import { PortTreemap } from './port-treemap';
 
 type ViewMode = 'split' | 'map-split' | 'globe' | 'map' | 'pipeline';

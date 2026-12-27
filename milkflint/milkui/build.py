@@ -53,10 +53,10 @@ WITHOUT = {("features", "lcd-setup"), ("features", "apk-pins"), ("features", "st
 ACTS = ("init", "uci-defaults", "uci-defaults-migrate", "uci-defaults-upgrade", "preinit", "upgrade.sh")
 DEPENDS = """luci-base rpcd rpcd-mod-file rpcd-mod-iwinfo rpcd-mod-luci rpcd-mod-rpcsys rpcd-mod-ucode cgi-io
     uhttpd uhttpd-mod-ubus uhttpd-mod-ucode ucode ucode-mod-fs ucode-mod-uci ucode-mod-ubus ucode-mod-uloop
-    ucode-mod-resolv ucode-mod-nl80211 ucode-mod-socket ucode-mod-rtnl""".split()
+    ucode-mod-io ucode-mod-resolv ucode-mod-nl80211 ucode-mod-socket ucode-mod-rtnl""".split()
 # What must not be in the result: a name, an image or a link of the firmware.
 LEFTOVERS = re.compile(rb"milk-?flint|flint ?4|be14000|MT7988", re.I)
-MODULES = {"fs", "uci", "ubus", "uloop", "resolv", "nl80211", "socket", "rtnl"}
+MODULES = {"fs", "uci", "ubus", "uloop", "io", "resolv", "nl80211", "socket", "rtnl"}
 
 
 def fail(message: str) -> None:

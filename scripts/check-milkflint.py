@@ -289,7 +289,8 @@ def methods_of(value: object, bound: dict[str, dict[str, object]]) -> set[str]:
 def rpcd_methods() -> dict[str, set[str]]:
     objects: dict[str, set[str]] = {}
     owners: dict[str, Path] = {}
-    for path in sorted(PKG.rglob("*.uc")):
+    # a service has methods too, and no .uc at the end of its name
+    for path in sorted(ucode_files()):
         text = strip_comments(path.read_text(errors="replace"))
         bound = bindings(text)
         matches = list(re.finditer(r"\breturn\s*\{", text))

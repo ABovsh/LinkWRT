@@ -18,18 +18,24 @@ const at = (rect: DOMRect): Keyframe => ({
 });
 const full = (): Keyframe =>
   at(new DOMRect(EDGE, EDGE, document.documentElement.clientWidth - EDGE * 2, window.innerHeight - EDGE * 2));
+const focusedIn = (box: HTMLElement): HTMLElement | null =>
+  document.activeElement instanceof HTMLElement && box.contains(document.activeElement) ? document.activeElement : null;
 const moveMs = (): number => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : MOVE_MS);
 
 export function PopOut({
   label,
   className,
+  ownKeys = false,
   children,
 }: {
   /** What it is: "globe", "map" */
   label: string;
   /** its size in the page */
   className: string;
-  children: ReactNode;
+  /** Esc and Tab belong to what is in it: a terminal */
+  ownKeys?: boolean;
+  /** or a function that puts the button in a place of its own */
+  children: ReactNode | ((button: { out: boolean; toggle: () => void }) => ReactNode);
 }): ReactElement {
   /** Its place in the page, which stays free while it is out. */
   const placeRef = useRef<HTMLDivElement>(null);
@@ -45,16 +51,18 @@ export function PopOut({
     const button = buttonRef.current;
     if (!out || box === null || place === null) return;
     const from = at(place.getBoundingClientRect());
+    // with a button of its own, the keyboard stays where it was: in the terminal
+    const had = focusedIn(box);
     // the top layer: over the menu, and no parent can cut it off
     box.setAttribute('popover', 'manual');
     box.showPopover();
-    button?.focus({ preventScroll: true });
+    (button ?? had)?.focus({ preventScroll: true });
     box.animate([from, full()], { duration: moveMs(), easing: EASE });
     return () => {
-      const focused = box.contains(document.activeElement);
+      const focused = focusedIn(box);
       if (box.matches(':popover-open')) box.hidePopover();
       box.removeAttribute('popover');
-      if (focused) button?.focus({ preventScroll: true });
+      if (focused !== null) (button ?? focused).focus({ preventScroll: true });
     };
   }, [out]);
 
@@ -83,6 +91,7 @@ export function PopOut({
     const box = boxRef.current;
     const outside = (e: Event): boolean => e.target instanceof Node && box?.contains(e.target) !== true;
     const onKey = (e: KeyboardEvent): void => {
+      if (ownKeys) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         close();
@@ -113,7 +122,12 @@ export function PopOut({
       document.removeEventListener('click', onClick, true);
       document.removeEventListener('wheel', hold);
     };
-  }, [state, close]);
+  }, [state, close, ownKeys]);
+
+  const toggle = (): void => {
+    if (out) close();
+    else setState('out');
+  };
 
   return (
     <div ref={placeRef} className={className}>
@@ -123,26 +137,30 @@ export function PopOut({
         className={cn(
           'h-full',
           out &&
-            'fixed top-3 left-3 m-0 h-[calc(100dvh-1.5rem)] max-h-none w-[calc(100vw-1.5rem)] max-w-none touch-none overflow-visible border-0 bg-transparent p-0 text-foreground backdrop:bg-black/70 backdrop:transition-opacity backdrop:duration-300 starting:backdrop:opacity-0',
+            'fixed top-3 left-3 m-0 h-[calc(100dvh-1.5rem)] max-h-none w-[calc(100vw-1.5rem)] max-w-none overflow-visible border-0 bg-transparent p-0 text-foreground backdrop:bg-black/70 backdrop:transition-opacity backdrop:duration-300 starting:backdrop:opacity-0',
+          out && !ownKeys && 'touch-none',
           state === 'closing' && 'backdrop:opacity-0',
         )}
       >
         <div className="relative h-full">
-          {children}
-          <Button
-            ref={buttonRef}
-            size="icon"
-            variant="outline"
-            className="absolute right-3 bottom-3 size-8 bg-popover/80 backdrop-blur-sm"
-            aria-label={out ? `Close the full page ${label}` : `Show the ${label} on the full page`}
-            title={out ? 'Close (Esc)' : 'Fill the page'}
-            onClick={() => {
-              if (out) close();
-              else setState('out');
-            }}
-          >
-            {out ? <Minimize2Icon /> : <Maximize2Icon />}
-          </Button>
+          {typeof children === 'function' ? (
+            children({ out, toggle })
+          ) : (
+            <>
+              {children}
+              <Button
+                ref={buttonRef}
+                size="icon"
+                variant="outline"
+                className="absolute right-3 bottom-3 size-8 bg-popover/80 backdrop-blur-sm"
+                aria-label={out ? `Close the full page ${label}` : `Show the ${label} on the full page`}
+                title={out ? 'Close (Esc)' : 'Fill the page'}
+                onClick={toggle}
+              >
+                {out ? <Minimize2Icon /> : <Maximize2Icon />}
+              </Button>
+            </>
+          )}
         </div>
       </div>
     </div>

@@ -44,6 +44,7 @@ import { feature as sqm } from './sqm/feature';
 import { feature as startup } from './startup/feature';
 import { feature as systemOverview } from './system-overview/feature';
 import { feature as tailscale } from './tailscale/feature';
+import { feature as terminal } from './terminal/feature';
 import { feature as testBench } from './test-bench/feature';
 import { feature as themes } from './themes/feature';
 import { feature as time } from './time/feature';
@@ -106,6 +107,7 @@ const byId: { readonly [K in FeatureId]: Feature & { id: K } } = {
   'firewall-log': firewallLog,
   packages,
   'luci-access': luciAccess,
+  terminal,
   'port-forwards': portForwards,
   'dynamic-dns': dynamicDns,
   'content-filtering': contentFiltering,

@@ -44,6 +44,7 @@ export const keywords: Partial<Readonly<Record<FeatureId, string>>> = {
   'firewall-log': 'firewall log dropped blocked probes wan watch geoip country flag abuseipdb',
   packages: 'software packages apk opkg install remove search update pinned locked kmod theme keep restore after upgrade',
   'luci-access': 'luci access cgi third-party adblock lean darkmoon advanced launcher timer language translation',
+  terminal: 'terminal shell console command line ssh ash root cli busybox',
   'content-filtering':
     'content filter filtering parental controls categories adult gambling malware social media games youtube tiktok roblox safesearch blocklist allowlist doh dot bypass',
   adguardhome: 'ads adblock filtering dns blocklist trackers',

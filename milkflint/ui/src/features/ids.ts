@@ -41,6 +41,7 @@ export const featureIds = [
   'firewall-log',
   'packages',
   'luci-access',
+  'terminal',
   'port-forwards',
   'dynamic-dns',
   'content-filtering',

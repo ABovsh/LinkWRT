@@ -6,7 +6,7 @@ import { page, userEvent } from 'vitest/browser';
 import { cleanup, render } from 'vitest-browser-react';
 import type { TrafficFlow } from '@/features/traffic-flow/api';
 import { MapCanvas } from '@/features/traffic-flow/map-canvas';
-import { PopOut } from '@/features/traffic-flow/pop-out';
+import { PopOut } from '@/components/pop-out';
 
 const flow = (cc: string): TrafficFlow =>
   ({
