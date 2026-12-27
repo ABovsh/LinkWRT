@@ -1,12 +1,14 @@
 // rpcd plugin for the "upgrade" feature: check an uploaded firmware image
 // (/tmp/firmware.bin, uploaded through cgi-io like LuCI does), then start
 // sysupgrade or throw the image away.
+// A firmware can also look for its newest release, and fetch it with the checksum of GitHub.
 // MilkUI only (a package on someone's own OpenWrt): fetch an image that
 // OpenWrt's build service made, and update MilkUI itself.
 'use strict';
 
 import { access, popen, readfile, stat, unlink } from 'fs';
 import { cursor } from 'uci';
+import { newer } from '/usr/libexec/milkflint/watch.uc';
 
 const IMAGE = '/tmp/firmware.bin';
 const ADDON = '/usr/share/milkflint/addon';
@@ -14,6 +16,7 @@ const FETCH = '/usr/libexec/milkflint/fetch-image';
 const FETCH_STATE = '/tmp/milkflint-fetch';
 const UPDATE_STATE = '/tmp/milkflint-addon-update';
 const SERVER = 'https://sysupgrade.openwrt.org';
+const PROJECT = 'REFFIXX/MilkFlint4';
 
 function run(cmd) {
 	const fd = popen(cmd + ' 2>&1', 'r');
@@ -44,6 +47,42 @@ function fetch_status() {
 		done: said == 'ok' && stat(IMAGE) != null,
 		error: said == 'ok' ? '' : said
 	};
+}
+
+// starts the download of an image, which is kept only when its checksum is right
+function get_image(url, sum) {
+	if (working(FETCH_STATE))
+		return { started: false, error: 'An image is on its way already.' };
+	unlink(IMAGE);
+	unlink(FETCH_STATE);
+	system(`${FETCH} '${url}' ${sum} ${IMAGE} ${FETCH_STATE} </dev/null >/dev/null 2>&1 & echo $! > ${FETCH_STATE}.pid`);
+	return { started: true };
+}
+
+// The newest release of this firmware, and its image for this router. Nothing in the answer is
+// trusted: the file has to be one of our own releases, by its address and its name.
+function newest_firmware() {
+	const board = replace(trim(readfile('/tmp/sysinfo/board_name') ?? ''), ',', '_');
+	const running = match(readfile('/etc/openwrt_release') ?? '', /DISTRIB_RELEASE=.([0-9.]+)/)?.[1] ?? '';
+	let answer = null;
+	try {
+		answer = json(run(`curl -fsS -m 15 -H 'Accept: application/vnd.github+json' https://api.github.com/repos/${PROJECT}/releases/latest`).output);
+	}
+	catch (e) {
+		answer = null;
+	}
+	const tag = answer?.tag_name;
+	if (type(tag) != 'string' || !match(tag, /^v[0-9]+\.[0-9]+\.[0-9]+$/s))
+		return { running, version: null, newer: false, error: 'GitHub does not answer. Is the router online?' };
+	const from = `https://github.com/${PROJECT}/releases/download/${tag}/`, end = `-${board}-squashfs-sysupgrade.bin`;
+	const found = { running, version: substr(tag, 1), newer: newer(tag, running), error: '' };
+	for (let a in (type(answer.assets) == 'array') ? answer.assets : []) {
+		// GitHub writes the + of a version as %2B
+		const name = `${a.name}`, url = from + replace(name, '+', '%2B'), sum = match(`${a.digest}`, /^sha256:([0-9a-f]{64})$/s)?.[1];
+		if (board != '' && sum && match(name, /^[A-Za-z0-9_.+-]+$/s) && substr(name, -length(end)) == end && replace(`${a.browser_download_url}`, '+', '%2B') == url)
+			return { ...found, image: { name, size: +a.size, url, sha256: sum } };
+	}
+	return { ...found, error: found.newer ? 'The new version has no image for this router yet. Look again later.' : '' };
 }
 
 function newest(name) {
@@ -95,16 +134,30 @@ return {
 					return { started: false, error: 'This address is not of the build service.' };
 				if (type(sum) != 'string' || !match(sum, /^[0-9a-f]{64}$/s))
 					return { started: false, error: 'The checksum is missing.' };
-				if (working(FETCH_STATE))
-					return { started: false, error: 'An image is on its way already.' };
-				unlink(IMAGE);
-				unlink(FETCH_STATE);
-				system(`${FETCH} '${url}' ${sum} ${IMAGE} ${FETCH_STATE} </dev/null >/dev/null 2>&1 & echo $! > ${FETCH_STATE}.pid`);
-				return { started: true };
+				return get_image(url, sum);
 			}
 		},
 		fetch_status: {
 			call: fetch_status
+		},
+		// A firmware: is there a newer release?
+		newest: {
+			call: function() {
+				if (access(ADDON))
+					return { running: '', version: null, newer: false, error: '' };
+				return newest_firmware();
+			}
+		},
+		// Gets that release. The page does not say which file: this looks again.
+		fetch_newest: {
+			call: function() {
+				if (access(ADDON))
+					return { started: false, error: 'This is for a firmware.' };
+				const found = newest_firmware();
+				if (!found.image || !found.newer)
+					return { started: false, error: found.error || 'You have the newest version.' };
+				return get_image(found.image.url, found.image.sha256);
+			}
 		},
 		addon_status: {
 			call: addon_status

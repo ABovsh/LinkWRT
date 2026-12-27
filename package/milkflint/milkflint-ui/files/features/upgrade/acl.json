@@ -7,7 +7,7 @@
 		"write": {
 			"cgi-io": [ "upload" ],
 			"file": { "/tmp/firmware.bin": [ "write" ] },
-			"ubus": { "milkflint.upgrade": [ "start", "discard", "fetch", "addon_check", "addon_update" ] }
+			"ubus": { "milkflint.upgrade": [ "start", "discard", "fetch", "newest", "fetch_newest", "addon_check", "addon_update" ] }
 		}
 	}
 }

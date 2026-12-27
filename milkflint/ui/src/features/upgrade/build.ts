@@ -348,6 +348,11 @@ export async function fetchImage(
     z.object({ started: z.boolean(), error: z.string().optional() }),
   );
   if (!start.started) throw new Error(start.error ?? 'The router did not start the download.');
+  await arrival(onBytes, signal, pollMs);
+}
+
+/** Waits until the router has the image that it is getting. */
+export async function arrival(onBytes: (bytes: number) => void, signal: AbortSignal, pollMs = 1500): Promise<void> {
   for (;;) {
     await pause(pollMs, signal);
     const s = await call('milkflint.upgrade', 'fetch_status', {}, fetchSchema);

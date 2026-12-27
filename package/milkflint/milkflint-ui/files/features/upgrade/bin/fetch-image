@@ -8,6 +8,16 @@ stop() {
 	echo "$1" >"$state"
 	exit 1
 }
-uclient-fetch -q -T 30 -O "$part" "$url" || stop 'The image did not arrive. Is the router online, and does it have enough free memory?'
+get() {
+	# GitHub sends one on to another server, and never out of https
+	local only="=https"
+	case "$url" in http:*) only="=https,http" ;; esac
+	if command -v curl >/dev/null; then
+		curl -fsSL --proto "$only" --proto-redir "$only" --connect-timeout 30 --speed-limit 1000 --speed-time 60 -o "$part" "$url"
+	else
+		uclient-fetch -q -T 30 -O "$part" "$url"
+	fi
+}
+get || stop 'The image did not arrive. Is the router online, and does it have enough free memory?'
 [ "$(sha256sum "$part" | cut -d ' ' -f 1)" = "$sum" ] || stop 'The checksum of the image is wrong, so it was thrown away. Try again.'
 mv "$part" "$file" && echo ok >"$state"

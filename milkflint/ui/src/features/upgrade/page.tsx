@@ -27,14 +27,21 @@ import { BackupFirst } from '../backup-reset/backup-first';
 import { getRestoreStatus, lostByUpgrade } from '../packages/status';
 import { AddonCard } from './addon-card';
 import { type Check, checkImage, discardImage, startUpgrade, uploadImage, type Validation, validateImage } from './api';
+import { NewestCard } from './newest-card';
 import { BuildCard } from './build-card';
 import { erasedText, type KeepChoice, keepChoice } from './keep';
 
+type Origin = 'file' | 'build' | 'release';
+const ORIGINS: Record<Origin, string> = {
+  file: 'Compare the SHA-256 with the one on the download page before installing.',
+  build: 'OpenWrt’s build service made it with your packages, and its checksum is right.',
+  release: 'It is the newest release, and its checksum is the one on GitHub.',
+};
 type Stage =
   | { kind: 'idle' }
   | { kind: 'uploading'; name: string; progress: number }
   | { kind: 'checking'; name: string }
-  | { kind: 'ready'; name: string; built: boolean; validation: Validation; check: Check; choice: KeepChoice }
+  | { kind: 'ready'; name: string; from: Origin; validation: Validation; check: Check; choice: KeepChoice }
   | { kind: 'upgrading'; since: number; phase: RestartPhase }
   | { kind: 'error'; message: string };
 
@@ -194,14 +201,14 @@ export function UpgradePage(): ReactElement {
 
   // the image is on the router: does it fit, and what does it do with the settings?
   const inspect = useCallback(
-    async (name: string, built = false): Promise<void> => {
+    async (name: string, from: Origin = 'file'): Promise<void> => {
       setForce(false);
       setStage({ kind: 'checking', name });
       try {
         const [validation, check] = await Promise.all([validateImage(), checkImage()]);
         const choice = keepChoice({ running, image: name, allowBackup: validation.allow_backup, addon: ADDON });
         setKeep(choice.keep);
-        setStage({ kind: 'ready', name, built, validation, check, choice });
+        setStage({ kind: 'ready', name, from, validation, check, choice });
       } catch (err) {
         setStage({ kind: 'error', message: errorMessage(err) });
       }
@@ -328,9 +335,11 @@ export function UpgradePage(): ReactElement {
         {ADDON && canDrop && (
           <>
             <AddonCard />
-            {board !== undefined && <BuildCard board={board} onImage={(name) => void inspect(name, true)} />}
+            {board !== undefined && <BuildCard board={board} onImage={(name) => void inspect(name, 'build')} />}
           </>
         )}
+
+        {!ADDON && canDrop && <NewestCard releases={RELEASES} onImage={(name) => void inspect(name, 'release')} />}
 
         <Card>
           <CardHeading
@@ -375,9 +384,7 @@ export function UpgradePage(): ReactElement {
                 </dl>
                 {ready.validation.valid ? (
                   <Note tone="success" icon={<CheckCircle2Icon />} title="The image fits this router">
-                    {ready.built
-                      ? 'OpenWrt’s build service made it with your packages, and its checksum is right.'
-                      : 'Compare the SHA-256 with the one on the download page before installing.'}
+                    {ORIGINS[ready.from]}
                   </Note>
                 ) : (
                   <Note tone="destructive" icon={<XCircleIcon />} title="This image doesn’t look right for this router">
