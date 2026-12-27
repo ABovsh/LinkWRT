@@ -7,6 +7,8 @@ import { backupChanges, isBackup, withoutBackup } from '../modem/model';
 import type { ScannedNetwork } from '../wifi-scan/api';
 
 export const UPLINK = 'wwan';
+/** For a router where a modem has that name already. */
+const UPLINK_BESIDE = 'wwan_wifi';
 const IFACE = 'milk_uplink';
 /** milkflint.uplink: the wifi-iface that the guard looks after (files/features/wifi-uplink) */
 const GUARD = 'uplink';
@@ -96,8 +98,23 @@ export function joinable(networks: readonly ScannedNetwork[]): Joinable[] {
   return [...best.values()].sort((a, b) => (b.signal ?? -200) - (a.signal ?? -200));
 }
 
+/** A repeater of the home's own network: its Wi-Fi client is in another zone than the internet. It is not ours. */
+function atHome(c: UplinkConfigs, s: Section): boolean {
+  const network = list(s, 'network')[0] ?? '';
+  const zones = c.firewall.filter((z) => z['.type'] === 'zone' && list(z, 'network').includes(network));
+  const wan = wanZone(c.firewall);
+  return zones.length > 0 && !zones.some((z) => z['.name'] === wan?.['.name'] || bool(z, 'masq'));
+}
+
+/** The interface for a new line: not one that a modem has. */
+function freeName(c: UplinkConfigs): string {
+  const taken = c.network.find((s) => s['.type'] === 'interface' && s['.name'] === UPLINK);
+  const usable = taken === undefined || (str(taken, 'proto') === 'dhcp' && str(taken, 'device') === undefined);
+  return usable ? UPLINK : UPLINK_BESIDE;
+}
+
 export function savedUplink(c: UplinkConfigs): Uplink | undefined {
-  const s = c.wireless.find((x) => x['.type'] === 'wifi-iface' && str(x, 'mode') === 'sta');
+  const s = c.wireless.find((x) => x['.type'] === 'wifi-iface' && str(x, 'mode') === 'sta' && !atHome(c, x));
   if (s === undefined) return undefined;
   return {
     section: s['.name'],
@@ -132,7 +149,7 @@ function wanZone(firewall: readonly Section[]): Section | undefined {
 export function uplinkChanges(c: UplinkConfigs, d: UplinkDraft): UplinkResult {
   const changes: Change[] = [];
   const saved = savedUplink(c);
-  const network = saved?.network !== undefined && saved.network !== '' ? saved.network : UPLINK;
+  const network = saved?.network !== undefined && saved.network !== '' ? saved.network : freeName(c);
 
   const own = c.network.find((s) => s['.type'] === 'interface' && s['.name'] === network);
   if (own === undefined) {
@@ -207,17 +224,18 @@ export function removeUplinkChanges(c: UplinkConfigs): Change[] {
   const changes: Change[] = [{ op: 'delete', config: 'wireless', section: saved.section }];
   changes.push(...withoutBackup(c.mwan3, (n) => n === saved.network));
   if (c.milkflint.some((s) => s['.name'] === GUARD)) changes.push({ op: 'delete', config: 'milkflint', section: GUARD });
-  if (saved.network !== UPLINK) return changes;
-  if (c.network.some((s) => s['.type'] === 'interface' && s['.name'] === UPLINK)) {
-    changes.push({ op: 'delete', config: 'network', section: UPLINK });
+  const own = saved.network;
+  if (own !== UPLINK && own !== UPLINK_BESIDE) return changes;
+  if (c.network.some((s) => s['.type'] === 'interface' && s['.name'] === own)) {
+    changes.push({ op: 'delete', config: 'network', section: own });
   }
   for (const z of c.firewall) {
-    if (z['.type'] !== 'zone' || !list(z, 'network').includes(UPLINK)) continue;
+    if (z['.type'] !== 'zone' || !list(z, 'network').includes(own)) continue;
     changes.push({
       op: 'set',
       config: 'firewall',
       section: z['.name'],
-      values: { network: list(z, 'network').filter((n) => n !== UPLINK) },
+      values: { network: list(z, 'network').filter((n) => n !== own) },
     });
   }
   return changes;

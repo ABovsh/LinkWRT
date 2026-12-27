@@ -148,3 +148,35 @@ test('a password that cannot be right is refused', () => {
   assert.notEqual(validateUplink({ ...phone, ssid: 'å'.repeat(17) }).ssid, undefined);
   assert.deepEqual(validateUplink({ ...phone, security: 'none', key: '' }), {});
 });
+
+test('a repeater of the home network is not an internet line, and stays', () => {
+  const c = start();
+  const repeater = section('wifi-iface', 'wds', { device: 'radio0', mode: 'sta', wds: '1', network: 'lan', ssid: 'Home' });
+  c.wireless = [...c.wireless, repeater];
+  assert.equal(savedUplink(c), undefined);
+  assert.deepEqual(removeUplinkChanges(c), []);
+  const next = join(c, phone);
+  assert.equal(savedUplink(next)?.ssid, 'Pixel');
+  assert.deepEqual(
+    next.wireless.find((s) => s['.name'] === 'wds'),
+    repeater,
+  );
+  // and leaving takes only the line away
+  assert.deepEqual(after(next, removeUplinkChanges(next)).wireless, c.wireless);
+});
+
+test('a modem that is called wwan keeps its name and its settings', () => {
+  const c = start();
+  const modem = section('interface', 'wwan', { proto: 'qmi', device: '/dev/cdc-wdm0', apn: 'internet' });
+  c.network = [...c.network, modem];
+  c.firewall = [c.firewall[0] ?? section('zone', 'x', {}), section('zone', 'z1', { name: 'wan', network: ['wan', 'wwan'] })];
+  const next = join(c, phone);
+  assert.equal(savedUplink(next)?.network, 'wwan_wifi');
+  assert.deepEqual(
+    next.network.find((s) => s['.name'] === 'wwan'),
+    modem,
+  );
+  const left = after(next, removeUplinkChanges(next));
+  assert.deepEqual(left.network, c.network);
+  assert.deepEqual(left.firewall, c.firewall);
+});
