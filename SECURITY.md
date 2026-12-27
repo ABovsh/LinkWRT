@@ -12,7 +12,16 @@ series. A stable series reaches End of Life when the next major release is
 published and receives no further security fixes. Use the latest minor release
 or a recent snapshot; not every security fix receives a CVE or advisory.
 
-## Reporting vulnerabilities
+## Reporting a vulnerability in MilkFlint4
+
+Found a hole in the web interface, the build, or anything that MilkFlint4 adds?
+[Report it privately here](https://github.com/REFFIXX/MilkFlint4/security/advisories/new).
+Only the maintainers see it. Say which version you have, and how to repeat it.
+Please leave out your passwords and your public address.
+
+The part below is about OpenWrt itself, on which MilkFlint4 is built.
+
+## Reporting vulnerabilities in OpenWrt
 
 You MUST use public issues or better a public pull request if:
 
