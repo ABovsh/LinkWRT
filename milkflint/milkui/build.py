@@ -113,7 +113,7 @@ def build_ui(work: Path) -> Path:
     ui = work / "ui"
     copy_renamed(UI, ui, skip=lambda p: p.parts[0] in {"node_modules", "dist", "tests", ".vite"})
     (ui / "node_modules").symlink_to(UI / "node_modules")
-    subprocess.run(["npx", "vite", "build"], cwd=ui, check=True, env={**os.environ, "VITE_ADDON": "1"}, stdout=subprocess.DEVNULL)
+    subprocess.run(["npx", "vite", "build"], cwd=ui, check=True, env={**os.environ, "VITE_ADDON": "1", "EVERY_ROUTER": "1"}, stdout=subprocess.DEVNULL)
     return ui / "dist"
 
 

@@ -95,7 +95,7 @@ function wan_port() {
 	const p = popen('/usr/libexec/milkflint/ports wan 2>/dev/null', 'r');
 	const dev = trim(p?.read('all') ?? '');
 	p?.close();
-	return match(dev, /^[A-Za-z0-9_-]+$/s) ? dev : 'eth1';
+	return match(dev, /^[A-Za-z0-9_-]+$/s) ? dev : 'wan';
 }
 const WAN = wan_port();
 const IFB = 'ifb4' + WAN;

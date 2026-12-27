@@ -4,6 +4,7 @@
 // the feature) shows everything.
 import { useSyncExternalStore } from 'react';
 import { z } from 'zod';
+import { LACKS } from './product';
 import { call } from './ubus';
 
 const portSchema = z.object({
@@ -72,7 +73,8 @@ export interface Needs {
 /** Packages no source offers, so a page for one is there only with it. */
 export const ONLY_IN_IMAGE = ['burrow'] as const;
 
-export function fits(needs: Needs | undefined, device: Device | undefined): boolean {
+export function fits(needs: Needs | undefined, device: Device | undefined, lacks: ReadonlySet<string> = LACKS): boolean {
+  if ((needs?.wifi === true && lacks.has('wifi')) || (needs?.display === true && lacks.has('display'))) return false;
   if (needs === undefined || device === undefined) return true;
   if (needs.wifi === true && device.radios.length === 0) return false;
   if (needs.display === true && !device.display) return false;
