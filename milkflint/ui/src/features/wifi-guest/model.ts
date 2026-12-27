@@ -414,6 +414,10 @@ export function toChanges(f: NetForm, net: NetData, d: GuestData): Change[] {
     changes.push({ op: 'set', config: 'network', section: net.iface['.name'], values: { ipaddr: [cidr] } });
     changes.push({ op: 'unset', config: 'network', section: net.iface['.name'], options: ['netmask'] });
   }
+  // GL.iNet's firmware turns the network itself off too, and then no device gets an address
+  if (net.iface !== undefined && f.enabled && bool(net.iface, 'disabled')) {
+    changes.push({ op: 'set', config: 'network', section: net.iface['.name'], values: { disabled: '0' } });
+  }
   if (net.dhcp === undefined) {
     changes.push({
       op: 'add',
