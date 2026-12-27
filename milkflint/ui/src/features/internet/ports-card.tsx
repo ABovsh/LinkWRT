@@ -34,6 +34,8 @@ export function InternetPorts({
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
   const label = ports.find((port) => port.device === chosen)?.label ?? 'This port';
+  // a small router has one LAN port: the two cables change places
+  const spare = ports.some((p) => !p.wan && p.device !== chosen && board.some((b) => b.device === p.device));
 
   return (
     <Card>
@@ -119,9 +121,12 @@ export function InternetPorts({
           <DialogHeader>
             <DialogTitle>{label} becomes the internet port</DialogTitle>
             <DialogDescription>
-              Move the internet cable to {label} right after this. The port it’s in now becomes a LAN port: left there, your
-              provider’s line is connected to your home network. A provider VLAN{sqmOn ? ' and Smart Queue' : ''} and the MAC
-              address your provider knows move along. If this computer is on {label}, plug it into another LAN port first.
+              {spare
+                ? `Move the internet cable to ${label} right after this.`
+                : 'This router has one LAN port. Right after this, let the two cables change places.'}{' '}
+              The port it’s in now becomes a LAN port: left there, your provider’s line is connected to your home network. A
+              provider VLAN{sqmOn ? ' and Smart Queue' : ''} and the MAC address your provider knows move along.
+              {spare ? ` If this computer is on ${label}, plug it into another LAN port first.` : ''}
             </DialogDescription>
           </DialogHeader>
           {error !== undefined && <p className="text-sm text-destructive">{error}</p>}
