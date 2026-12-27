@@ -288,8 +288,20 @@ def signals(text: str) -> bool:
     return not re.search(r"^\s*trap\s+(''|\"\")\s.*\b(TERM|15)\b", text, re.M)
 
 
+def age(package: str) -> tuple[int, ...]:
+    """To sort milkui-0.1.0_beta3-r1.apk and others, oldest first. Not by a date: each release signs them all again."""
+    found = re.fullmatch(r"milkui-(\d+)\.(\d+)\.(\d+)(?:_(alpha|beta|rc)(\d+))?-r(\d+)\.apk", package)
+    if not found:
+        fail(f"{package} is no version of MilkUI")
+    major, minor, patch, stage, number, build = found.groups()
+    return (int(major), int(minor), int(patch), ["alpha", "beta", "rc", None].index(stage), int(number or 0), int(build))
+
+
 def self_test() -> None:
     """Each guard has to catch what it is for."""
+    ages = [f"milkui-{v}.apk" for v in ("0.1.0_alpha9-r1", "0.1.0_beta2-r1", "0.1.0_beta2-r2", "0.1.0_beta10-r1", "0.1.0_rc1-r1", "0.1.0-r1", "0.1.1_beta1-r1", "0.10.0-r1")]
+    if sorted(reversed(ages), key=age) != ages:
+        fail("self-test: the order of versions")
     if signals("trap '' HUP TERM\n") or not signals("trap '' HUP\ntrap - TERM\n"):
         fail("self-test: ignoring TERM")
     for script in sorted((HERE / "files").iterdir()):

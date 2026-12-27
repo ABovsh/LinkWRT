@@ -77,8 +77,8 @@ def main() -> int:
             if (source / f"milkui-{full}.apk").exists():
                 print(f"not ready: {full} is out already. Change milkflint/milkui/version")
                 return 1
-            # the older versions stay for a while; the newest ones by the time of their commit
-            old = sorted(source.glob("milkui-*.apk"), key=lambda p: int(run("git", "log", "-1", "--format=%ct", "--", p.name, cwd=source)))
+            # the newest of the older versions stay for a while
+            old = sorted(source.glob("milkui-*.apk"), key=lambda p: build.age(p.name))
             for package in old[-(KEEP - 1) :]:
                 shutil.copy(package, out)
         run(sys.executable, str(HERE / "build.py"), "--apk", options.apk, "--key", str(KEY), "--out", str(out))
