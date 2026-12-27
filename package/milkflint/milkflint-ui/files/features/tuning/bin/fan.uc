@@ -4,9 +4,9 @@
 // the fan still turns, and the router still switches off when it is much too hot.
 'use strict';
 
-import { lsdir, readfile, writefile } from 'fs';
+import { access, lsdir, readfile, writefile } from 'fs';
 
-// The board's own, in °C: low, medium, high (mt7988a-glinet-gl-be14000.dts).
+// The board's own, in °C: low, medium, high (its device tree).
 export const DEFAULT = [ 60, 80, 110 ];
 // Lower would keep the fan on for good, and higher than the board's own is never allowed.
 const LOWEST = 45;
@@ -37,6 +37,9 @@ export function parse(low, medium, high) {
 
 // The fan and the files of its temperatures. null: this router has no fan that we know.
 export function find(sys) {
+	// MilkUI: another router's fan has its own temperatures
+	if (access('/usr/share/milkflint/addon'))
+		return null;
 	const base = `${sys ?? '/sys'}/class/thermal`;
 	let fan = null, zone = null;
 	for (let name in lsdir(base) ?? []) {

@@ -16,6 +16,7 @@ import { feature as dns } from './dns/feature';
 import { feature as firewall } from './firewall/feature';
 import { feature as firewallLog } from './firewall-log/feature';
 import { groups } from './groups';
+import { feature as history } from './history/feature';
 import { feature as https } from './https/feature';
 import type { FeatureId } from './ids';
 import { feature as internet } from './internet/feature';
@@ -61,6 +62,7 @@ import { feature as wifiIot } from './wifi-iot/feature';
 import { feature as wifiHealth } from './wifi-health/feature';
 import { feature as wifiRoaming } from './wifi-roaming/feature';
 import { feature as wifiScan } from './wifi-scan/feature';
+import { feature as whySlow } from './why-slow/feature';
 import { feature as wifi } from './wifi/feature';
 
 const byId: { readonly [K in FeatureId]: Feature & { id: K } } = {
@@ -87,6 +89,7 @@ const byId: { readonly [K in FeatureId]: Feature & { id: K } } = {
   tailscale,
   cloudflared,
   'traffic-flow': trafficFlow,
+  'why-slow': whySlow,
   'network-quality': networkQuality,
   'weekly-report': weeklyReport,
   'network-diagnostics': networkDiagnostics,
@@ -119,6 +122,7 @@ const byId: { readonly [K in FeatureId]: Feature & { id: K } } = {
   schedules,
   logs,
   'usb-share': usbShare,
+  history,
   'backup-reset': backupReset,
   themes,
 };

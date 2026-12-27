@@ -1,0 +1,175 @@
+name: MilkUI
+
+# MilkUI is this interface as a package for someone's own OpenWrt (milkflint/milkui). This builds
+# the package and puts it on a plain OpenWrt in a virtual machine. A pull request that changes the
+# interface or the plugins waits for it, so a change for the Flint does not break MilkUI, and MilkUI
+# never changes a router by itself. It runs on GitHub's machines, never on the owner's.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/milkui.yml
+      - milkflint/milkui/**
+      - milkflint/ui/**
+      - milkflint/vm-tests/vm/**
+      - package/milkflint/milkflint-ui/files/**
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/milkui.yml
+      - milkflint/milkui/**
+      - milkflint/ui/**
+      - milkflint/vm-tests/vm/**
+      - package/milkflint/milkflint-ui/files/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: milkui-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  package:
+    name: Build the package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.12.1
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: milkflint/ui/pnpm-lock.yaml
+
+      - name: Install
+        working-directory: milkflint/ui
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: |
+          python3 milkflint/milkui/build.py --next --apk docker --out milkui
+          # the same as a source, with a key that is only for this test
+          mkdir key
+          openssl ecparam -name prime256v1 -genkey -noout -out key/test.pem
+          python3 milkflint/milkui/build.py --next --apk docker --out source --key key/test.pem --source http://10.0.2.2:18473
+
+      - name: Keep the package
+        uses: actions/upload-artifact@v4
+        with:
+          name: milkui
+          path: milkui/*.apk
+          retention-days: 14
+
+      - name: Keep the source for the installer test
+        uses: actions/upload-artifact@v4
+        with:
+          name: source
+          path: source
+          retention-days: 1
+
+  installer:
+    name: The installer${{ matrix.machine == 'mips' && ' on a small router' || ', an update, and an upgrade of OpenWrt' }}
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [x86, mips]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: The source
+        uses: actions/download-artifact@v4
+        with:
+          name: source
+          path: source
+
+      - name: QEMU
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ${{ matrix.machine == 'mips' && 'qemu-system-mips' || 'qemu-system-x86' }} e2fsprogs >/dev/null
+          sudo chmod 666 /dev/kvm || true
+
+      - name: Install it as a person does
+        run: python3 -u milkflint/milkui/tests/run.py source --part install --machine ${{ matrix.machine }}
+
+  machine:
+    name: ${{ matrix.name }}
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: guest
+            machine: x86
+            name: A plain router stays as it was
+          - part: owner
+            machine: x86
+            name: The owner's own packages stay as they were
+          - part: pages
+            machine: x86
+            name: Every page opens, and pages save
+          - part: wifi
+            machine: x86
+            name: A router with one radio
+          - part: ap
+            machine: x86
+            name: A simple access point
+          - part: guest
+            machine: mips
+            name: A small router with 128 MB
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: The package
+        uses: actions/download-artifact@v4
+        with:
+          name: milkui
+          path: milkui
+
+      - name: QEMU
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ${{ matrix.machine == 'mips' && 'qemu-system-mips' || 'qemu-system-x86' }} e2fsprogs >/dev/null
+          sudo chmod 666 /dev/kvm || true
+
+      - name: Node
+        if: contains('pages wifi ap', matrix.part)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Browser
+        if: contains('pages wifi ap', matrix.part)
+        working-directory: milkflint/ui
+        run: |
+          npm install --global pnpm@12.12.1 >/dev/null
+          pnpm install --frozen-lockfile >/dev/null
+          pnpm exec playwright install --with-deps chromium
+
+      - name: ${{ matrix.name }}
+        run: python3 -u milkflint/milkui/tests/run.py milkui/*-r1.apk milkui/*-r99.apk --part ${{ matrix.part }} --machine ${{ matrix.machine }}
+        env:
+          SHOTS: ${{ github.workspace }}/shots
+
+      - name: Keep the pictures of the pages
+        if: always() && contains('pages wifi ap', matrix.part)
+        uses: actions/upload-artifact@v4
+        with:
+          name: pictures-${{ matrix.part }}
+          path: shots
+          retention-days: 7
