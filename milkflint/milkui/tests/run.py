@@ -248,7 +248,7 @@ class Router:
             echo "@@firewall"; nft -s list ruleset 2>/dev/null | sed 's/counter packets [0-9]* bytes [0-9]*/counter/; s/ # handle .*//' | grep -v 'expires'
             echo "@@kernel"; sysctl -a 2>/dev/null | grep -E '^net\.(core|ipv4|ipv6|netfilter)' | grep -vE 'nf_conntrack_count|random|_id |stable_secret|dentry|netdev_rss_key|tcp_fastopen_key|inode-nr|hop_limit|mtu|fib_info|base_reachable|error_|file-nr'
             echo "@@network"; ip addr | sed 's/^[0-9]*: //' | grep -vE 'valid_lft|dynamic'; ip rule; ip route | sort; ls /sys/class/net/br-lan/brif
-            echo "@@programs"; ps w | awk 'NR>1 && $3 != "0" {$1=$2=$3=$4=""; print}' | sed 's/^ *//' | grep -vE '^(\{|\[|ps |awk|sed|grep|sort|ash|-ash|sh |dropbear|/usr/sbin/dropbear|flock |utpl |nft |/usr/sbin/nft |sleep|udhcpc|/bin/ash|/bin/login|/usr/sbin/uhttpd|ubus call network.interface)|milkui|sshd|xargs' | sort -u
+            echo "@@programs"; ps w | awk 'NR>1 && $3 != "0" {$1=$2=$3=$4=""; print}' | sed 's/^ *//' | grep -vE '^(\{|\[|ps |awk|sed|grep|sort|ash|-ash|sh |dropbear|/usr/sbin/dropbear|flock |utpl |nft |/usr/sbin/nft |sleep|/bin/ping -|udhcpc|/bin/ash|/bin/login|/usr/sbin/uhttpd|ubus call network.interface)|milkui|sshd|xargs' | sort -u
             """,
             seconds=60,
         )
