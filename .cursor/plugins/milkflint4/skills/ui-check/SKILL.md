@@ -19,7 +19,7 @@ pnpm check
 
 `pnpm check` = typecheck + lint + format:check + node tests + vitest browser + vite build.
 
-GitHub runs both on pull requests and on pushes to `main` (`.github/workflows/check.yml`). A world build is the tag workflow only. Do not add a WSL firmware build.
+GitHub runs both on pull requests and on pushes to `main` (`.github/workflows/check.yml`). Full image builds run in GitHub Actions on eligible main pushes, tags, or manual dispatch. Do not add a WSL firmware build.
 
 - Prefer Vitest browser / Playwright for dashboard regressions over BrowserStack (router UI is LAN-bound).
 - For API/docs questions about Vitest browser mode or React 19, use Context7 (`/vitest-dev/vitest`, `/vitest-community/vitest-browser-react`).
