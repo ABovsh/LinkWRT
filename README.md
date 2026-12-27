@@ -303,7 +303,8 @@ Reset + power-on → recovery at `http://192.168.1.1` (PC at `192.168.1.2/24`) �
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-78dce8?style=flat-square" alt=""> Help</h2>
 
 * [Wiki](https://github.com/REFFIXX/MilkFlint4/wiki): how to set things up, step by step
-* [Issues](https://github.com/REFFIXX/MilkFlint4/issues): bugs and ideas
+* [Q&A](https://github.com/REFFIXX/MilkFlint4/discussions/categories/q-a): questions about your setup
+* [Report a bug or suggest an idea](CONTRIBUTING.md): what to write, so that we can help quickly
 * [milkflint.dk](https://milkflint.dk/) · [GL.iNet forum](https://forum.gl-inet.com) · [OpenWrt forum](https://forum.openwrt.org)
 
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-ab9df2?style=flat-square" alt=""> License</h2>
@@ -313,7 +314,7 @@ GPL-2.0, as OpenWrt. See `COPYING` and `LICENSES/`.
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-a9dc76?style=flat-square" alt=""> Want to help?</h2>
 
 - ⭐ **Star the repo**, so that more people find it.
-- 💬 **[Open an issue](https://github.com/REFFIXX/MilkFlint4/issues)** and tell us what works on your router, and what does not.
+- 💬 **[Open an issue](https://github.com/REFFIXX/MilkFlint4/issues/new/choose)** and tell us what works on your router, and what does not.
 - 🧈 Have a Flint 2? You can have the whole thing **today**: [MilkFlint2](https://github.com/REFFIXX/MilkFlint2). Any other router with OpenWrt: [MilkUI](https://github.com/REFFIXX/MilkUI)
 
 <br>
