@@ -60,6 +60,10 @@ The owner's runner uses `~/openwrt-build` and `~/openwrt-cache/{dl,ccache}`. Lea
 
 Each feed in `feeds.conf.default` pins a commit with `url^commit`. Installing feeds makes recipes available. `milkflint/diffconfig` selects what ships. Keep kernel modules aligned with the image's kernel and configuration, and exclude snapshot `kmod-*` packages from public OpenWrt feeds. Read the first build error and let transient download failures retry. A newer upstream version is a notice. For a relevant upstream security advisory, record the decision in `milkflint/upstream-accepted.txt` or take the targeted fix.
 
+`security-watch.yml` looks every six hours, also when nothing is built: `scripts/upstream-watch.py --security` checks the advisories, the fixes that name a CVE, and the kernel. It is red until somebody has read the news and taken the fix or recorded it. It runs only here, because the other firmwares take their fixes from this repository.
+
+The `board` lines of `milkflint/upstream-watch.txt` are the parts of this router: Wi-Fi drivers and firmware, 10G firmware, country rules, U-Boot and the board file. Each build reminds of a change there and never takes it. Look first if it breaks anything, then take it on a branch of its own with the steps below, or record it as `seen`. Every other firmware has its own `board` lines.
+
 Partial networking upgrades broke earlier builds. To intentionally update supported pins, use a dedicated branch for one group:
 
 1. Move `mt76`, `hostapd`, `mac80211`, `wifi-scripts`, `netifd`, `uci` and `firewall4` together from the same OpenWrt commit. Use `HELD_PINS` in `scripts/check-milkflint.py` as the source of truth. Verify `MT76_LOCAL_PATCHES` or confirm their upstream equivalents. Keep unrelated kernel and Wi-Fi changes out of the update.

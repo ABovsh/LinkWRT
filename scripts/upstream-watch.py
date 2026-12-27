@@ -390,7 +390,7 @@ def main() -> int:
         print(
             "Read each new advisory or fix first. If it does not affect this image, record it as seen in "
             "milkflint/upstream-accepted.txt. If it does, take that fix alone. "
-            "Do not move mt76, hostapd, netifd, or a feed pin to get past this check: see AGENTS.md, Upgrading the core."
+            "Do not move mt76, hostapd, netifd, or a feed pin to get past this check: see docs/DEVELOPMENT.md, Builds, pins and release authority."
         )
         return 1
     print("upstream-watch: ok")
