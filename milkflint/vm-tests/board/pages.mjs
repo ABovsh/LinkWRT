@@ -146,18 +146,16 @@ await part('queue', async () => {
   await quiet();
 });
 await part('move', async () => {
-  const [from, wan] = [sh('uci -q get network.@device[0].ports').split(' ')[0], sh('uci get network.wan.device')];
+  const wan = sh('uci get network.wan.device');
+  const lan = sh('uci -q get network.@device[0].ports').split(' ');
   await page.goto(`${base}#/internet`);
   await page.locator('main').getByRole('button', { name: 'Use as internet' }).first().click();
   await page.getByRole('dialog').getByRole('button', { name: 'Use this port' }).click();
-  const swapped = () =>
-    sh('uci get network.wan.device') === from && sh('ls /sys/class/net/br-lan/brif').split('\n').includes(wan);
-  check(
-    `${from} becomes the internet port, and ${wan} a LAN port`,
-    await until(swapped),
-    sh('uci show network; ls /sys/class/net/br-lan/brif'),
-  );
-  check('IPv6 went along', [from, '@wan'].includes(sh('uci get network.wan6.device')), sh('uci get network.wan6.device'));
+  // the page lists the ports as on the case, so any of them can be the first
+  const now = () => sh('uci get network.wan.device');
+  const swapped = () => lan.includes(now()) && sh('ls /sys/class/net/br-lan/brif').split('\n').includes(wan);
+  check(`a LAN port becomes the internet port, and ${wan} a LAN port`, await until(swapped), sh('uci show network'));
+  check('IPv6 went along', [now(), '@wan'].includes(sh('uci get network.wan6.device')), sh('uci get network.wan6.device'));
   await quiet();
 });
 await part('open', async () => {
