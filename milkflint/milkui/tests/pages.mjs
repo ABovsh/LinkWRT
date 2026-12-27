@@ -286,7 +286,7 @@ async function networks() {
     await go('wifi-guest');
     await page.getByRole('button', { name: 'Add guest network' }).first().click();
     await page.getByRole('textbox', { name: 'Wi-Fi name' }).first().fill(`Guests ${i}`);
-    await page.getByRole('textbox', { name: 'Password', exact: true }).first().fill('cookies-and-milk');
+    await page.locator('main input[type=password]').first().fill('cookies-and-milk');
     await page.getByRole('button', { name: 'Save & apply' }).click();
     const id = i === 1 ? 'guest' : `guest${i}`;
     check(
