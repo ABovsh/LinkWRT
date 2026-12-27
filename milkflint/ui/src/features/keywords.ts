@@ -54,7 +54,7 @@ export const keywords: Partial<Readonly<Record<FeatureId, string>>> = {
   'dynamic-dns': 'dynamic dns dyndns ddns hostname domain cloudflare ddclient WAN changing address selfhosting',
   'wifi-driver':
     'airtime fairness twt target wake time spatial reuse bss colour mu edca mu-mimo mimo ofdma muru downlink uplink multicast dscp qos map beamforming driver',
-  tuning: 'flow offload packet steering rps cpu governor performance schedutil fan cooling temperature noise rpm',
+  tuning: 'zram swap compressed memory ram low flow offload packet steering rps cpu governor performance schedutil fan cooling temperature noise rpm',
   'usb-share': 'usb disk samba smb share mount storage dlna minidlna tizen tv media',
   'system-overview': 'hardware model firmware memory storage about',
   startup: 'init services init.d rc.local boot enable disable start stop restart reload daemon',

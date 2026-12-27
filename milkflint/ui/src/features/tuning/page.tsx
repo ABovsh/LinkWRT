@@ -22,6 +22,8 @@ import { call } from '@/lib/ubus';
 import { errorMessage } from '@/lib/utils';
 import { type Fan, fanSchema } from './fan';
 import { FanCard } from './fan-card';
+import { memorySchema } from './memory';
+import { MemoryCard } from './memory-card';
 import { applyFlowChoice, CONNTRACK_PRESETS, hardwareAllowed, steeringValue } from './model';
 
 const schema = z.object({
@@ -40,6 +42,7 @@ const schema = z.object({
   blocked: z.boolean().optional(),
   warnings: z.array(z.string()).optional(),
   fan: fanSchema.nullish(),
+  memory: memorySchema.optional(),
 });
 
 type TuningStatus = z.output<typeof schema>;
@@ -359,6 +362,7 @@ export function TuningPage(): ReactElement {
             </CardContent>
           </Card>
         )}
+        {live?.memory !== undefined && <MemoryCard memory={live.memory} onDone={reload} />}
         {live?.fan !== undefined && live.fan !== null && <FanCard fan={savedFan ?? live.fan} onSaved={setSavedFan} />}
       </div>
       <SaveBar

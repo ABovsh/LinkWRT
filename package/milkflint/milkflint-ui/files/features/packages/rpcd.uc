@@ -86,6 +86,7 @@ const NEED = {
 	'adguardhome': { packages: [ 'adguardhome' ], mb: 40, off: 'adguardhome' },
 	'banip': { packages: [ 'banip' ], mb: 3, off: 'banip' },
 	'data-statistics': { packages: [ 'nlbwmon' ], mb: 2 },
+	'zram': { packages: [ 'zram-swap' ], mb: 1 },
 	'dns': { packages: [ 'dnsproxy' ], mb: 14, off: 'dnsproxy' },
 	'mwan3': { packages: [ 'mwan3' ], mb: 2, off: 'mwan3' },
 	'sqm': { packages: [ 'sqm-scripts' ], mb: 2 },
