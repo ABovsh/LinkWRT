@@ -124,6 +124,19 @@ function RunningNow({
             <Note tone="success" icon={<CheckCircle2Icon />} title="Upgrade finished">
               The router restarted {formatDuration(outcome.uptime)} ago and runs{' '}
               {firmwareName(board?.release) ?? 'the new firmware'}.
+              {!ADDON && /^\d+\.\d+\.\d+$/.test(board?.release?.version ?? '') && (
+                <>
+                  {' '}
+                  <a
+                    href={`${RELEASES}/tag/v${board?.release?.version ?? ''}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium link"
+                  >
+                    What is new
+                  </a>
+                </>
+              )}
             </Note>
           ) : (
             <Note tone="warning" icon={<TriangleAlertIcon />} title="The router didn’t restart">
