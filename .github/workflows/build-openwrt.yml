@@ -43,9 +43,11 @@ on:
 permissions:
   contents: read
 
-# one tree, so one build at a time, and a new push does not stop a build halfway
+# A new push does not stop a build halfway. GitHub keeps only one run that waits for each
+# group, so a tag has its own: main, pushed in the same moment, once took its place away.
+# There is one runner, and each job puts its own commit in the tree, so two can alternate.
 concurrency:
-  group: openwrt-build-tree
+  group: openwrt-build-${{ github.ref_type }}
   cancel-in-progress: false
 
 jobs:

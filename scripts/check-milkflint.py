@@ -571,6 +571,8 @@ def self_test() -> int:
         "release with only the VM test": release_without(gate % "[build, vm-test]") == ["router-tests", "network-tests"],
         "release with a test that does not run": release_without((gate % all_tests).replace("router-tests.yml", "x.yml")) == ["router-tests"],
         "release with all tests": not release_without(gate % all_tests),
+        "a release that main can push out": tag_can_lose_its_place("on:\n  push:\n    branches:\n      - main\n    tags:\n      - v*\nconcurrency:\n  group: x\n"),
+        "a release with its own line": not tag_can_lose_its_place("on:\n  push:\n    branches:\n      - main\n    tags:\n      - v*\nconcurrency:\n  group: x-${{ github.ref_type }}\n"),
         "action by its tag": len(movable_actions("      - uses: a/b@v4\n        uses: a/b/c@main # v4\n")) == 2,
         "action by its commit": not movable_actions(f"        uses: a/b@{'a' * 40} # v4.1.0\n    uses: ./.github/workflows/x.yml\n"),
     }
@@ -1033,12 +1035,21 @@ def movable_actions(text: str) -> list[str]:
     return [name for name, note in used if not name.startswith("./") and not (re.search(r"@[0-9a-f]{40}$", name) and re.match(r"# v\d", note))]
 
 
+def tag_can_lose_its_place(text: str) -> bool:
+    """A release and main in one concurrency group: GitHub drops the run that waited first."""
+    group = re.search(r"^concurrency:\n(?:[ \t]+[^\n]*\n)*?[ \t]+group:[ \t]*([^\n]*)", text, re.M)
+    both = re.search(r"^    tags:", text, re.M) and re.search(r"^    branches:", text, re.M)
+    return bool(both and group and "github.ref" not in group[1])
+
+
 def check_self_hosted_runner() -> None:
     """The repository is public: a pull request must not run code on the owner's PC."""
     for path in sorted((ROOT / ".github" / "workflows").glob("*.y*ml")):
         text = strip_hash_comments(path.read_text())
         if "self-hosted" in text and re.search(r"\bpull_request(_target)?\b", text):
             fail(f"{path.relative_to(ROOT)}: a pull request must not start a self-hosted runner")
+        if tag_can_lose_its_place(text):
+            fail(f"{path.relative_to(ROOT)}: a push to main can cancel the waiting release: put github.ref_type in the concurrency group")
         for action in movable_actions(path.read_text()):
             fail(f"{path.relative_to(ROOT)}: write {action} as its full commit, with the version behind it (# v1.2.3)")
 

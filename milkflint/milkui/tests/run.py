@@ -164,9 +164,10 @@ class Router:
 
         if not until(r"root@[^ ]*:[^ ]*# ", 60 * self.slow):
             raise SystemExit("OpenWrt did not start:\n" + seen[-1500:])
-        # the first start still writes its settings, and what is typed before that is lost
+        # the first start still writes its settings, and what is typed before that is lost.
+        # Quiet for eight seconds in a row: between two services there is a gap on a slow machine.
         seen = ""
-        con.sendall(b"until [ -s /etc/config/network ] && [ -s /etc/config/wireless -o ! -d /sys/class/ieee80211/phy0 ] && ! ps w | grep -q '[/]etc/rc.d/S'; do sleep 1; done; sleep 2; echo REA''DY\n")
+        con.sendall(b"q=0; while [ $q -lt 8 ]; do if [ -s /etc/config/network ] && [ -s /etc/config/wireless -o ! -d /sys/class/ieee80211/phy0 ] && ! ps w | grep -q '[/]etc/rc.d/S'; then q=$((q+1)); else q=0; fi; sleep 1; done; echo REA''DY\n")
         if not until("READY", 90 * self.slow):
             raise SystemExit("The first start of OpenWrt did not end:\n" + seen[-1500:])
         for line in (
@@ -198,7 +199,9 @@ class Router:
         return run.stdout.decode("utf8", "replace").strip()
 
     def wait(self) -> None:
-        for _ in range(60 * self.slow):
+        # by the clock: a machine that is gone takes seconds for each try
+        end = time.time() + 90 * self.slow
+        while time.time() < end:
             try:
                 if self.sh("[ -z \"$(uci -q get system.@system[0].hostname)\" ] || echo up", seconds=8) == "up":
                     return
