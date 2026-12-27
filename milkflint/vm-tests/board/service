@@ -1,0 +1,20 @@
+# Only on a virtual board (board.sh): a network of its own for the test, on svc0.
+uci -q batch <<X
+set network.service=interface
+set network.service.device=svc0
+set network.service.ifname=svc0
+set network.service.proto=static
+set network.service.ipaddr=10.9.0.9
+set network.service.netmask=255.255.255.0
+commit network
+set firewall.service=zone
+set firewall.service.name=service
+set firewall.service.network=service
+set firewall.service.input=ACCEPT
+set firewall.service.output=ACCEPT
+set firewall.service.forward=REJECT
+commit firewall
+set dropbear.@dropbear[0].enable=1
+commit dropbear
+X
+exit 0
