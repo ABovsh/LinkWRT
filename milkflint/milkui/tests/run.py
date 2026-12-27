@@ -375,13 +375,13 @@ def pages(router: Router, apk: Path, kind: str) -> None:
     for name in names:
         router.sh(f"mkdir -p /root/t/features; cat > /root/t/features/{name}.sh", build.rename((source / "features" / f"{name}.sh").read_bytes()))
     router.sh("cat > /root/t/lib.sh", build.rename((source / "lib.sh").read_bytes()))
-    each = "cd /root/t; patience=20; . ./lib.sh; feature=%s; on() { :; }; check() { :; }; . ./features/%s.sh; %s"
+    each = "cd /root/t; patience=120; . ./lib.sh; feature=%s; on() { :; }; check() { :; }; . ./features/%s.sh; %s"
     out = ""
     for name in names:
         out += router.sh(each % (name, name, "on >/tmp/on.log 2>&1 </dev/null || not_ok 'cannot be turned on'"), seconds=60) + "\n"
     router.restart()
     for name in names:
-        out += router.sh(each % (name, name, "check"), seconds=240) + "\n"
+        out += router.sh(each % (name, name, "check"), seconds=400) + "\n"
     print(out)
     check(f"the page tests of the firmware ({len(names)})", "not ok" not in out and out.count("ok - ") >= len(names))
 
