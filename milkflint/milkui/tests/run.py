@@ -164,7 +164,11 @@ class Router:
 
         if not until(r"root@[^ ]*:[^ ]*# ", 60 * self.slow):
             raise SystemExit("OpenWrt did not start:\n" + seen[-1500:])
-        time.sleep(4 * self.slow)
+        # the first start still writes its settings, and what is typed before that is lost
+        seen = ""
+        con.sendall(b"until [ -s /etc/config/network ] && [ -s /etc/config/wireless -o ! -d /sys/class/ieee80211/phy0 ] && ! ps w | grep -q '[/]etc/rc.d/S'; do sleep 1; done; sleep 2; echo REA''DY\n")
+        if not until("READY", 90 * self.slow):
+            raise SystemExit("The first start of OpenWrt did not end:\n" + seen[-1500:])
         for line in (
             f"echo '{Path(str(self.key) + '.pub').read_text().strip()}' > /etc/dropbear/authorized_keys",
             f"uci set network.service=interface; uci set network.service.device=eth{self.nics}; uci set network.service.proto=static; uci set network.service.ipaddr=10.9.0.9/24; uci commit network",
@@ -174,9 +178,17 @@ class Router:
             seen = ""
             con.sendall(line.encode() + b"\n")
             time.sleep(0.6)
-        until("DONE", 60 * self.slow)
-        con.close()
-        self.wait()
+        if not until("DONE", 60 * self.slow):
+            raise SystemExit("The first settings were not taken:\n" + seen[-1500:])
+        try:
+            self.wait()
+        except SystemExit as gone:
+            seen = ""
+            con.sendall(b"ip -br addr; uci show network; logread | tail -n 25; echo EN''D\n")
+            until("END", 20)
+            raise SystemExit(f"{gone}. Its console:\n{seen[-4000:]}") from None
+        finally:
+            con.close()
 
     def sh(self, command: str, data: bytes | None = None, seconds: int = 100) -> str:
         run = subprocess.run(
