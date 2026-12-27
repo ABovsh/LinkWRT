@@ -54,7 +54,11 @@ const context = await browser.newContext({
 });
 context.setDefaultTimeout(25000 * slow);
 const page = await context.newPage();
-page.on('pageerror', (e) => check('no exception', false, e.message));
+// while the web server starts again, Chrome's own error page is there for a moment, and has no storage
+let reloading = false;
+page.on('pageerror', (e) => {
+  if (!(reloading && /'localStorage'.*Access is denied/.test(e.message))) check('no exception', false, e.message);
+});
 await page.goto(`http://127.0.0.1:${port}/`);
 await page.waitForURL(/\/milkui\//);
 await page.locator('input[type=password]').first().fill(process.env.PASSWORD);
@@ -142,9 +146,11 @@ const saves = {
 const go = async (id) => {
   await page.goto(`${base}#/${id}`);
   // the web server may still be starting again, after the page that chose the start page
+  reloading = true;
   for (let i = 0; ; i++) {
     try {
       await page.reload();
+      reloading = false;
       return;
     } catch (e) {
       if (i === 5 || !/ERR_CONNECTION|ERR_EMPTY_RESPONSE/.test(e.message)) throw e;
