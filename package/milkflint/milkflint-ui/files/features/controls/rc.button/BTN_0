@@ -1,0 +1,5 @@
+#!/bin/sh
+# A switch with two sides, as on the side of a travel router (the Fan & Lights page). On other
+# routers BTN_0 can be a button to press, which is not for this.
+[ "$TYPE" = switch ] || exit 0
+exec /usr/libexec/milkflint/side-switch "$ACTION"

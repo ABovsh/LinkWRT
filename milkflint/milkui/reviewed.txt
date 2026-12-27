@@ -12,6 +12,8 @@ apk-pins/uci-defaults                                          5f5a1255e5c4  not
 banip/init                                                     2bd3451b6349  its owner's until the page is saved (milkflint.theirs)
 banip/uci-defaults                                             ecd3cd6c69ce  not packed; it changes banIP's own config
 cloudflared/init                                               cf725e22968f  does nothing without a token of the page
+controls/init                                                  37febbd96619  only asks where a switch on the side is, and acts when the page gave it a job
+controls/uci-defaults                                          998eb33ccf59  turns on our init script, which does nothing until a job is chosen
 dashboard/init                                                 1c087d96da3c  reads only
 dashboard/uci-defaults                                         d13303ad2d72  not packed
 data-statistics/init                                           8d83d9652eec  first-start sets it off when nlbwmon was off

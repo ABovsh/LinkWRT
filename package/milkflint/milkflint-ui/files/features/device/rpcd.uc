@@ -4,6 +4,7 @@
 
 import { access, basename, glob, open, readfile, readlink, stat } from 'fs';
 import { statvfs } from '/usr/libexec/milkflint/disk-space.uc';
+import * as controls from '/usr/libexec/milkflint/controls.uc';
 import { describe } from '/usr/libexec/milkflint/device-describe.uc';
 
 const OWN = '/usr/share/milkflint/boards';
@@ -78,7 +79,9 @@ function storage() {
 function sensors() {
 	return {
 		temperature: length(glob('/sys/class/hwmon/hwmon*/temp*_input', '/sys/class/thermal/thermal_zone*/temp')) > 0,
-		fan: length(glob('/sys/class/hwmon/hwmon*/pwm1', '/sys/class/hwmon/hwmon*/fan1_input')) > 0
+		fan: length(glob('/sys/class/hwmon/hwmon*/pwm1', '/sys/class/hwmon/hwmon*/fan1_input')) > 0,
+		lights: controls.lights(),
+		switch: controls.has_switch()
 	};
 }
 

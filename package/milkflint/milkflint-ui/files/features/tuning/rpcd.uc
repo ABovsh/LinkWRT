@@ -203,7 +203,7 @@ return {
 		fan: {
 			args: { low: 0, medium: 0, high: 0 },
 			call: function(req) {
-				const temps = fan.parse(req.args.low, req.args.medium, req.args.high);
+				const temps = fan.parse(fan.own(), req.args.low, req.args.medium, req.args.high);
 				if (!temps)
 					return { error: 'temperatures' };
 				if (!fan.set(temps))
@@ -211,7 +211,7 @@ return {
 				const c = cursor();
 				if (c.get('milkflint', 'tuning') == null)
 					c.set('milkflint', 'tuning', 'tuning');
-				if (join(' ', temps) == join(' ', fan.DEFAULT))
+				if (join(' ', temps) == join(' ', fan.own()))
 					c.delete('milkflint', 'tuning', 'fan');
 				else
 					c.set('milkflint', 'tuning', 'fan', join(' ', temps));

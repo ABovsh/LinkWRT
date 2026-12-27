@@ -487,6 +487,13 @@ export function answer(s: Scenario, object: string, method: string, params: Reco
       return { active: params['active'] ?? null, profiles: params['profiles'] ?? [] };
     case 'milkflint.sensors history':
       return sensorHistory(s);
+    case 'milkflint.controls status':
+      return {
+        fan: { own: [60, 85, 115], temps: [52, 65, 80], level: 1, rpm: 2100 },
+        lights: { on: true },
+        switch: { action: s === 'quiet' ? null : 'vpn', swap: false, side: s === 'quiet' ? null : 'pressed', on: true },
+        choices: { vpn: true, guest: false, wifi: true, lights: true },
+      };
     case 'milkflint.devicecontrol status':
       return deviceControl(s);
     case 'milkflint neighbors':

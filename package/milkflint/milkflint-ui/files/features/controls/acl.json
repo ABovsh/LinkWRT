@@ -1,0 +1,15 @@
+{
+	"milkflint-controls": {
+		"description": "The fan, the lights, and the switch on the side of the router",
+		"read": {
+			"ubus": {
+				"milkflint.controls": [ "status" ]
+			}
+		},
+		"write": {
+			"ubus": {
+				"milkflint.controls": [ "lights", "switch" ]
+			}
+		}
+	}
+}

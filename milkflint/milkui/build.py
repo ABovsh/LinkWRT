@@ -179,7 +179,7 @@ def lay_out(work: Path, dist: Path, address: str, public_key: str) -> Path:
             put(file, root / "usr/libexec/milkui" / file.name, 0o755)
         for file in (folder / "licenses").glob("*"):
             put(file, root / f"www/licenses/{name}" / file.name)
-        for kind, target in (("nftables.d", "usr/share/nftables.d"), ("hotplug.d", "etc/hotplug.d")):
+        for kind, target in (("nftables.d", "usr/share/nftables.d"), ("hotplug.d", "etc/hotplug.d"), ("rc.button", "etc/rc.button")):
             for file in (folder / kind).rglob("*"):
                 if file.is_file():
                     put(file, root / target / file.relative_to(folder / kind))

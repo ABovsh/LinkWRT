@@ -1,6 +1,6 @@
 // Scheduled tasks as the Scheduled tasks page and Home's widget show them:
 // the jobs in root's crontab (cron.ts), each with what it does in words
-// (restart the router, Wi-Fi off or on, LCD on/off/idle, banIP's update, or a
+// (restart the router, Wi-Fi off or on, LCD on/off/idle, the lights on or off, banIP's update, or a
 // command of your own) and when; the edits the Tasks view makes, each to its
 // own line of the file, leaving every other line as it was; and the next one
 // to run. Plain data, so the tests check it.
@@ -30,6 +30,12 @@ export const actions = {
   lcd_on: { label: 'Turn LCD on', done: 'turns the LCD on', command: '/usr/libexec/milkflint/lcd-ctl on' },
   lcd_off: { label: 'Turn LCD off', done: 'turns the LCD off', command: '/usr/libexec/milkflint/lcd-ctl off' },
   lcd_idle: { label: 'Set LCD to idle', done: 'sets the LCD to idle', command: '/usr/libexec/milkflint/lcd-ctl idle' },
+  lights_off: {
+    label: 'Turn the router’s lights off',
+    done: 'turns the router’s lights off',
+    command: '/etc/init.d/led turnoff',
+  },
+  lights_on: { label: 'Turn the router’s lights on', done: 'turns the router’s lights on', command: '/etc/init.d/led turnon' },
 } as const;
 export type Action = keyof typeof actions;
 
@@ -52,6 +58,8 @@ export function kindOf(command: string): Kind {
   if (c === '/usr/libexec/milkflint/lcd-ctl on' || c === 'lcd-ctl on') return 'lcd_on';
   if (c === '/usr/libexec/milkflint/lcd-ctl off' || c === 'lcd-ctl off') return 'lcd_off';
   if (c === '/usr/libexec/milkflint/lcd-ctl idle' || c === 'lcd-ctl idle') return 'lcd_idle';
+  if (c === '/etc/init.d/led turnoff') return 'lights_off';
+  if (c === '/etc/init.d/led turnon') return 'lights_on';
   if (c.startsWith(`${BANIP_COMMAND} `)) return 'banip';
   return 'command';
 }

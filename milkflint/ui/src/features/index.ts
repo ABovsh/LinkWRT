@@ -23,6 +23,7 @@ import { feature as internet } from './internet/feature';
 import { feature as ipv6 } from './ipv6/feature';
 import { feature as lan } from './lan/feature';
 import { feature as vlans } from './vlans/feature';
+import { feature as controls } from './controls/feature';
 import { feature as lcdSetup } from './lcd-setup/feature';
 import { feature as logs } from './logs/feature';
 import { feature as luciAccess } from './luci-access/feature';
@@ -121,6 +122,7 @@ const byId: { readonly [K in FeatureId]: Feature & { id: K } } = {
   upgrade,
   time,
   'lcd-setup': lcdSetup,
+  controls,
   schedules,
   logs,
   'usb-share': usbShare,

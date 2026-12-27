@@ -55,6 +55,7 @@ export const featureIds = [
   'upgrade',
   'time',
   'lcd-setup',
+  'controls',
   'schedules',
   'logs',
   'usb-share',

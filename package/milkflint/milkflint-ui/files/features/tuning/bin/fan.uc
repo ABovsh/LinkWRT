@@ -4,10 +4,11 @@
 // the fan still turns, and the router still switches off when it is much too hot.
 'use strict';
 
-import { access, lsdir, readfile, writefile } from 'fs';
+import { access, basename, lsdir, readfile, realpath, writefile } from 'fs';
 
-// The board's own, in °C: low, medium, high (its device tree).
-export const DEFAULT = [ 60, 80, 110 ];
+// The board's own, in °C: low, medium, high. The kernel has them at each start, and they are kept
+// here before the first change.
+const OWN = '/tmp/milkflint-fan-own';
 // Lower would keep the fan on for good, and higher than the board's own is never allowed.
 const LOWEST = 45;
 const APART = 5;
@@ -21,19 +22,20 @@ function number(path) {
 	return match(v, /^-?[0-9]+$/s) ? +v : null;
 }
 
-// Three temperatures that go up, as numbers, or null.
-export function parse(low, medium, high) {
-	const out = [];
-	for (let i, v in [ low, medium, high ]) {
-		if (!match(`${v ?? ''}`, /^[0-9]{2,3}$/s))
-			return null;
-		const n = +v;
-		if (n < (i ? out[i - 1] + APART : LOWEST) || n > DEFAULT[i])
-			return null;
-		push(out, n);
+// The temperatures that belong to the fan. The kernel lists which cooling device each is for: some
+// boards have one more for a fan that stands still, or for a slower CPU.
+function pick(fan, zone, trips) {
+	const speeds = {};
+	for (let f in lsdir(zone) ?? []) {
+		const m = match(f, /^cdev([0-9]+)_trip_point$/s);
+		if (m && basename(realpath(`${zone}/cdev${m[1]}`) ?? '') == basename(fan))
+			speeds[text(`${zone}/${f}`)] = true;
 	}
-	return out;
-};
+	const mine = sort(filter(trips, (t) => speeds[t.number]), (a, b) => a.temp - b.temp);
+	if (length(mine) < 3 || length(mine) > 4)
+		return null;
+	return { fan, zone, trips: slice(mine, -3) };
+}
 
 // The fan and the files of its temperatures. null: this router has no fan that we know.
 export function find(sys) {
@@ -56,19 +58,43 @@ export function find(sys) {
 		if (!m || text(`${zone}/${f}`) != 'active')
 			continue;
 		const path = `${zone}/trip_point_${m[1]}_temp`;
-		push(trips, { path, temp: number(path) ?? 0 });
+		push(trips, { number: m[1], path, temp: number(path) ?? 0 });
 	}
-	// the coolest one is for a fan that stands still
-	if (length(trips) != 4)
+	return pick(fan, zone, trips);
+};
+
+// The board's own temperatures, or null.
+export function own(sys) {
+	const f = find(sys);
+	if (!f)
 		return null;
-	sort(trips, (a, b) => a.temp - b.temp);
-	return { fan, zone, trips: slice(trips, 1) };
+	const kept = `${sys ?? ''}${OWN}`;
+	if (!access(kept))
+		writefile(kept, join(' ', map(f.trips, (t) => int(t.temp / 1000))));
+	const t = map(split(text(kept), ' '), (v) => +v);
+	return length(t) == 3 ? t : null;
+};
+
+// Three temperatures that go up, as numbers, or null.
+export function parse(own, low, medium, high) {
+	const out = [];
+	if (!own)
+		return null;
+	for (let i, v in [ low, medium, high ]) {
+		if (!match(`${v ?? ''}`, /^[0-9]{2,3}$/s))
+			return null;
+		const n = +v;
+		if (n < (i ? out[i - 1] + APART : min(LOWEST, own[0])) || n > own[i])
+			return null;
+		push(out, n);
+	}
+	return out;
 };
 
 // Gives the kernel the temperatures. False: it did not take them, and it has the board's own.
 export function set(temps, sys) {
-	const f = find(sys);
-	if (!f)
+	const f = find(sys), board = own(sys);
+	if (!f || !board)
 		return false;
 	const write = (list) => {
 		let ok = true;
@@ -80,7 +106,7 @@ export function set(temps, sys) {
 	};
 	if (write(temps))
 		return true;
-	write(DEFAULT);
+	write(board);
 	return false;
 };
 
@@ -94,6 +120,7 @@ export function status(sys) {
 		if (text(`${hwmon}/${hw}/name`) == 'pwmfan')
 			rpm = number(`${hwmon}/${hw}/fan1_input`);
 	return {
+		own: own(sys),
 		temps: map(f.trips, (t) => int(t.temp / 1000)),
 		level: number(`${f.fan}/cur_state`),
 		rpm,

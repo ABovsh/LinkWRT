@@ -86,6 +86,20 @@ qemu-system-aarch64 -M virt,dumpdtb=board.dtb -cpu cortex-a53 -smp 2 -m 512 -nog
 fdtput -t s board.dtb / compatible "$board" "$soc" linux,dummy-virt
 fdtput -t s board.dtb / model "GL.iNet ${board#glinet,}"
 
+# the lights and the switch on the side, as in the board's device tree; nobody can move this switch
+gpio=$(fdtget -t x board.dtb /pl061@9030000 phandle 2>/dev/null || true)
+if [ -n "$gpio" ] && [ "$board" != glinet,gl-be14000 ]; then
+	fdtput -p -t s board.dtb /leds compatible gpio-leds
+	fdtput -p -t s board.dtb /leds/led-0 label white:system
+	fdtput -t x board.dtb /leds/led-0 gpios "$gpio" 1 0
+fi
+case $board in glinet,gl-mt3000 | glinet,gl-mt3600be)
+	fdtput -p -t s board.dtb /gpio-keys/button-mode label mode
+	fdtput -t x board.dtb /gpio-keys/button-mode linux,input-type 5
+	fdtput -t x board.dtb /gpio-keys/button-mode linux,code 100
+	;;
+esac
+
 net=()
 i=0
 for port in $ports svc0; do

@@ -53,7 +53,12 @@ const deviceSchema = z.object({
   ),
   memory: z.number().nullish(),
   storage: z.object({ total: z.number(), free: z.number() }).nullish(),
-  sensors: z.object({ temperature: z.boolean(), fan: z.boolean() }),
+  sensors: z.object({
+    temperature: z.boolean(),
+    fan: z.boolean(),
+    lights: z.boolean().optional(),
+    switch: z.boolean().optional(),
+  }),
   display: z.boolean(),
   usb: z.boolean(),
   /** What its Wi-Fi program can do: sae, mesh, 11r… */
@@ -67,6 +72,8 @@ export type Device = z.output<typeof deviceSchema>;
 export interface Needs {
   wifi?: true;
   display?: true;
+  /** A fan, lights, or a switch on the side. */
+  controls?: true;
   package?: string;
   /** OpenWrt's packages of today. GL.iNet's older firmware has opkg. */
   apk?: true;
@@ -80,6 +87,8 @@ export function fits(needs: Needs | undefined, device: Device | undefined, lacks
   if (needs === undefined || device === undefined) return true;
   if (needs.wifi === true && device.radios.length === 0) return false;
   if (needs.display === true && !device.display) return false;
+  const s = device.sensors;
+  if (needs.controls === true && !s.fan && s.lights === false && s.switch === false) return false;
   if (needs.apk === true && device.quirks.includes('no-apk')) return false;
   return needs.package === undefined || device.packages[needs.package] !== false;
 }

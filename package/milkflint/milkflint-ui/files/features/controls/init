@@ -1,0 +1,10 @@
+#!/bin/sh /etc/rc.common
+# At each start: what the switch on the side of the router asks for (the Fan & Lights page).
+START=99
+
+boot() {
+	touch /tmp/milkflint-switch-ready
+	[ -z "$(uci -q get milkflint.controls.switch)" ] || /usr/libexec/milkflint/side-switch now &
+}
+
+start() { :; }

@@ -36,6 +36,7 @@ milkflint-dns on
 milkflint-firewall-log on
 milkflint-ipv6 on
 milkflint-logs on
+milkflint-controls on
 milkflint-luci-access on
 milkflint-mesh on
 milkflint-network-quality on
