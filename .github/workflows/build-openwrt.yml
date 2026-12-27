@@ -15,12 +15,14 @@ on:
     # None of these reach the image or its VM test. GitHub does not use this list
     # for a tag, so a release always builds.
     paths-ignore:
+      - .claude/**
       - .cursor/**
       - .github/workflows/check.yml
       - .github/workflows/milkui.yml
       - .github/workflows/network-tests.yml
       - .github/workflows/router-tests.yml
       - AGENTS.md
+      - CLAUDE.md
       - README.md
       - docs/**
       - milkflint/milkui/**
