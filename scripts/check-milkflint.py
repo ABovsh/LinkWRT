@@ -563,6 +563,8 @@ def self_test() -> int:
         "full disk": careless_replace("\tf.write(data);\n\tf.close();\n\treturn rename(tmp, path);")
         and careless_replace("\twritefile(SAVED_STATE + '.tmp', x);\n\trename(SAVED_STATE + '.tmp', SAVED_STATE);"),
         "full disk checked": not careless_replace("\tif (f.close() != true || !all) {\n\t\tunlink(tmp);\n\t}\n\treturn rename(tmp, path);"),
+        "program of newer OpenWrt": not_in_25_12("sh(`timeout 2 tc -s qdisc`)") and not_in_25_12("\ttimeout 5 du /x") and not_in_25_12("x | base64 -d"),
+        "program everywhere": not not_in_25_12("elements = { \"br-lan\" timeout 600s }") and not not_in_25_12("const comm = trim(x);") and not not_in_25_12("nslookup -timeout=2 x"),
         "logread waits": waits_for_log("run(`logread -l 5`)") and waits_for_log("const L = 'logread';"),
         "logread asks": not waits_for_log("run(`ubus list log >/dev/null 2>&1 && logread -l 5`)"),
         "feed unpinned": len(feed_problems(pin)) == 1 and len(feed_problems(pin + ";main")) == 1,
@@ -945,6 +947,20 @@ def check_busybox_flock() -> None:
 
 def strip_hash_comments(text: str) -> str:
     return "\n".join(line for line in text.splitlines() if not line.lstrip().startswith(("#", "//")))
+
+
+def not_in_25_12(line: str) -> bool:
+    """A command that OpenWrt 25.12 has no program for. Our own firmwares have it, so only MilkUI fails, without a word."""
+    return bool(re.search(r"(?:^\s*|[`'\"]|(?:[(|;&]|\bdo|\bthen)\s*)(?:timeout\s+(?:-\w+\s+)*[0-9$\"]|(?:base64|realpath|comm|install)\s+[-/$\"])", line))
+
+
+def check_programs() -> None:
+    for path in sorted((PKG / "milkflint-ui/files").rglob("*")):
+        if not path.is_file() or "licenses" in path.parts or path.suffix in {".ut", ".md", ".css", ".js", ".json"}:
+            continue
+        for line in strip_hash_comments(path.read_text(errors="replace")).splitlines():
+            if not_in_25_12(line):
+                fail(f"{path.relative_to(ROOT)}: OpenWrt 25.12, and so MilkUI, has no such program: {line.strip()[:80]}")
 
 
 def check_secure_context() -> None:
@@ -1416,6 +1432,7 @@ def main() -> int:
     check_secure_context()
     check_restored_after_upgrade()
     check_busybox_flock()
+    check_programs()
     check_burrow_http_body()
     check_apk_feeds_and_footstrap()
     check_ap_bssid_phy()

@@ -1,0 +1,13 @@
+#!/bin/sh
+# limit SECONDS COMMAND...: stops the command when it takes longer. OpenWrt 25.12 has no `timeout`.
+seconds=$1
+shift
+"$@" &
+command=$!
+# without its output: a reader would wait for the sleep
+( sleep "$seconds"; kill "$command" ) >/dev/null 2>&1 &
+watcher=$!
+wait "$command"
+code=$?
+kill "$watcher" 2>/dev/null
+exit "$code"

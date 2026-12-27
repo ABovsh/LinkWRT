@@ -132,7 +132,7 @@ function set_enabled(on) {
 		ensure_started();
 	} else {
 		if (running())
-			system('timeout 8 tailscale down >/dev/null 2>&1 || true');
+			system('/usr/libexec/milkflint/limit 8 tailscale down >/dev/null 2>&1 || true');
 		system('/etc/init.d/tailscale stop >/dev/null 2>&1');
 		system('/etc/init.d/tailscale disable >/dev/null 2>&1');
 	}
@@ -157,7 +157,7 @@ function login() {
 
 function logout() {
 	if (running())
-		system('timeout 8 tailscale logout >/dev/null 2>&1 || true');
+		system('/usr/libexec/milkflint/limit 8 tailscale logout >/dev/null 2>&1 || true');
 	return status();
 }
 

@@ -222,7 +222,7 @@ function geo_source() {
 
 // what the program of Firewall Log says about addresses, one JSON object a line
 function geo_ask(ips, src) {
-	const res = sh_rc(`timeout 2 env GEOIP_DB_DIR='${src.dir}' ${GEO_PROGRAM} --batch '${join("' '", ips)}' 2>/dev/null`);
+	const res = sh_rc(`env GEOIP_DB_DIR='${src.dir}' ${GEO_PROGRAM} --batch '${join("' '", ips)}' 2>/dev/null`);
 	const found = [];
 	for (let line in split(res.out, '\n')) {
 		try {
@@ -431,7 +431,7 @@ function read_sqm(wan_dev) {
 	for (let dev in [iface, `ifb4${iface}`]) {
 		if (dev == '' || match(dev, /^[a-zA-Z0-9._-]+$/s) == null)
 			continue;
-		const txt = sh(`timeout 2 tc -s qdisc show dev '${dev}' 2>/dev/null`);
+		const txt = sh(`tc -s qdisc show dev '${dev}' 2>/dev/null`);
 		const md = match(txt, /dropped[ \t]+([0-9]+)/);
 		if (md) drops += num(md[1]);
 		backlog += parse_backlog_bytes(txt);
@@ -557,7 +557,7 @@ function read_blocked_probes(geo_src, now) {
 	const ips = [];
 	const picked = [];
 	if (access('/usr/sbin/log-viewer-query', 'x') == true) {
-		const raw = trim(sh('timeout 2 /usr/sbin/log-viewer-query --verdict blocked --limit 16 --sort time --order desc 2>/dev/null'));
+		const raw = trim(sh('/usr/libexec/milkflint/limit 2 /usr/sbin/log-viewer-query --verdict blocked --limit 16 --sort time --order desc 2>/dev/null'));
 		let page = null;
 		if (raw != '') {
 			try {

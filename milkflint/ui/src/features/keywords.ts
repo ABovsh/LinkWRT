@@ -70,5 +70,5 @@ export const keywords: Partial<Readonly<Record<FeatureId, string>>> = {
   logs: 'syslog kernel log crash kfence debug',
   'why-slow': 'slow internet lag buffering speed problem bad wifi troubleshoot help doctor',
   history: 'undo changes log restore previous version go back rollback who changed',
-  'backup-reset': 'backup restore factory reset restart reboot',
+  'backup-reset': 'backup restore factory reset restart reboot sysupgrade.conf keep files folders scripts root snapshot',
 };
