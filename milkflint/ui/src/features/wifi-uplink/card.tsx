@@ -93,8 +93,14 @@ function stateOf(data: UplinkData): { badge: ReactElement; detail: string; clash
   if (iface?.up === true) {
     return { badge: <Badge variant="success">Ready</Badge>, detail: `Address ${ipv4(iface) ?? '—'}. ${role}`, clash };
   }
-  return data.link?.bssid === undefined
-    ? { badge: <Badge variant="warning">Not joined</Badge>, detail: 'It is not in reach, or the password is wrong.', clash }
+  // not the BSSID: while it is not joined, that is the radio's own address
+  return data.link?.signal === undefined
+    ? {
+        badge: <Badge variant="warning">Not joined</Badge>,
+        detail:
+          'It is not in reach, or the password is wrong. The router looks for it again every few minutes, and your own Wi-Fi goes on.',
+        clash,
+      }
     : {
         badge: <Badge variant="warning">Waiting for an address</Badge>,
         detail: 'Joined. The network has not given an address yet.',
