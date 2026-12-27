@@ -6,7 +6,8 @@
 // OpenWrt's build service made, and update MilkUI itself.
 'use strict';
 
-import { access, popen, readfile, stat, statvfs, unlink, writefile } from 'fs';
+import { access, popen, readfile, stat, unlink, writefile } from 'fs';
+import { statvfs } from '/usr/libexec/milkflint/disk-space.uc';
 import { cursor } from 'uci';
 import { newer } from '/usr/libexec/milkflint/watch.uc';
 

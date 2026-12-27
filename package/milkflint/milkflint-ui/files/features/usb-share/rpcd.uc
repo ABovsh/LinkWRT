@@ -4,7 +4,8 @@
 'use strict';
 
 import { cursor } from 'uci';
-import { chmod, lsdir, popen, readfile, readlink, rename, stat, statvfs, unlink, writefile } from 'fs';
+import { chmod, lsdir, popen, readfile, readlink, rename, stat, unlink, writefile } from 'fs';
+import { statvfs } from '/usr/libexec/milkflint/disk-space.uc';
 import { blkid_field, disk_folder, disk_key, disk_mark, disk_name, disk_serial, disk_ssd, ejected_mark, mount_disk, mounted_fs } from '/usr/libexec/milkflint/usb-disk.uc';
 import { folder_list, share_folder } from '/usr/libexec/milkflint/usb-folders.uc';
 import { apply_media, media_libraries } from '/usr/libexec/milkflint/usb-media.uc';

@@ -79,14 +79,14 @@ jobs:
           retention-days: 1
 
   installer:
-    name: The installer${{ matrix.machine == 'mips' && ' on a small router' || matrix.machine == 'arm' && ' on an ARM router' || ', an update, and an upgrade of OpenWrt' }}
+    name: The installer${{ matrix.machine == 'mips' && ' on a small router' || matrix.machine == 'arm' && ' on an ARM router' || matrix.machine == 'oldest' && ' on the oldest OpenWrt 25.12' || ', an update, and an upgrade of OpenWrt' }}
     needs: package
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        machine: [x86, mips, arm]
+        machine: [x86, oldest, mips, arm]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -140,6 +140,9 @@ jobs:
           - part: guest
             machine: squash
             name: A plain router with the read-only image
+          - part: pages
+            machine: oldest
+            name: Every page on the oldest OpenWrt 25.12
           - part: guest
             machine: arm
             name: An ARM router

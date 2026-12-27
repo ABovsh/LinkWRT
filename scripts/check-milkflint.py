@@ -488,6 +488,17 @@ def undeclared_args(text: str) -> list[str]:
     return found
 
 
+def older_ucode_problems(text: str) -> list[str]:
+    """What the ucode of OpenWrt 25.12.0 to 25.12.6 does not take. MilkUI and GL.iNet's op25 run on it."""
+    found = []
+    for match in re.finditer(r"^export function (\w+)\s*\(.*?^\}(;?)", text, re.M | re.S):
+        if not match[2]:
+            found.append(f"export function {match[1]} has to end with \"}};\"")
+    if re.search(r"^import \{[^}]*\bstatvfs\b[^}]*\} from 'fs'", text, re.M):
+        found.append("fs has no statvfs there: import it from disk-space.uc")
+    return found
+
+
 def check_ucode_runtime() -> None:
     """Mistakes that compile, and throw or are refused only when a page calls the method."""
     files = {path: strip_comments(path.read_text(errors="replace")) for path in ucode_files()}
@@ -501,6 +512,9 @@ def check_ucode_runtime() -> None:
                 fail(f"{rel}: a regular expression with \\0 throws in ucode, use [[:cntrl:]]: {line.strip()}")
             if matches_a_line(line):
                 fail(f"{rel}: /^...$/ without the s flag accepts a second line with anything in it: {line.strip()}")
+        if "milkflint-ui" in path.parts:
+            for problem in older_ucode_problems(text):
+                fail(f"{rel}: {problem}, or it does not load on OpenWrt 25.12.0 to 25.12.6")
         if careless_replace(text):
             fail(f"{rel}: replaces a saved file without checking that the new one was written (a full disk empties it)")
         if path.name == "rpcd.uc":
@@ -537,6 +551,8 @@ def self_test() -> int:
         "export missing": len(import_problems(use + "m.a(); m.b(); m.c();", exports)) == 1,
         "export present": not import_problems(use + "m.b();", exports),
         "named import": len(import_problems("import { a, b } from '/usr/libexec/milkflint/m.uc';", exports)) == 1,
+        "older ucode": len(older_ucode_problems("import { stat, statvfs } from 'fs';\nexport function a() {\n\tif (1) {\n\t}\n}\n")) == 2,
+        "older ucode, fine": not older_ucode_problems("import { stat } from 'fs';\nexport function a() {\n};\nfunction b() {\n}\n"),
         "nul regex": has_nul_regex(r"if (match(s, /[\r\n\0]/)) return;"),
         "plain regex": not has_nul_regex(r"split(s, '\0'); match(s, /[[:cntrl:]]/);"),
         "second line": matches_a_line("if (!match(name, /^[a-z]+$/))") and matches_a_line("const M = /^[a-z]+$/i;") and matches_a_line("replace(s, /^[a-z]+$/, '')") and matches_a_line("clean(x, /^[^/]+$/)"),

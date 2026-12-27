@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Install MilkUI on a plain OpenWrt and see that it is a good guest.
 
-    python3 run.py APK [NEXT-APK] [--machine x86|squash|mips|arm] [--part guest|owner|pages|wifi|radios|ap] [--images FOLDER]
+    python3 run.py APK [NEXT-APK] [--machine x86|squash|oldest|mips|arm] [--part guest|owner|pages|wifi|radios|ap] [--images FOLDER]
     python3 run.py SOURCE-FOLDER --part install [--machine x86|mips|arm]
 
 The machine is an untouched OpenWrt of images.txt in QEMU: a PC, one with the read-only image and
@@ -44,7 +44,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 USUAL = "index_page 'index.html index.htm default.html default.htm'"
 PASSWORD = "vm-test-password"
-MACHINES = {"x86": (4, 256), "mips": (2, 128), "arm": (2, 256), "squash": (4, 256)}  # network cards, MB of memory
+MACHINES = {"x86": (4, 256), "mips": (2, 128), "arm": (4, 256), "squash": (4, 256), "oldest": (4, 256)}  # network cards, MB of memory
 failed = 0
 
 
@@ -94,7 +94,7 @@ class Router:
     def __init__(self, machine: str, images: Path, work: Path):
         self.machine, self.work = machine, work
         self.nics, self.memory = MACHINES[machine]
-        self.slow = 1 if machine in ("x86", "squash") and os.access("/dev/kvm", os.W_OK) else 6
+        self.slow = 1 if machine in ("x86", "squash", "oldest") and os.access("/dev/kvm", os.W_OK) else 6
         self.ssh_port, self.web_port = free_port(), free_port()
         self.key = work / "key"
         subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", self.key], check=True)
@@ -141,6 +141,7 @@ class Router:
         base = {
             "x86": ["qemu-system-x86_64", *fast, "-smp", "2", "-drive", f"file={self.disk},format=raw,if=virtio"],
             "squash": ["qemu-system-x86_64", *fast, "-smp", "2", "-drive", f"file={self.disk},format=raw,if=virtio"],
+            "oldest": ["qemu-system-x86_64", *fast, "-smp", "2", "-drive", f"file={self.disk},format=raw,if=virtio"],
             "mips": ["qemu-system-mipsel", "-M", "malta", "-cpu", "24Kc", "-kernel", self.kernel, "-drive", f"file={self.disk},format=raw", "-append", "root=/dev/sda console=ttyS0"],
             "arm": ["qemu-system-aarch64", "-M", "virt", "-cpu", "cortex-a53", "-smp", "4", "-accel", "tcg,thread=multi", "-kernel", self.kernel, "-drive", f"file={self.disk},format=raw,if=virtio", "-append", "root=/dev/vda rootwait console=ttyAMA0"],
         }[self.machine]
@@ -285,7 +286,9 @@ class Router:
             echo "@@firewall"; nft -s list ruleset 2>/dev/null | sed 's/counter packets [0-9]* bytes [0-9]*/counter/; s/ # handle .*//' | grep -v 'expires'
             echo "@@kernel"; sysctl -a 2>/dev/null | grep -E '^net\.(core|ipv4|ipv6|netfilter)' | grep -vE 'nf_conntrack_count|random|_id |stable_secret|dentry|netdev_rss_key|tcp_fastopen_key|inode-nr|hop_limit|mtu|fib_info|base_reachable|error_|file-nr'
             echo "@@network"; ip addr | sed 's/^[0-9]*: //' | grep -vE 'valid_lft|dynamic'; ip rule; ip route | sort; ls /sys/class/net/br-lan/brif
-            echo "@@programs"; ps w | awk 'NR>1 && $3 != "0" {$1=$2=$3=$4=""; print}' | sed 's/^ *//' | grep -vE '^(\{|\[|ps |awk|sed|grep|sort|ash|-ash|sh |dropbear|/usr/sbin/dropbear|flock |utpl |nft |/usr/sbin/nft |sleep|/bin/ping -|udhcpc|/bin/ash|/bin/login|/usr/sbin/uhttpd|ubus call network.interface)|milkui|sshd|xargs' | sort -u
+            # a program of a moment is not one that runs: it has to be there twice
+            programs() { ps w | awk 'NR>1 && $3 != "0" {$1=$2=$3=$4=""; print}' | sed 's/^ *//' | grep -vE '^(\{|\[|ps |awk|sed|grep|sort|ash|-ash|sh |dropbear|/usr/sbin/dropbear|flock |utpl |nft |/usr/sbin/nft |sleep|/bin/ping -|udhcpc|/bin/ash|/bin/login|/usr/sbin/uhttpd|ubus call network.interface)|milkui|sshd|xargs' | sort -u; }
+            echo "@@programs"; programs >/tmp/programs; sleep 2; programs | grep -Fxf /tmp/programs; rm /tmp/programs
             """,
             seconds=60,
         )

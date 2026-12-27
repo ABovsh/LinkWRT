@@ -18,10 +18,17 @@ for feature in "$files"/features/*/; do
 	[ ! -f "$feature/acl.json" ] || cp "$feature/acl.json" "$root/acl/milkflint-$id.json"
 	[ ! -d "$feature/bin" ] || cp "$feature"/bin/* "$root/libexec/"
 done
+# On an older OpenWrt they are MilkUI, whose build does this too.
+if [ -n "${OPENWRT:-}" ]; then
+	cp "$here/../milkui/files/older-ucode.uc" "$root/libexec/"
+	python3 "$here/../milkui/build.py" --older-ucode "$root/plugins" "$root/libexec"
+fi
 chmod -R a+rX "$root"
 chmod a+x "$root"/libexec/*
 
-docker build -t milkflint-router-tests-plugins --target plugins - <"$here/Dockerfile"
+# OPENWRT=25.12.0 for another version of OpenWrt: MilkUI also runs on the older ones
+image=milkflint-router-tests-plugins${OPENWRT:+-$OPENWRT}
+docker build -t "$image" ${OPENWRT:+--build-arg "OPENWRT=$OPENWRT"} --target plugins - <"$here/Dockerfile"
 # in_openwrt COMMAND: in an OpenWrt of its own, so that two of them can run at the same time
 in_openwrt() {
 	docker run --rm --network none \
@@ -29,7 +36,7 @@ in_openwrt() {
 		-v "$root/acl:/usr/share/rpcd/acl.d:ro" \
 		-v "$root/libexec:/usr/libexec/milkflint:ro" \
 		-v "$here:/tests:ro" \
-		milkflint-router-tests-plugins ash -c "$1"
+		"$image" ash -c "$1"
 }
 # it runs with an internet that lies, so not next to the others in one OpenWrt
 in_openwrt 'ash /tests/upgrade-newest.sh' >"$root/newest" 2>&1 &

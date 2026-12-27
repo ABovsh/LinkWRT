@@ -434,7 +434,7 @@ export function load_usage() {
 		minutes: type(raw.minutes) == 'object' ? raw.minutes : {},
 		last: (last != last || last < 0) ? 0 : last
 	};
-}
+};
 
 export function save_usage(u) {
 	mkdir('/etc/milkflint', 0o700);
@@ -446,7 +446,7 @@ export function save_usage(u) {
 		minutes: u.minutes,
 		last: (last != last || last < 0) ? 0 : last
 	}), 0o600);
-}
+};
 
 // Count one shared minute when a person's devices move ACTIVITY bytes since
 // the last sample, then pause them until local midnight once they reach the
@@ -551,4 +551,4 @@ export function sample_budgets(st, now, off) {
 		}
 	}
 	return true;
-}
+};

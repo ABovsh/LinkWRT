@@ -4,7 +4,8 @@
 // blocking mismatched snapshot kmod-* installs and protecting runtime deps.
 'use strict';
 
-import { access, popen, readfile, stat, statvfs, unlink, writefile } from 'fs';
+import { access, popen, readfile, stat, unlink, writefile } from 'fs';
+import { statvfs } from '/usr/libexec/milkflint/disk-space.uc';
 import { cursor } from 'uci';
 import * as kept from '/usr/libexec/milkflint/packages-keep.uc';
 

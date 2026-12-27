@@ -2,7 +2,8 @@
 // Home and the pages show what fits it. See bin/device-describe.uc.
 'use strict';
 
-import { access, basename, glob, open, readfile, readlink, stat, statvfs } from 'fs';
+import { access, basename, glob, open, readfile, readlink, stat } from 'fs';
+import { statvfs } from '/usr/libexec/milkflint/disk-space.uc';
 import { describe } from '/usr/libexec/milkflint/device-describe.uc';
 
 const OWN = '/usr/share/milkflint/boards';
