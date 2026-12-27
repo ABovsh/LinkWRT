@@ -104,6 +104,8 @@ main() {
 	where=/
 	[ "$choice" = replace ] || where=/milkui/
 	say '' "Done. Open http://${address:-the address of the router}$where and log in with the password of the router."
+	[ "$choice" = beside ] || uci -q get uhttpd.main.ucode_prefix | grep -q luci-closed ||
+		say 'LuCI stays open too, at /cgi-bin/luci/: the web server of this OpenWrt is too old to close it. The newest OpenWrt can.'
 	grep -q '^root:[^:*!x]' /etc/shadow 2>/dev/null || say 'The router has no password yet. MilkUI helps you to set one.'
 	say 'To remove it: apk del milkui' ''
 }

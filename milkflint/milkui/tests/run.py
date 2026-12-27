@@ -322,7 +322,11 @@ def start_pages(router: Router, mode: str, when: str) -> None:
     check(f"{when}: /milkui/ opens", page[0] == 200 and "<script" in page[2], str(page)[:200])
     if mode == "milkui":
         check(f"{when}: the router's address opens MilkUI", status == 200 and "milkui" in text, text[:300])
-        check(f"{when}: LuCI leads to MilkUI", luci[0] == 303 and luci[1] == "/milkui/", str(luci)[:200])
+        if router.machine == "oldest":
+            # its web server does not start with the uhttpd-mod-ucode of today (start-page)
+            check(f"{when}: LuCI stays open on this old version", luci[0] in (200, 403) and "luci" in luci[2].lower(), str(luci)[:200])
+        else:
+            check(f"{when}: LuCI leads to MilkUI", luci[0] == 303 and luci[1] == "/milkui/", str(luci)[:200])
     else:
         check(f"{when}: the router's address opens LuCI", status == 200 and "cgi-bin/luci" in text, text[:300])
         check(f"{when}: LuCI opens", luci[0] in (200, 403) and "luci" in luci[2].lower(), str(luci)[:200])

@@ -9,10 +9,29 @@ USUAL='index.html index.htm default.html default.htm'
 CLOSED='/cgi-bin/luci=/usr/share/milkflint/luci-closed.uc'
 LUCI='/cgi-bin/luci=/usr/share/ucode/luci/uhttpd.uc'
 
+# An older OpenWrt gets uhttpd-mod-ucode newer than its web server, and with the two together the
+# web server does not start: no MilkUI and no LuCI. So the script is tried first, on a port that
+# only this router reaches. When it does not answer, LuCI stays open.
+answers() {
+	# the first start of an image: no network yet, and an image has the two of one kind
+	ifconfig lo 2>/dev/null | grep -q '127\.0\.0\.1' || return 0
+	uhttpd -f -h /www -p 127.0.0.1:64980 -o "${CLOSED%%=*}" -O "${CLOSED#*=}" >/dev/null 2>&1 &
+	trial=$!
+	good=1
+	for second in 1 2 3 4 5 6 7 8 9 10; do
+		sleep 1
+		kill -0 $trial 2>/dev/null || break
+		wget -q -O /dev/null "http://127.0.0.1:64980/$PAGE" 2>/dev/null && good=0 && break
+	done
+	kill $trial 2>/dev/null
+	wait $trial 2>/dev/null
+	return $good
+}
+
 own=
 [ "$1" = apply ] && [ "$(uci -q get milkflint.luci.start)" != luci ] && own=1
 closed=
-[ -n "$own" ] && [ "$(uci -q get milkflint.luci.access)" != 1 ] && closed=1
+[ -n "$own" ] && [ "$(uci -q get milkflint.luci.access)" != 1 ] && answers && closed=1
 
 rest=
 for page in $(uci -q get uhttpd.main.index_page); do
