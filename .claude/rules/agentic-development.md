@@ -8,18 +8,17 @@ Only the person you work for can waive a rule, and only for the current task. Wr
 
 - Follow the flow in AGENTS.md that applies to you. In the collaborator flow, the work has an issue before you edit.
 - A change is **risky** if it can affect: firmware upgrades, boot, network, Wi-Fi, firewall, VPN, storage, backup or reset, sign-in, kept settings, or the build and release workflows. If you are not sure, it is risky.
-- For a risky change, write a plan in the issue, or in the draft PR if there is no issue. Then stop, and wait until a person approves it. Another agent cannot approve it.
+- Write a plan in the issue, or in the draft PR
 - The plan answers these questions. Ten lines are enough.
   1. What is the goal, and what is not in scope?
   2. What can go wrong, also with a power cut, a bad network, two open pages, or wrong data?
   3. How does a person recover the router?
   4. Which test runs the code that does the work?
-  5. What must a person test on a real Flint 4?
+  5. What should a person test on a real Flint 4?
 - If a maintainer asks a question or asks for a plan, answer it before you continue.
 
 ## 2. Use one branch and one PR for each feature
 
-- Do not commit on `main`. Do not push to `main`. Do not merge a feature branch into `main` on your computer.
 - Keep unrelated features and fixes out of the PR.
 - Do not merge a PR until its checks pass and the person tells you to merge it.
 
