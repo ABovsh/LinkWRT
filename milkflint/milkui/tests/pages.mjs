@@ -296,11 +296,8 @@ async function networks() {
     );
     check(`and has addresses of its own`, await until(() => sh(`ip -4 addr show br-${id}`).includes('inet ')));
   }
-  await go('vlans');
-  await page
-    .getByRole('button', { name: /^Edit / })
-    .nth(1)
-    .click();
+  await go('wifi-guest');
+  await page.getByRole('link', { name: 'Set VLAN ID and ports' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.locator('#vlan-vid').fill('20');
   const port = dialog.getByRole('button', { name: /eth2/ });
