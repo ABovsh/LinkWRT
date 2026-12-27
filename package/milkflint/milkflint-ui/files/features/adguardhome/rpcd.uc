@@ -52,7 +52,7 @@ function enabled() {
 // it runs, with a settings file of its own. OpenWrt starts a new package at once, so one without
 // that file is nobody's yet. It stays as it is: null when there is none.
 function theirs() {
-	if (enabled() || access(agh.CONFIG))
+	if (access(agh.CONFIG))
 		return null;
 	const pid = running_pid();
 	if (pid == null)

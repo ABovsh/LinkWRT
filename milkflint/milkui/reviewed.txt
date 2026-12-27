@@ -3,7 +3,7 @@
 # when the file changed since: then look whether it is right on a router that is not ours.
 #
 # feature/file          sha256 (first 12)   in MilkUI
-adguardhome/init                                               fe66793d1918  its owner's until the page is saved (milkflint.theirs); else only while it is on
+adguardhome/init                                               7a0b937efe9a  its owner's until the page is saved (milkflint.theirs); else only while it is on
 adguardhome/uci-defaults                                       1c79254cd0ab  not packed; first-start sets the two values
 adguardhome/nftables.d/chain-pre/input/30-milkflint-adguardhome.nft bee9c3aa54b9  only lets in what our own redirect sent there
 airtime/init                                                   c14f7ee2f107  idles until a band is turned on
@@ -21,7 +21,7 @@ device-control/uci-defaults                                    5e699f0a9286  not
 device-control/hotplug.d/ntp/30-milkflint-device-control       2cf183270331  tells our own service the clock is right
 device-limits/init                                             4f3da85e29e3  does nothing without a limit of the page
 device-limits/hotplug.d/net/95-milkflint-device-limits         e4498d593ed1  does nothing without a limit of the page
-dns/init                                                       9c030144138e  follows dnsproxy's own config
+dns/init                                                       a387841582a8  follows dnsproxy's own config
 dns/uci-defaults                                               bcba05f4025f  not packed; it changes DHCP and DNS
 firewall-log/init                                              4601780ed2e6  its log programs are not there; the country download is off (first-start)
 firewall-log/uci-defaults                                      d1e2c003a558  not packed
@@ -49,7 +49,7 @@ tailscale/uci-defaults                                         cec4afc768f4  not
 tuning/init                                                    9409fb8c8245  writes nothing until something is chosen; the fan is not ours
 tuning/uci-defaults                                            5b94a0f0807a  not packed; it changes firewall and network
 undo/init                                                      ffa441e4c43e  only undoes a change of a page
-upnp/init                                                      7821d38e1102  follows the config of UPnP itself
+upnp/init                                                      acb8e33a283e  follows the config of UPnP itself
 upnp/uci-defaults                                              71ebb47cb87b  not packed; it changes UPnP
 usb-share/uci-defaults                                         341843393125  not packed; it stops Samba
 usb-share/preinit                                              fd29c67261aa  not packed; a folder can be the owner's

@@ -16,6 +16,8 @@ TABLE=milkflint_adguardhome
 wanted() {
 	[ -x /usr/bin/AdGuardHome ] || return 1
 	[ "$(uci -q get adguardhome.config.enabled)" = 1 ] || return 1
+	# MilkUI on GL.iNet's firmware: turned on in its own interface, with settings of its own
+	[ ! -e /usr/share/milkflint/addon ] || [ -s /srv/adguardhome/AdGuardHome.yaml ] || return 1
 	[ "$(uci -q get milkflint.mode.mode)" != ap ] || return 1
 	return 0
 }
