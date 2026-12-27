@@ -27,12 +27,12 @@
   <sub><b>Live Traffic</b>, from the demo. Turn the globe, click a country, or replay the last 10 minutes.</sub>
 </p>
 
-**MilkFlint4 3.2.10** is open-source firmware for the **GL.iNet Flint 4 (`GL-BE14000`)**, and only for that router. It is stock **OpenWrt `main`** with open Wi‑Fi drivers and a fast web UI for everything you do every day.
+**MilkFlint4 3.2.11** is open-source firmware for the **GL.iNet Flint 4 (`GL-BE14000`)**, and only for that router. It is stock **OpenWrt `main`** with open Wi‑Fi drivers and a fast web UI for everything you do every day.
 
-Have a **Flint 2**? Its sister is **[MilkFlint2](https://github.com/REFFIXX/MilkFlint2)**: the same UI, the same OpenWrt, and the same fixes.
+Have a **Flint 2**? Its sister is **[MilkFlint2](https://github.com/REFFIXX/MilkFlint2)**: the same UI, the same OpenWrt, and the same fixes. In **beta** for the **[Beryl AX](https://github.com/REFFIXX/MilkBerylAX)**, the **[Beryl 7](https://github.com/REFFIXX/MilkBerylBeryl7)**, and the **[Brume 2](https://github.com/REFFIXX/MilkBrume2)**, and as **[MilkUI](https://github.com/REFFIXX/MilkUI)** for other routers with OpenWrt.
 
 > [!TIP]
-> **From MilkFlint4 2.0.0–3.2.7:** leave **Keep settings** on.
+> **From MilkFlint4 2.0.0–3.2.10:** leave **Keep settings** on.
 > **From GL.iNet stock, official OpenWrt, or 1.x:** turn **Keep settings** off (or run `sysupgrade -n`).
 
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-a9dc76?style=flat-square" alt=""> Live demo</h2>
@@ -56,7 +56,7 @@ Click around in the real UI at **[milkflint.dk/demo4](https://milkflint.dk/demo4
     </td>
     <td width="50%" valign="top">
       <p><b>🌍 See your network live</b><br>
-      <b>Live Traffic</b> draws every connection on a <b>3D globe</b>, with filters, speeds, and replay. The world map and the country data are on the router, so nothing is sent away.</p>
+      <b>Live Traffic</b> draws every connection on a <b>3D globe</b> or a <b>flat map</b>, with filters, speeds, and replay. The world map and the country data are on the router, so nothing is sent away.</p>
     </td>
   </tr>
   <tr>
@@ -97,6 +97,16 @@ Click around in the real UI at **[milkflint.dk/demo4](https://milkflint.dk/demo4
     <td width="50%" valign="top">
       <p><b>🌐 Always online</b><br>
       <b>Multi‑WAN</b> moves to the next line when one fails. A <b>USB modem or a phone</b> can be the backup.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <p><b>⌨️ A terminal in the browser</b><br>
+      The command line of your router, in Monokai colours, with copy and paste. No SSH program needed.</p>
+    </td>
+    <td width="50%" valign="top">
+      <p><b>🐢 What changed, and why is it slow?</b><br>
+      <b>History</b> has every change of your settings and the way back. <b>Why Is It Slow?</b> finds the cause and says what to do.</p>
     </td>
   </tr>
   <tr>
@@ -205,6 +215,10 @@ A release goes out only after it passes all of these:
 
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-ffd866?style=flat-square" alt=""> Releases</h2>
 
+### 3.2.11
+
+**New:** a **Terminal** in the browser, a flat **2D map** in **Live Traffic** that can fill the window, **History** of every change of your settings with a way back, and **Why Is It Slow?**, which gives one answer. **Keep settings from 2.0.0 through 3.2.10.** See the [3.2.11 release notes](docs/RELEASE-3.2.11.md).
+
 ### 3.2.10
 
 **Fixed:** a **theme** that you made yourself stays after a reload. **VLANs** never leave a port or a Wi-Fi without a network. A device whose name has a `_` can be saved. **Access point mode** works with a provider that uses a VLAN. A name with a hidden second line is refused everywhere. **Keep settings from 2.0.0 through 3.2.9.** See the [3.2.10 release notes](docs/RELEASE-3.2.10.md).
@@ -245,7 +259,7 @@ Do **not** flash a factory / preloader image through GL.iNet recovery — leave 
 
 ### 2. Flash (web UI — easiest)
 
-**Keep settings: OFF** when flashing **3.2.10** from GL.iNet stock, official OpenWrt, or MilkFlint4 `1.x`. From **2.0.0** through **3.2.9**, keep settings is OK.
+**Keep settings: OFF** when flashing **3.2.11** from GL.iNet stock, official OpenWrt, or MilkFlint4 `1.x`. From **2.0.0** through **3.2.10**, keep settings is OK.
 
 | You’re on | Open | What to do |
 |---|---|---|
