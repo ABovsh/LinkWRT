@@ -21,6 +21,7 @@ import { formatDuration } from '@/lib/format';
 import { href, tabFrom, tabHref, useSubPath } from '@/lib/router';
 import { errorMessage } from '@/lib/utils';
 import { UsbModemCard } from '../modem/card';
+import { WifiUplinkCard } from '../wifi-uplink/card';
 import { controlMwan3, loadMwan3Data, type Mwan3ControlAction, type Mwan3InterfaceLive } from './api';
 import { Mwan3InterfaceDialog, Mwan3MemberDialog, Mwan3PolicyDialog, Mwan3RuleDialog } from './dialogs';
 import {
@@ -350,6 +351,7 @@ export function Mwan3Page(): ReactElement {
 
             <TabPanel prefix="mwan3" id="interfaces" value={tab} className="space-y-4">
               <UsbModemCard busy={applying || ctrlBusy !== undefined} onChanged={reload} />
+              <WifiUplinkCard busy={applying || ctrlBusy !== undefined} onChanged={reload} />
               <Card className="pb-0">
                 <CardHeading
                   title="Tracked WAN interfaces"
