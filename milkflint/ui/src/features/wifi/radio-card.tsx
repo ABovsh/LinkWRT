@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import type { RegRule } from '@/lib/api/wireless';
+import { useKernelWifi } from '@/lib/device';
 import { href } from '@/lib/router';
 import { blockOf, describeBlock, isPsc6g } from './channels';
 import { explain } from '@/components/explain';
@@ -32,6 +33,12 @@ import { MoreSettings } from '@/components/more-settings';
 import { Note } from '@/components/note';
 
 type Set = <K extends keyof RadioForm>(key: K, value: RadioForm[K]) => void;
+
+/** The steps of a driver that counts in percent, with one that was set elsewhere. */
+function percents(saved: string): string[] {
+  const steps = ['100', '75', '50', '25', '10'];
+  return saved === '' || steps.includes(saved) ? steps : [...steps, saved].sort((a, b) => Number(b) - Number(a));
+}
 
 export function RadioFields({
   form,
@@ -92,6 +99,7 @@ export function RadioFields({
     return limits.length === 0 ? undefined : Math.min(...limits);
   };
   const limit = limitFor(form.channel);
+  const kernelWifi = useKernelWifi();
   const maxPower = Math.max(limit ?? 0, ...(options?.txpowers ?? []), 30);
   const powers = Array.from({ length: maxPower }, (_, i) => i + 1);
   const parsedPower = form.txpower === '' ? undefined : Number(form.txpower);
@@ -308,55 +316,85 @@ export function RadioFields({
             />
           </Field>
         )}
-        <Field
-          id={id('txpower')}
-          label="Transmit power"
-          {...explain(
-            limit === undefined
-              ? 'Maximum allowed lets the radio use the highest power permitted by your country code and hardware. You can also choose a specific value up to 30 dBm (1000 mW). The driver (cfg80211/regdb) and radio calibration still clamp actual output to legal and hardware limits. You are responsible for complying with local regulations; MilkFlint4 takes no responsibility for radio power settings.'
-              : form.channel === 'auto'
-                ? `Country limit is up to ${String(limit)} dBm (${String(Math.round(10 ** (limit / 10)))} mW), depending on the channel Auto picks. You can request higher values up to 30 dBm (1000 mW), though cfg80211/regdb and hardware calibration may clamp actual output. You are responsible for local regulatory compliance; MilkFlint4 takes no responsibility for radio power settings.`
-                : `Country limit is ${String(limit)} dBm (${String(Math.round(10 ** (limit / 10)))} mW) on channel ${form.channel}. You can request higher values up to 30 dBm (1000 mW), though cfg80211/regdb and hardware calibration may clamp actual output. You are responsible for local regulatory compliance; MilkFlint4 takes no responsibility for radio power settings.`,
-            [`${radio}.txpower`],
-            { recommended: 'Maximum allowed' },
-          )}
-        >
-          <div className="flex flex-col gap-1.5">
+        {kernelWifi ? (
+          <Field
+            id={id('txpower')}
+            label="Transmit power"
+            {...explain(
+              limit === undefined
+                ? 'Maximum allowed lets the radio use the highest power permitted by your country code and hardware. You can also choose a specific value up to 30 dBm (1000 mW). The driver (cfg80211/regdb) and radio calibration still clamp actual output to legal and hardware limits. You are responsible for complying with local regulations; MilkFlint4 takes no responsibility for radio power settings.'
+                : form.channel === 'auto'
+                  ? `Country limit is up to ${String(limit)} dBm (${String(Math.round(10 ** (limit / 10)))} mW), depending on the channel Auto picks. You can request higher values up to 30 dBm (1000 mW), though cfg80211/regdb and hardware calibration may clamp actual output. You are responsible for local regulatory compliance; MilkFlint4 takes no responsibility for radio power settings.`
+                  : `Country limit is ${String(limit)} dBm (${String(Math.round(10 ** (limit / 10)))} mW) on channel ${form.channel}. You can request higher values up to 30 dBm (1000 mW), though cfg80211/regdb and hardware calibration may clamp actual output. You are responsible for local regulatory compliance; MilkFlint4 takes no responsibility for radio power settings.`,
+              [`${radio}.txpower`],
+              { recommended: 'Maximum allowed' },
+            )}
+          >
+            <div className="flex flex-col gap-1.5">
+              <Select
+                value={form.txpower === '' ? 'max' : form.txpower}
+                onValueChange={(v) => {
+                  set('txpower', v === 'max' ? '' : v);
+                }}
+              >
+                <SelectTrigger id={id('txpower')}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="max">Maximum allowed</SelectItem>
+                  {powers.map((d) => (
+                    <SelectItem key={d} value={String(d)}>
+                      {d} dBm ({Math.round(10 ** (d / 10))} mW)
+                      {limit !== undefined && d > limit ? ' · above country limit' : ''}
+                    </SelectItem>
+                  ))}
+                  {form.txpower !== '' && (savedPower === undefined || !powers.includes(savedPower)) && (
+                    <SelectItem value={form.txpower}>
+                      {form.txpower} dBm
+                      {savedPower !== undefined ? ` (${String(Math.round(10 ** (savedPower / 10)))} mW)` : ''}
+                      {overLimit ? ' · above country limit' : ''}
+                    </SelectItem>
+                  )}
+                </SelectContent>
+              </Select>
+              {overLimit && (
+                <p className="text-xs text-warning">
+                  Above the {limit} dBm country limit. Actual output may still be clamped by the driver and hardware calibration.
+                  You are responsible for complying with local regulations; MilkFlint4 assumes no liability for radio power
+                  settings.
+                </p>
+              )}
+            </div>
+          </Field>
+        ) : (
+          <Field
+            id={id('txpower')}
+            label="Transmit power"
+            {...explain(
+              'How much of its full power the radio uses. Less keeps the network closer to home. The driver keeps the limit of your country.',
+              [`${radio}.txpower`],
+              { recommended: '100%' },
+            )}
+          >
             <Select
-              value={form.txpower === '' ? 'max' : form.txpower}
+              value={form.txpower === '' ? '100' : form.txpower}
               onValueChange={(v) => {
-                set('txpower', v === 'max' ? '' : v);
+                set('txpower', v);
               }}
             >
               <SelectTrigger id={id('txpower')}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="max">Maximum allowed</SelectItem>
-                {powers.map((d) => (
-                  <SelectItem key={d} value={String(d)}>
-                    {d} dBm ({Math.round(10 ** (d / 10))} mW)
-                    {limit !== undefined && d > limit ? ' · above country limit' : ''}
+                {percents(form.txpower).map((p) => (
+                  <SelectItem key={p} value={p}>
+                    {p}%
                   </SelectItem>
                 ))}
-                {form.txpower !== '' && (savedPower === undefined || !powers.includes(savedPower)) && (
-                  <SelectItem value={form.txpower}>
-                    {form.txpower} dBm
-                    {savedPower !== undefined ? ` (${String(Math.round(10 ** (savedPower / 10)))} mW)` : ''}
-                    {overLimit ? ' · above country limit' : ''}
-                  </SelectItem>
-                )}
               </SelectContent>
             </Select>
-            {overLimit && (
-              <p className="text-xs text-warning">
-                Above the {limit} dBm country limit. Actual output may still be clamped by the driver and hardware calibration.
-                You are responsible for complying with local regulations; MilkFlint4 assumes no liability for radio power
-                settings.
-              </p>
-            )}
-          </div>
-        </Field>
+          </Field>
+        )}
         {(iface !== undefined || beamformingShown) && (
           <MoreSettings
             summary={changed === '' ? undefined : changed}
@@ -492,12 +530,14 @@ export function RadioFields({
         )}
       </div>
       {/* the card's foot: where the rest of the radio's settings are */}
-      <p className="col-span-full self-end border-t pt-4 text-sm text-muted-foreground">
-        Airtime, wake schedules and more:{' '}
-        <a href={href('wifi-driver')} className="font-medium link">
-          Wi-Fi Driver
-        </a>
-      </p>
+      {kernelWifi && (
+        <p className="col-span-full self-end border-t pt-4 text-sm text-muted-foreground">
+          Airtime, wake schedules and more:{' '}
+          <a href={href('wifi-driver')} className="font-medium link">
+            Wi-Fi Driver
+          </a>
+        </p>
+      )}
     </>
   );
 }

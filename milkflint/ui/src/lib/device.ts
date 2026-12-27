@@ -140,3 +140,8 @@ export function hasWifi(): boolean {
 export function useWifi(): boolean {
   return fits({ wifi: true }, useDevice());
 }
+
+/** False with a Wi-Fi driver of a maker's own: it counts power in percent, and has no Multi-Link or radar report. */
+export function useKernelWifi(): boolean {
+  return fits({ mac80211: true }, useDevice());
+}
