@@ -4,7 +4,7 @@
 //     and the busiest of them (all, or those of one country, network, device or port)
 //   - cached GeoIP + ASN lookups (prefers user's MaxMind DB in /usr/share/GeoIP,
 //     falls back to bundled DB-IP Lite CC BY 4.0 DB in /usr/share/milkflint/geoip)
-//   - live WAN Mbps delta (/proc/net/dev), per-core CPU % (/proc/stat)
+//   - live WAN Mbps delta (/proc/net/dev, also the port under a VLAN or PPPoE WAN), per-core CPU % (/proc/stat)
 //   - live SQM / CAKE delay & drops (tc -s qdisc) and WAN latency (/tmp/milkflint/quality.json)
 //   - recent blocked inbound probes from Firewall Log (/tmp/log-viewer/events.json if present)
 'use strict';
@@ -267,10 +267,24 @@ function short_ip(ip) {
 	return index(ip, ':') < 0 ? ip : (arrtoip(iptoarr(ip) ?? []) ?? ip);
 }
 
+// The port under a VLAN (lan2 for lan2.300), else the device itself. A dot alone is no VLAN: phy0.1-sta0 is a radio.
+function port_under(bus, dev) {
+	let st = null;
+	try {
+		st = bus?.call('network.device', 'status', { name: dev });
+	}
+	catch (e) {
+		// an interface like pppoe-wan has no network device of its own
+	}
+	if ((st?.type == '8021q' || st?.type == '8021ad') && st.parent)
+		return st.parent;
+	return replace(dev, /\.\d+$/s, '');
+}
+
 // The internet connections (each interface that has a default route in the main table: a
 // second WAN or a USB modem too), the router's own addresses, and the home's IPv6 networks.
 function networks(bus) {
-	const devs = [], own = {}, lan6 = {};
+	const devs = [], ports = [], own = {}, lan6 = {};
 	let first = '';
 	for (let i in bus?.call('network.interface', 'dump', {})?.interface ?? []) {
 		for (let p in i['ipv6-prefix-assignment'] ?? [])
@@ -285,10 +299,14 @@ function networks(bus) {
 			continue;
 		if (index(devs, dev) < 0)
 			push(devs, dev);
+		// With hardware flow offload, forwarded bytes stay on the port under a VLAN or PPPoE WAN.
+		const port = port_under(bus, i.device ?? dev);
+		if (port != '' && port != dev && index(devs, port) < 0 && index(ports, port) < 0)
+			push(ports, port);
 		if (first == '')
 			first = i['ipv4-address']?.[0]?.address ?? '';
 	}
-	return { devs, own, lan6, ip: first };
+	return { devs, ports, own, lan6, ip: first };
 }
 
 function read_cpu() {
@@ -587,7 +605,7 @@ function snapshot(req) {
 	const dt = last ? at - last.at : 0;
 	const fresh = !last || dt >= SAMPLE_MIN;
 	const usable = last != null && fresh && dt <= SAMPLE_MAX;
-	const next = fresh ? { at, bytes: {}, speeds: {}, cpu: read_cpu(), wan: read_dev_bytes(net.devs), devs: join(' ', net.devs), cores: [], total: 0, down: 0, up: 0 } : last;
+	const next = fresh ? { at, bytes: {}, speeds: {}, cpu: read_cpu(), wan: read_dev_bytes(net.devs), wan_port: read_dev_bytes(net.ports), devs: join(' ', net.devs), wan_ports: join(' ', net.ports), cores: [], total: 0, down: 0, up: 0 } : last;
 	if (usable) {
 		for (let k in sort(keys(next.cpu))) {
 			const cur = next.cpu[k], old = last.cpu[k];
@@ -598,9 +616,11 @@ function snapshot(req) {
 			else
 				push(next.cores, pct);
 		}
-		if (next.devs == last.devs) {
-			next.down = max(0, next.wan[0] - last.wan[0]) / dt;
-			next.up = max(0, next.wan[1] - last.wan[1]) / dt;
+		if (next.devs == last.devs && next.wan_ports == last.wan_ports) {
+			// The larger of the WAN device and its port: both count the same bytes without
+			// offload, and with offload only the port counts them (and other VLANs on it too).
+			next.down = max(max(0, next.wan[0] - last.wan[0]), max(0, next.wan_port[0] - last.wan_port[0])) / dt;
+			next.up = max(max(0, next.wan[1] - last.wan[1]), max(0, next.wan_port[1] - last.wan_port[1])) / dt;
 		}
 	}
 
