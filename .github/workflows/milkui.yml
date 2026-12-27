@@ -110,7 +110,8 @@ jobs:
     name: ${{ matrix.name }}
     needs: package
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    # an ARM machine is emulated there, so it takes several times as long
+    timeout-minutes: ${{ matrix.machine == 'arm' && 75 || 25 }}
     strategy:
       fail-fast: false
       matrix:
@@ -142,6 +143,12 @@ jobs:
           - part: guest
             machine: arm
             name: An ARM router
+          - part: radios
+            machine: arm
+            name: An ARM router with three radios
+          - part: pages
+            machine: arm
+            name: Every page on an ARM router
           - part: guest
             machine: mips
             name: A small router with 128 MB
