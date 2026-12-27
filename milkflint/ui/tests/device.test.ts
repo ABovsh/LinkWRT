@@ -5,6 +5,7 @@ import { mock, test } from 'node:test';
 import { menuFor } from '@/features';
 import { getMeshLinks } from '@/features/clients/mesh';
 import { getDevices } from '@/lib/api/network';
+import { getWirelessStatus } from '@/lib/api/wireless';
 import { type Device, fits, getDevice } from '@/lib/device';
 
 const bare: Device = {
@@ -86,6 +87,18 @@ test('a page for a part that the firmware’s router never has is not there, als
   assert.equal(fits({ display: true }, undefined, none), false);
   assert.equal(fits({ wifi: true }, undefined, new Set([''])), true);
   assert.equal(fits(undefined, undefined, none), true);
+});
+
+test('an empty answer about the radios is no radio', async () => {
+  const fetching = mock.method(globalThis, 'fetch', (_url: string, init: { body: string }) => {
+    const batch = JSON.parse(init.body) as { id: number }[];
+    return Promise.resolve(new Response(JSON.stringify(batch.map(({ id }) => ({ jsonrpc: '2.0', id, result: [0, null] })))));
+  });
+  try {
+    assert.deepEqual(await getWirelessStatus(), {});
+  } finally {
+    fetching.mock.restore();
+  }
 });
 
 test('usteer is asked about devices on other access points only on a router with Wi-Fi', async () => {

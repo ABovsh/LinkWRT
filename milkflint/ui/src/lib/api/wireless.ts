@@ -51,7 +51,12 @@ export type RadioStatus = z.output<typeof radioStatus>;
  */
 export function getWirelessStatus(): Promise<Record<string, RadioStatus>> {
   // a router without a radio has no answer
-  return call('luci-rpc', 'getWirelessDevices', {}, z.record(z.string(), radioStatus)).catch((e: unknown) => {
+  const reply = z
+    .record(z.string(), radioStatus)
+    // no radio at all, as the web server sends it
+    .nullable()
+    .transform((v) => v ?? {});
+  return call('luci-rpc', 'getWirelessDevices', {}, reply).catch((e: unknown) => {
     if (e instanceof UbusError && e.code === UbusStatus.notFound) return {};
     throw e;
   });
