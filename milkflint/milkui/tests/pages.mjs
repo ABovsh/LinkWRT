@@ -204,11 +204,11 @@ async function packages() {
       .click();
     const there = await until(() => sh(`[ -x ${program} ] && ubus call milkui.packages need_status`).includes('"ok": true'));
     check(`${id} installs what it needs`, there, sh('cat /tmp/milkui-need; df /; true'));
-    if (service)
-      check(
-        `${service} waits for its switch`,
-        sh(`/etc/init.d/${service} enabled && echo on; pidof ${program.split('/').pop()}; true`) === '',
-      );
+    if (service) {
+      // it was told to stop, and a big program needs a moment to end
+      const left = () => sh(`/etc/init.d/${service} enabled && echo on; pidof ${program.split('/').pop()}; true`);
+      check(`${service} waits for its switch`, await until(() => left() === ''), left());
+    }
     await page.getByText('is not on your router yet').waitFor({ state: 'hidden' });
     check(`${id} is a page now`, !/Couldn.t (load|read)|Something went wrong/.test(await page.locator('main').innerText()));
   }

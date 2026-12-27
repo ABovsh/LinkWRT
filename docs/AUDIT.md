@@ -119,6 +119,14 @@ uname -r
 
 In the UI: System / About (or equivalent) should show the MilkFlint4 version string from `CONFIG_VERSION_NUMBER` (e.g. **1.6**).
 
+Before you install a file from a release: from the first release after 3.2.11, GitHub signs a statement of which commit and which workflow made it. With the GitHub CLI on your computer:
+
+```sh
+gh attestation verify milkflint4-*-squashfs-sysupgrade.bin -R REFFIXX/MilkFlint4
+```
+
+`sha256sums.txt` of the release shows that the download is complete. The statement shows that it was made here, and not put there by someone else.
+
 Source and release notes: `https://github.com/REFFIXX/MilkFlint4` — tags `v*`, docs under `docs/RELEASE-*.md`.
 
 ---
