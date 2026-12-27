@@ -153,7 +153,7 @@ const go = async (id) => {
       reloading = false;
       return;
     } catch (e) {
-      if (i === 5 || !/ERR_CONNECTION|ERR_EMPTY_RESPONSE/.test(e.message)) throw e;
+      if (i === 5 || !/ERR_(CONNECTION|SOCKET|EMPTY_RESPONSE)/.test(e.message)) throw e;
       await wait(2000);
     }
   }
