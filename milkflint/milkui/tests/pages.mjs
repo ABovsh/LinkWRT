@@ -128,7 +128,7 @@ const saves = {
   // three bands at once, and each has its own card
   radios: async () => {
     // the router may have started again since it was set up
-    sh('pgrep -f /root/phone.conf >/dev/null || /root/phone on');
+    sh('[ -f /tmp/phone.pid ] || /root/phone on');
     await page.goto(`${base}#/wifi`);
     const names = page.getByRole('textbox', { name: 'Network name' });
     await names.first().waitFor();
