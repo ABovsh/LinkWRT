@@ -308,4 +308,17 @@ Reset + power-on → recovery at `http://192.168.1.1` (PC at `192.168.1.2/24`) �
 
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-ab9df2?style=flat-square" alt=""> License</h2>
 
-GPL-2.0, as OpenWrt. See `COPYING` and `LICENSES/`. MilkFlint4 is a community project, and not made by GL.iNet.
+GPL-2.0, as OpenWrt. See `COPYING` and `LICENSES/`.
+
+<h2><img src="https://img.shields.io/badge/%E2%97%8F-a9dc76?style=flat-square" alt=""> Want to help?</h2>
+
+- ⭐ **Star the repo**, so that more people find it.
+- 💬 **[Open an issue](https://github.com/REFFIXX/MilkFlint4/issues)** and tell us what works on your router, and what does not.
+- 🧈 Have a Flint 2? You can have the whole thing **today**: [MilkFlint2](https://github.com/REFFIXX/MilkFlint2). Any other router with OpenWrt: [MilkUI](https://github.com/REFFIXX/MilkUI)
+
+<br>
+
+<p align="center">
+  <b>Smooth. Milky. AMAZE AMAZE.</b><br>
+  <sub>MilkFlint4 is a community project for <a href="https://openwrt.org">OpenWrt</a>, and not made by GL.iNet or the OpenWrt project.</sub>
+</p>
