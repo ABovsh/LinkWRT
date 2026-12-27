@@ -24,6 +24,7 @@ import { ADDON, OPENWRT_IMAGES } from '@/lib/product';
 import { cn, errorMessage } from '@/lib/utils';
 import { type RestartPhase, waitForRouterAndReload } from '../backup-reset/api';
 import { BackupFirst } from '../backup-reset/backup-first';
+import { getRestoreStatus, lostByUpgrade } from '../packages/status';
 import { type Check, checkImage, discardImage, startUpgrade, uploadImage, type Validation, validateImage } from './api';
 import { erasedText, type KeepChoice, keepChoice } from './keep';
 
@@ -155,6 +156,17 @@ export function UpgradePage(): ReactElement {
   const [dragging, setDragging] = useState(false);
   const [outcome, setOutcome] = useState<{ restarted: boolean; uptime: number }>();
   const running = board?.release?.distribution;
+  // packages that someone added, and that this upgrade takes away for good
+  const [lost, setLost] = useState<string[]>([]);
+  const isReady = stage.kind === 'ready';
+  useEffect(() => {
+    if (!isReady) return;
+    void getRestoreStatus()
+      .then((status) => {
+        setLost(lostByUpgrade(status));
+      })
+      .catch(() => undefined);
+  }, [isReady]);
 
   // After an upgrade's reload (and signing in again): did the router restart?
   // If it was up for longer than since Install, it didn't.
@@ -396,6 +408,15 @@ export function UpgradePage(): ReactElement {
                     </Field>
                   )}
                 </div>
+                {keep && lost.length > 0 && (
+                  <Note tone="warning" icon={<TriangleAlertIcon />} title="These packages do not come back by themselves">
+                    <span className="font-mono">{lost.join(', ')}</span>. To keep them, go to{' '}
+                    <a href={href('packages')} className="font-medium link">
+                      Software & Packages
+                    </a>{' '}
+                    before you install this.
+                  </Note>
+                )}
                 {erasing && (
                   <Note tone="warning" icon={<TriangleAlertIcon />} title="Installing this erases every setting">
                     {erasedText(ready.choice.kind)}

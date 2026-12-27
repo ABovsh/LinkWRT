@@ -217,7 +217,7 @@ function collect(now) {
 		last.dns_blocked = dns.blocked;
 	}
 
-	const radar = +output("cat /root/milkflint-wifi/radar.log | grep -ci 'radar.detected'");
+	const radar = +output("cat /root/milkflint-wifi/radar.log 2>/dev/null | grep -ci 'radar.detected'");
 	week.radar += w.grown(last.radar, radar);
 	last.radar = radar;
 

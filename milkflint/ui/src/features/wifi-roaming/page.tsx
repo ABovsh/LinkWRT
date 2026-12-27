@@ -24,6 +24,7 @@ import { bandOf } from '@/lib/api/wireless';
 import { getRoamingStatus, reloadRoaming } from './api';
 import { supports25RoamingMesh } from './compat';
 import {
+  guestNetworks,
   listApIfaces,
   mloApIfaces,
   type RoamingForm,
@@ -98,6 +99,7 @@ export function WifiRoamingPage(): ReactElement {
   const domainError = current === undefined ? undefined : validateMobilityDomain(current.mobilityDomain);
   const selectionError = current === undefined ? undefined : validateSelection(current);
   const aps = data === undefined ? [] : listApIfaces(data.wireless);
+  const guests = data === undefined ? [] : guestNetworks(data.wireless, data.milkflint);
   const mloAps = data === undefined ? [] : mloApIfaces(data.wireless);
 
   if (error !== undefined && data === undefined) {
@@ -152,7 +154,7 @@ export function WifiRoamingPage(): ReactElement {
               id={`${id}-smooth`}
               label="Smooth roaming"
               {...explain(
-                'One switch for everything that makes the change between access points quick. It turns on Fast Transition (802.11r), neighbour reports (802.11k), hints to change (802.11v), and steering (usteer) on all your networks, except the guest networks. If an old device can no longer join, turn off Fast Transition under More settings.',
+                'One switch for everything that makes the change between access points quick. It turns on Fast Transition (802.11r), neighbour reports (802.11k), hints to change (802.11v), and steering (usteer) on all your networks. Guest and IoT networks have a switch of their own. If an old device can no longer join, turn off Fast Transition under More settings.',
                 [
                   'wireless.@wifi-iface.ieee80211r',
                   'wireless.@wifi-iface.ieee80211k',
@@ -195,6 +197,31 @@ export function WifiRoamingPage(): ReactElement {
                 </p>
               </Note>
             )}
+            {guests.map((g) => (
+              <Field
+                key={g.id}
+                id={`${id}-${g.id}`}
+                label={`Roaming on ${g.label}`}
+                {...explain(
+                  `The same for the devices on ${g.ssid === '' ? g.label : g.ssid}. Your other access points need this network too, with the same name and password. A device keeps its address only when it is one network on all of them, for example a VLAN. If a smart-home device can no longer join, turn this off.`,
+                  ['wireless.@wifi-iface.ieee80211r', 'wireless.@wifi-iface.ieee80211k', 'wireless.@wifi-iface.bss_transition'],
+                  { recommended: 'Off, unless another access point has this network' },
+                )}
+              >
+                <Switch
+                  id={`${id}-${g.id}`}
+                  checked={current.guests.includes(g.id)}
+                  onCheckedChange={(v) => {
+                    set(
+                      'guests',
+                      v
+                        ? guests.map((x) => x.id).filter((x) => x === g.id || current.guests.includes(x))
+                        : current.guests.filter((x) => x !== g.id),
+                    );
+                  }}
+                />
+              </Field>
+            ))}
             {status?.wpadFull === false && (
               <p className="text-sm text-warning">
                 Full wpad was not detected. 802.11k may be missing — this image should ship wpad-mbedtls.
