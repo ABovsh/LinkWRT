@@ -1,11 +1,19 @@
 // rpcd plugin for the "upgrade" feature: check an uploaded firmware image
 // (/tmp/firmware.bin, uploaded through cgi-io like LuCI does), then start
 // sysupgrade or throw the image away.
+// MilkUI only (a package on someone's own OpenWrt): fetch an image that
+// OpenWrt's build service made, and update MilkUI itself.
 'use strict';
 
-import { stat, unlink, popen } from 'fs';
+import { access, popen, readfile, stat, unlink } from 'fs';
+import { cursor } from 'uci';
 
 const IMAGE = '/tmp/firmware.bin';
+const ADDON = '/usr/share/milkflint/addon';
+const FETCH = '/usr/libexec/milkflint/fetch-image';
+const FETCH_STATE = '/tmp/milkflint-fetch';
+const UPDATE_STATE = '/tmp/milkflint-addon-update';
+const SERVER = 'https://sysupgrade.openwrt.org';
 
 function run(cmd) {
 	const fd = popen(cmd + ' 2>&1', 'r');
@@ -16,8 +24,114 @@ function run(cmd) {
 	return { code, output };
 }
 
+// The build service: OpenWrt's, or the one its owner chose for LuCI's page and owut.
+function server() {
+	const own = cursor().get('attendedsysupgrade', 'server', 'url');
+	const url = type(own) == 'string' ? replace(own, /\/+$/, '') : '';
+	return match(url, /^https?:\/\/[A-Za-z0-9.-]+(:[0-9]{1,5})?$/s) ? url : SERVER;
+}
+
+function working(state) {
+	const pid = trim(readfile(state + '.pid') ?? '');
+	return match(pid, /^[0-9]+$/s) != null && stat(`/proc/${pid}`) != null;
+}
+
+function fetch_status() {
+	const said = trim(readfile(FETCH_STATE) ?? '');
+	return {
+		busy: working(FETCH_STATE),
+		bytes: stat(IMAGE + '.part')?.size ?? 0,
+		done: said == 'ok' && stat(IMAGE) != null,
+		error: said == 'ok' ? '' : said
+	};
+}
+
+function newest(name) {
+	const text = run(`apk policy ${name}`).output;
+	let version = null, best = null;
+	for (let line in split(text, '\n')) {
+		const m = match(line, /^  ([0-9][A-Za-z0-9._~+-]*):$/s);
+		if (m)
+			version = m[1];
+		else if (version && match(line, /^    (https?:|@)/s) &&
+		         (best == null || trim(run(`apk version -t ${version} ${best}`).output) == '>'))
+			best = version;
+	}
+	return best;
+}
+
+function addon_status() {
+	const installed = trim(readfile(ADDON) ?? '');
+	const busy = working(UPDATE_STATE);
+	const available = busy ? null : newest('milkflint');
+	return {
+		installed,
+		available,
+		newer: available != null && installed != '' && trim(run(`apk version -t ${available} ${installed}`).output) == '>',
+		busy,
+		error: busy ? '' : trim(readfile(UPDATE_STATE) ?? '')
+	};
+}
+
 return {
 	'milkflint.upgrade': {
+		// what the page asks OpenWrt's build service for
+		build_info: {
+			call: function() {
+				if (!access(ADDON))
+					return { fits: false };
+				return { fits: true, server: server(), efi: stat('/sys/firmware/efi') != null, addon: trim(readfile(ADDON) ?? '') };
+			}
+		},
+		// an image from that service only, and only with the checksum it gave
+		fetch: {
+			args: { url: '', sha256: '' },
+			call: function(req) {
+				const url = req.args.url, sum = req.args.sha256, from = server() + '/store/';
+				if (!access(ADDON))
+					return { started: false, error: 'Upload an image here.' };
+				if (type(url) != 'string' || index(url, from) != 0 || length(url) > 500 ||
+				    !match(substr(url, length(from)), /^[A-Za-z0-9_.,~+\/-]+$/s) || index(url, '..') >= 0)
+					return { started: false, error: 'This address is not of the build service.' };
+				if (type(sum) != 'string' || !match(sum, /^[0-9a-f]{64}$/s))
+					return { started: false, error: 'The checksum is missing.' };
+				if (working(FETCH_STATE))
+					return { started: false, error: 'An image is on its way already.' };
+				unlink(IMAGE);
+				unlink(FETCH_STATE);
+				system(`${FETCH} '${url}' ${sum} ${IMAGE} ${FETCH_STATE} </dev/null >/dev/null 2>&1 & echo $! > ${FETCH_STATE}.pid`);
+				return { started: true };
+			}
+		},
+		fetch_status: {
+			call: fetch_status
+		},
+		addon_status: {
+			call: addon_status
+		},
+		addon_check: {
+			call: function() {
+				if (!access(ADDON))
+					return { installed: '', available: null, newer: false, busy: false, error: '' };
+				unlink(UPDATE_STATE);
+				const got = working(UPDATE_STATE) ? { code: 0 } : run('apk --wait 20 update');
+				const status = addon_status();
+				// other sources may fail: what counts is that this one answered
+				return status.available == null && !status.busy
+					? { ...status, error: 'The source of MilkFlint4 does not answer. Is the router online?', output: substr(trim(got.output ?? ''), -600) }
+					: status;
+			}
+		},
+		addon_update: {
+			call: function() {
+				if (!access(ADDON) || working(UPDATE_STATE))
+					return { started: false };
+				unlink(UPDATE_STATE);
+				// "add -u", not "upgrade": one that was installed from a file is held at its version
+				system(`(apk --wait 60 add -u milkflint > ${UPDATE_STATE}.log 2>&1 || tail -c 600 ${UPDATE_STATE}.log > ${UPDATE_STATE}; rm -f ${UPDATE_STATE}.log) </dev/null >/dev/null 2>&1 & echo $! > ${UPDATE_STATE}.pid`);
+				return { started: true };
+			}
+		},
 		check: {
 			call: function() {
 				const st = stat(IMAGE);

@@ -17,6 +17,7 @@ import {
 import { type ReactElement, type ReactNode, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
 import { explain } from '@/components/explain';
+import { NeedsPackage } from '@/components/needs-package';
 import { CardHeading } from '@/components/card-heading';
 import { Field } from '@/components/field';
 import { PageHeader } from '@/components/layout/page-header';
@@ -607,28 +608,35 @@ export function AdGuardHomePage(): ReactElement {
     return (
       <>
         {header}
-        <Alert>
-          <PackageIcon />
-          <AlertTitle>Not in this firmware</AlertTitle>
-          <AlertDescription>
-            <p>
-              AdGuard Home’s package isn’t installed on this router. MilkFlint’s releases include it, off until you turn it on:
-              upgrade to get it. Until then, the DNS page can send lookups to a filtering DNS service instead.
-            </p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <Button size="sm" asChild>
-                <a href={href('upgrade')}>
-                  Upgrade <ChevronRightIcon />
-                </a>
-              </Button>
-              <Button size="sm" variant="outline" asChild>
-                <a href={href('dns')}>
-                  DNS page <ChevronRightIcon />
-                </a>
-              </Button>
-            </div>
-          </AlertDescription>
-        </Alert>
+        <NeedsPackage
+          page="adguardhome"
+          name="AdGuard Home"
+          what="AdGuard Home blocks ads and trackers for every device. It stays off until you turn it on, and takes about 40 MB."
+          onDone={refresh}
+        >
+          <Alert>
+            <PackageIcon />
+            <AlertTitle>Not in this firmware</AlertTitle>
+            <AlertDescription>
+              <p>
+                AdGuard Home’s package isn’t installed on this router. MilkFlint’s releases include it, off until you turn it on:
+                upgrade to get it. Until then, the DNS page can send lookups to a filtering DNS service instead.
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button size="sm" asChild>
+                  <a href={href('upgrade')}>
+                    Upgrade <ChevronRightIcon />
+                  </a>
+                </Button>
+                <Button size="sm" variant="outline" asChild>
+                  <a href={href('dns')}>
+                    DNS page <ChevronRightIcon />
+                  </a>
+                </Button>
+              </div>
+            </AlertDescription>
+          </Alert>
+        </NeedsPackage>
       </>
     );
   }

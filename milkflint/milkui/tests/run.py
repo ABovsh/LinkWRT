@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """Install MilkUI on a plain OpenWrt and see that it is a good guest.
 
-    python3 run.py APK [NEXT-APK] [--machine x86|mips|arm] [--part guest|owner|pages|wifi|ap] [--images FOLDER]
+    python3 run.py APK [NEXT-APK] [--machine x86|squash|mips|arm] [--part guest|owner|pages|wifi|radios|ap] [--images FOLDER]
     python3 run.py SOURCE-FOLDER --part install [--machine x86|mips|arm]
 
-The machine is an untouched OpenWrt of images.txt in QEMU. Parts:
+The machine is an untouched OpenWrt of images.txt in QEMU: a PC, one with the read-only image and
+the overlay that most routers have (squash), a small MIPS router, or an ARM one. Parts:
   guest   nothing of the router changes with the install, a restart, the other start page, an
           update, and the removal
   owner   the same on a router whose owner has other packages set up
   pages   every page opens without an error, and the pages save (pages.mjs, features.txt)
   wifi    the same on a router with one radio and the basic wpad
+  radios  the same on a router with three radios, one for each band
   ap      the same on a simple access point: one network, no DHCP, no firewall
   install the line of the README, with a source of build.py --key: the question, each reason to say
           no, an update, a wrong key, an upgrade of OpenWrt (x86) after which MilkUI comes back
@@ -42,7 +44,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 USUAL = "index_page 'index.html index.htm default.html default.htm'"
 PASSWORD = "vm-test-password"
-MACHINES = {"x86": (4, 256), "mips": (2, 128), "arm": (2, 256)}  # network cards, MB of memory
+MACHINES = {"x86": (4, 256), "mips": (2, 128), "arm": (2, 256), "squash": (4, 256)}  # network cards, MB of memory
 failed = 0
 
 
@@ -92,7 +94,7 @@ class Router:
     def __init__(self, machine: str, images: Path, work: Path):
         self.machine, self.work = machine, work
         self.nics, self.memory = MACHINES[machine]
-        self.slow = 1 if machine == "x86" and os.access("/dev/kvm", os.W_OK) else 6
+        self.slow = 1 if machine in ("x86", "squash") and os.access("/dev/kvm", os.W_OK) else 6
         self.ssh_port, self.web_port = free_port(), free_port()
         self.key = work / "key"
         subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", self.key], check=True)
@@ -115,6 +117,7 @@ class Router:
         fast = ["-accel", "kvm", "-cpu", "host"] if self.slow == 1 else ["-accel", "tcg"]
         base = {
             "x86": ["qemu-system-x86_64", *fast, "-smp", "2", "-drive", f"file={self.disk},format=raw,if=virtio"],
+            "squash": ["qemu-system-x86_64", *fast, "-smp", "2", "-drive", f"file={self.disk},format=raw,if=virtio"],
             "mips": ["qemu-system-mipsel", "-M", "malta", "-cpu", "24Kc", "-kernel", self.kernel, "-drive", f"file={self.disk},format=raw", "-append", "root=/dev/sda console=ttyS0"],
             "arm": ["qemu-system-aarch64", "-M", "virt", "-cpu", "cortex-a53", "-smp", "4", "-accel", "tcg,thread=multi", "-kernel", self.kernel, "-drive", f"file={self.disk},format=raw,if=virtio", "-append", "root=/dev/vda rootwait console=ttyAMA0"],
         }[self.machine]
@@ -556,7 +559,7 @@ def main() -> None:
     parser.add_argument("apk", type=Path, help="a package; for install the folder of a source; for live anything")
     parser.add_argument("next", type=Path, nargs="?")
     parser.add_argument("--machine", choices=MACHINES, default="x86")
-    parser.add_argument("--part", choices=("guest", "owner", "pages", "wifi", "ap", "install", "live"), default="guest")
+    parser.add_argument("--part", choices=("guest", "owner", "pages", "wifi", "radios", "ap", "install", "live"), default="guest")
     parser.add_argument("--images", type=Path, default=HERE / "images")
     options = parser.parse_args()
     # stopped from outside: the machine goes too
@@ -572,7 +575,7 @@ def main() -> None:
                 install(router, options.apk, options.images)
             elif options.part == "live":
                 live(router)
-            elif options.part in ("pages", "wifi", "ap"):
+            elif options.part in ("pages", "wifi", "radios", "ap"):
                 pages(router, options.apk, options.part)
             else:
                 guest(router, options.apk, options.next, options.part == "owner")

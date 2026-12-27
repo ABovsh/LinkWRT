@@ -15,6 +15,8 @@ on:
   push:
     branches:
       - main
+      # to test a branch without a pull request
+      - milkui-test/**
     paths:
       - .github/workflows/milkui.yml
       - milkflint/milkui/**
@@ -77,14 +79,14 @@ jobs:
           retention-days: 1
 
   installer:
-    name: The installer${{ matrix.machine == 'mips' && ' on a small router' || ', an update, and an upgrade of OpenWrt' }}
+    name: The installer${{ matrix.machine == 'mips' && ' on a small router' || matrix.machine == 'arm' && ' on an ARM router' || ', an update, and an upgrade of OpenWrt' }}
     needs: package
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        machine: [x86, mips]
+        machine: [x86, mips, arm]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -98,7 +100,7 @@ jobs:
       - name: QEMU
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends ${{ matrix.machine == 'mips' && 'qemu-system-mips' || 'qemu-system-x86' }} e2fsprogs >/dev/null
+          sudo apt-get install -y --no-install-recommends ${{ matrix.machine == 'mips' && 'qemu-system-mips' || matrix.machine == 'arm' && 'qemu-system-arm' || 'qemu-system-x86' }} e2fsprogs >/dev/null
           sudo chmod 666 /dev/kvm || true
 
       - name: Install it as a person does
@@ -125,9 +127,21 @@ jobs:
           - part: wifi
             machine: x86
             name: A router with one radio
+          - part: radios
+            machine: x86
+            name: A router with three radios
           - part: ap
             machine: x86
             name: A simple access point
+          - part: pages
+            machine: squash
+            name: The read-only image that most routers have
+          - part: guest
+            machine: squash
+            name: A plain router with the read-only image
+          - part: guest
+            machine: arm
+            name: An ARM router
           - part: guest
             machine: mips
             name: A small router with 128 MB
@@ -144,17 +158,17 @@ jobs:
       - name: QEMU
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends ${{ matrix.machine == 'mips' && 'qemu-system-mips' || 'qemu-system-x86' }} e2fsprogs >/dev/null
+          sudo apt-get install -y --no-install-recommends ${{ matrix.machine == 'mips' && 'qemu-system-mips' || matrix.machine == 'arm' && 'qemu-system-arm' || 'qemu-system-x86' }} e2fsprogs >/dev/null
           sudo chmod 666 /dev/kvm || true
 
       - name: Node
-        if: contains('pages wifi ap', matrix.part)
+        if: contains('pages wifi radios ap', matrix.part)
         uses: actions/setup-node@v4
         with:
           node-version: 24
 
       - name: Browser
-        if: contains('pages wifi ap', matrix.part)
+        if: contains('pages wifi radios ap', matrix.part)
         working-directory: milkflint/ui
         run: |
           npm install --global pnpm@12.12.1 >/dev/null
@@ -167,9 +181,9 @@ jobs:
           SHOTS: ${{ github.workspace }}/shots
 
       - name: Keep the pictures of the pages
-        if: always() && contains('pages wifi ap', matrix.part)
+        if: always() && contains('pages wifi radios ap', matrix.part)
         uses: actions/upload-artifact@v4
         with:
-          name: pictures-${{ matrix.part }}
+          name: pictures-${{ matrix.part }}-${{ matrix.machine }}
           path: shots
           retention-days: 7

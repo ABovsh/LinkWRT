@@ -592,6 +592,7 @@ export function VlansPage(): ReactElement {
       })()}
 
       <SaveBar
+        canTry
         visible={dirty}
         busy={busy}
         invalid={mainLockoutRisk}

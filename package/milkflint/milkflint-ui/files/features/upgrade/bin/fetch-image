@@ -1,0 +1,13 @@
+#!/bin/sh
+# fetch-image URL SHA256 FILE STATE: gets a firmware image, and keeps it only when its checksum is
+# right. STATE then says "ok", or what went wrong.
+url=$1 sum=$2 file=$3 state=$4 part=$3.part
+rm -f "$part"
+stop() {
+	rm -f "$part"
+	echo "$1" >"$state"
+	exit 1
+}
+uclient-fetch -q -T 30 -O "$part" "$url" || stop 'The image did not arrive. Is the router online, and does it have enough free memory?'
+[ "$(sha256sum "$part" | cut -d ' ' -f 1)" = "$sum" ] || stop 'The checksum of the image is wrong, so it was thrown away. Try again.'
+mv "$part" "$file" && echo ok >"$state"

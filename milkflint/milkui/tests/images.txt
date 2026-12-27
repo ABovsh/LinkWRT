@@ -3,3 +3,6 @@
 x86.img  968ef1e1c9aaa312048a13f175c9fe98de758b304fffa08cb9e61e182fca4821  https://downloads.openwrt.org/releases/25.12.7/targets/x86/64/openwrt-25.12.7-x86-64-generic-ext4-combined.img.gz
 mips.img  04d97404f0e1ac28d913c717919fa212bf82b26232bbac0b5c11034f9d0e5d16  https://downloads.openwrt.org/releases/25.12.7/targets/malta/le/openwrt-25.12.7-malta-le-rootfs-ext4.img.gz
 mips.kernel  d7e4f95c8b4c29ef07816ae3642028219c2ba3b021ab47be7b475645e062f6e6  https://downloads.openwrt.org/releases/25.12.7/targets/malta/le/openwrt-25.12.7-malta-le-vmlinux.elf
+squash.img  3507d285d44b0f48edcedfad97f6c8d967f59be848abf23821b7898b86ba6039  https://downloads.openwrt.org/releases/25.12.7/targets/x86/64/openwrt-25.12.7-x86-64-generic-squashfs-combined.img.gz
+arm.img  fcdb805b1679f9cfaa7924e81ddb50a20d534da76ca8723e26bd670e09ee7277  https://downloads.openwrt.org/releases/25.12.7/targets/armsr/armv8/openwrt-25.12.7-armsr-armv8-generic-ext4-rootfs.img.gz
+arm.kernel  10380bc7e628ab16c5a946894b42739d8ed00eebdb41b963776e14e689ece711  https://downloads.openwrt.org/releases/25.12.7/targets/armsr/armv8/openwrt-25.12.7-armsr-armv8-generic-kernel.bin

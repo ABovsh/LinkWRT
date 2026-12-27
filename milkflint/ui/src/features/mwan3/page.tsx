@@ -14,7 +14,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { TabPanel, Tabs } from '@/components/ui/tabs';
 import { useApply } from '@/hooks/use-apply';
+import { NeedsPackage } from '@/components/needs-package';
 import { useLoad } from '@/hooks/use-load';
+import { ADDON } from '@/lib/product';
 import { formatDuration } from '@/lib/format';
 import { href, tabFrom, tabHref, useSubPath } from '@/lib/router';
 import { errorMessage } from '@/lib/utils';
@@ -188,6 +190,14 @@ export function Mwan3Page(): ReactElement {
           <FormSkeleton />
         ) : (
           <>
+            {ADDON && !data.service.installed && (
+              <NeedsPackage
+                page="mwan3"
+                name="Multi-WAN"
+                what="With two or more lines to the internet, the router moves to the next one when one fails. It stays off until you turn it on, and you sign in again after the install."
+                onDone={reload}
+              />
+            )}
             <Answer columns={4} label="Multi-WAN overview">
               <AnswerCell
                 title="Service"

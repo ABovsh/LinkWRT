@@ -203,7 +203,7 @@ export function WifiRoamingPage(): ReactElement {
                 id={`${id}-${g.id}`}
                 label={`Roaming on ${g.label}`}
                 {...explain(
-                  `The same for the devices on ${g.ssid === '' ? g.label : g.ssid}. Your other access points need this network too, with the same name and password. A device keeps its address only when it is one network on all of them, for example a VLAN. If a smart-home device can no longer join, turn this off.`,
+                  `The same for the devices on ${g.ssid === '' ? g.label : g.ssid}. Your other access points need this network too, with the same name and password. If a smart-home device can no longer join, turn this off.`,
                   ['wireless.@wifi-iface.ieee80211r', 'wireless.@wifi-iface.ieee80211k', 'wireless.@wifi-iface.bss_transition'],
                   { recommended: 'Off, unless another access point has this network' },
                 )}
@@ -222,6 +222,25 @@ export function WifiRoamingPage(): ReactElement {
                 />
               </Field>
             ))}
+            {guests.some((g) => current.guests.includes(g.id)) && (
+              <Field
+                id={`${id}-guests-shared`}
+                label="One guest network on all routers"
+                {...explain(
+                  'Turn this on when a VLAN joins the guest and IoT networks of your routers, so a device keeps its address when it moves. It then gets Fast Transition (802.11r) too. With a separate guest network on each router, leave it off: a device then joins the next router anew and gets an address that works there.',
+                  ['wireless.@wifi-iface.ieee80211r'],
+                  { recommended: 'Off, unless a VLAN joins them' },
+                )}
+              >
+                <Switch
+                  id={`${id}-guests-shared`}
+                  checked={current.guestsShared}
+                  onCheckedChange={(v) => {
+                    set('guestsShared', v);
+                  }}
+                />
+              </Field>
+            )}
             {status?.wpadFull === false && (
               <p className="text-sm text-warning">
                 Full wpad was not detected. 802.11k may be missing — this image should ship wpad-mbedtls.
@@ -460,6 +479,7 @@ export function WifiRoamingPage(): ReactElement {
 
       <ApplyStatus state={state} />
       <SaveBar
+        canTry
         visible={dirty}
         busy={state.phase === 'applying'}
         invalid={loading || domainError !== undefined || selectionError !== undefined || !data.compatible}
