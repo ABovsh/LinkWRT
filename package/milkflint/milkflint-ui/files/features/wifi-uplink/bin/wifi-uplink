@@ -23,7 +23,7 @@ const LISTEN_CALM_S = 300;
 const LISTEN_MAX_S = 1800;
 
 const ubus = connect();
-let lost = 0, paused = false, next = 0, failures = 0;
+let lost = 0, paused = false, listened = 0, failures = 0;
 
 function now() {
 	return clock(true)[0];
@@ -31,7 +31,10 @@ function now() {
 
 // the client interface, and an access point of the same radio
 function interfaces() {
-	const status = ubus.call('network.wireless', 'status') ?? {};
+	const status = ubus.call('network.wireless', 'status');
+	// ubus itself is gone: procd starts this again
+	if (!status)
+		exit(1);
 	for (let name, radio in status) {
 		const client = filter(radio.interfaces ?? [], (i) => i.section == section && i.ifname)[0];
 		if (!client)
@@ -92,12 +95,13 @@ while (true) {
 			continue;
 		if (control(w.client, 'DISABLE_NETWORK all') == 'OK') {
 			paused = true;
-			next = at + pause_s(w);
+			listened = at;
 			warn(`${w.ssid} is away: the own Wi-Fi on this band goes on\n`);
 		}
 		continue;
 	}
-	if (at < next)
+	// asked each time: when the main line goes, there is a hurry
+	if (at - listened < pause_s(w))
 		continue;
 	if (heard(w)) {
 		// heard, and still not joined after this: a wrong password, or too far away
@@ -106,5 +110,5 @@ while (true) {
 		paused = false;
 		control(w.client, 'ENABLE_NETWORK all');
 	}
-	next = now() + pause_s(w);
+	listened = now();
 }

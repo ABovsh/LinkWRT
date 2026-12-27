@@ -139,6 +139,8 @@ const saves = {
       await until(() => sh('iwinfo').split('ESSID: "Milk').length > 2),
       sh('iwinfo; logread | tail -n 30'),
     );
+    await uplink();
+    await networks();
   },
   pages: router,
 };
@@ -209,6 +211,104 @@ async function packages() {
     check(`${id} is a page now`, !/Couldn.t (load|read)|Something went wrong/.test(await page.locator('main').innerText()));
   }
   check('only a page of the list can ask', /nothing to install/.test(sh(`ubus call milkui.packages need '{"page":"../x"}'`)));
+}
+
+// Internet over Wi-Fi: the phone next to the router is a line, and when it leaves, the router's own
+// Wi-Fi on that band stays.
+async function uplink() {
+  const own = () => sh(`iwinfo | grep -A3 'ESSID: "Milk 0"' | grep -o 'Channel: [0-9]*'`);
+  const routes = () => sh('ip -4 route show default');
+  await go('internet');
+  await page.getByRole('button', { name: 'Join a network…' }).click();
+  for (let i = 0; i < 3 && !(await page.getByRole('button', { name: /^Phone/ }).count()); i++) {
+    await page.getByRole('button', { name: 'Look for networks' }).click();
+    await page.getByRole('button', { name: 'Listening…' }).waitFor();
+    await page.getByRole('button', { name: 'Look for networks' }).waitFor({ timeout: 90000 });
+  }
+  await page.getByRole('button', { name: /^Phone/ }).click();
+  await page.getByLabel('Password of Phone').fill('phone-password');
+  await page.getByRole('button', { name: 'Join', exact: true }).click();
+  check(
+    'it joins another Wi-Fi',
+    await until(() => routes().includes('10.77.0.1')),
+    sh('uci show wireless; logread | tail -n 30'),
+  );
+  check('the main line stays first', !/^default.*10\.77/.test(routes()), routes());
+  check('behind the firewall', sh('uci show firewall').includes("'wwan'"));
+  check('its own Wi-Fi goes on beside it', await until(() => own() === 'Channel: 11'), own());
+  check(
+    'Multi-WAN knows it as the backup',
+    await until(() => sh('mwan3 interfaces 2>&1; true').includes('wwan')),
+    sh('uci show mwan3'),
+  );
+
+  sh('/root/phone off');
+  await wait(15000);
+  let back = false;
+  for (let i = 0; i < 12 && !back; i++) {
+    await wait(5000);
+    back = /[1-9]/.test(own());
+  }
+  check('the phone leaves, and its own Wi-Fi stays', back, sh('iwinfo; logread | tail -n 30'));
+  sh('/etc/init.d/mwan3 stop; ifdown wan; /root/phone on');
+  let there = false;
+  for (let i = 0; i < 24 && !there; i++) {
+    await wait(5000);
+    there = routes().includes('10.77.0.1');
+  }
+  check(
+    'the phone returns, and is the line',
+    there && sh('ping -c 1 -W 3 1.1.1.1; true').includes('1 packets received'),
+    routes(),
+  );
+  sh('ifup wan');
+
+  await go('internet');
+  await page.getByRole('button', { name: 'Remove…' }).click();
+  await page.getByRole('button', { name: 'Leave', exact: true }).click();
+  check(
+    'it leaves without a trace',
+    await until(
+      () =>
+        !/wwan|uplink|wifi_backup/.test(
+          sh('uci show network; uci show firewall; uci show wireless; uci show mwan3; uci show milkui'),
+        ),
+    ),
+    sh('uci show network; uci show mwan3'),
+  );
+}
+
+// Five networks beside the main one, and one of them tagged for an access point that knows VLANs.
+async function networks() {
+  for (let i = 1; i <= 5; i++) {
+    await go('wifi-guest');
+    await page.getByRole('button', { name: 'Add guest network' }).first().click();
+    await page.getByLabel('Wi-Fi name').first().fill(`Guests ${i}`);
+    await page.getByLabel('Password', { exact: true }).first().fill('cookies-and-milk');
+    await page.getByRole('button', { name: 'Save & apply' }).click();
+    const id = i === 1 ? 'guest' : `guest${i}`;
+    check(
+      `guest network ${i} is on the air`,
+      await until(() => sh('iwinfo').includes(`"Guests ${i}"`)),
+      sh('logread | tail -n 30'),
+    );
+    check(`and has addresses of its own`, await until(() => sh(`ip -4 addr show br-${id}`).includes('inet ')));
+  }
+  await go('vlans');
+  await page
+    .getByRole('button', { name: /^Edit / })
+    .nth(1)
+    .click();
+  const dialog = page.getByRole('dialog');
+  await dialog.locator('#vlan-vid').fill('20');
+  const port = dialog.getByRole('button', { name: /eth2/ });
+  for (let i = 0; i < 3 && !(await port.innerText()).includes('Tagged .20'); i++) await port.click();
+  await dialog.getByRole('button', { name: /^Save/ }).click();
+  check(
+    'a guest network goes out tagged',
+    await until(() => sh('ls /sys/class/net/br-guest/brif').includes('eth2.20')),
+    sh('uci show network; ls /sys/class/net/br-guest/brif'),
+  );
 }
 
 // OpenWrt's build service, played by this test: what is asked, a good image, a wrong checksum, a no.
