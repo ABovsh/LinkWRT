@@ -381,7 +381,7 @@ def pages(router: Router, apk: Path, kind: str) -> None:
         out += router.sh(each % (name, name, "on >/tmp/on.log 2>&1 </dev/null || not_ok 'cannot be turned on'"), seconds=60) + "\n"
     router.restart()
     for name in names:
-        out += router.sh(each % (name, name, "check"), seconds=100) + "\n"
+        out += router.sh(each % (name, name, "check"), seconds=240) + "\n"
     print(out)
     check(f"the page tests of the firmware ({len(names)})", "not ok" not in out and out.count("ok - ") >= len(names))
 

@@ -17,11 +17,13 @@ on:
     paths-ignore:
       - .cursor/**
       - .github/workflows/check.yml
+      - .github/workflows/milkui.yml
       - .github/workflows/network-tests.yml
       - .github/workflows/router-tests.yml
       - AGENTS.md
       - README.md
       - docs/**
+      - milkflint/milkui/**
       - milkflint/router-tests/**
       - milkflint/ui/tests/**
       - scripts/require-green-check.py
