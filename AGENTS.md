@@ -4,7 +4,7 @@ MilkFlint4 is OpenWrt firmware for the **GL.iNet GL-BE14000 (Flint 4)**. The Rea
 
 ## Maintainer-directed work
 
-Use [GitHub CLI issues](https://cli.github.com/manual/gh_issue) and [projects](https://cli.github.com/manual/gh_project) for maintainer task tracking. Keep the full plan on the issue and use native sub-issues for separately actionable work. When implementing for a maintainer, find or open the issue first. Classify it, assign the responsible human maintainer, and link the PR. Use a parent issue and independently actionable GitHub sub-issues for larger features or refactors. Keep status and handoffs on those issues so the next person or agent can resume. Follow the [maintainer workflow](docs/MAINTAINER-WORKFLOW.md) for routing, release planning, and assignments. This workflow applies to maintainer-directed implementation. Read-only reviews, proposals, and outside contributions can proceed without creating tracking issues.
+Make work visible early so another maintainer or agent can follow or resume it. Open or reuse a GitHub issue, assign the responsible human, and verify it appears on the relevant Project. Keep the overall plan and meaningful progress there, with native sub-issues for work others could pick up. Prefer the GitHub CLI when available. See the [maintainer workflow](docs/MAINTAINER-WORKFLOW.md) for planning, routing, handoffs, and tooling. Read-only reviews, proposals, and outside contributions can proceed without creating tracking issues.
 
 ## Check before changing or shipping
 
