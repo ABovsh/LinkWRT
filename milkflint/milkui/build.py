@@ -219,7 +219,8 @@ def problems(root: Path) -> list[str]:
                 out.append(f"{name}: needs ucode-mod-{module.decode()}, which is not in DEPENDS")
         if name.startswith("etc/uci-defaults/") and name != "etc/uci-defaults/90-milkui":
             out.append(f"{name}: only first-start may act at the first start")
-        if data[:2] == b"#!" and not name.startswith(("etc/uci-defaults/", "etc/hotplug.d/", "usr/libexec/", "etc/init.d/", "www/cgi-bin/")):
+        # the switch on the side: no router of OpenWrt has a BTN_0 there, and it acts only when the page gave it a job
+        if data[:2] == b"#!" and name != "etc/rc.button/BTN_0" and not name.startswith(("etc/uci-defaults/", "etc/hotplug.d/", "usr/libexec/", "etc/init.d/", "www/cgi-bin/")):
             out.append(f"{name}: a script in an unusual place")
     for name in ("www/index.html", "www/cgi-bin/luci"):
         if (root / name).exists():
