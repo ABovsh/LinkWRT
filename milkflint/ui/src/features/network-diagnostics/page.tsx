@@ -29,6 +29,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { TabPanel, Tabs } from '@/components/ui/tabs';
 import { useLoad } from '@/hooks/use-load';
+import { ADDON } from '@/lib/product';
 import { href } from '@/lib/router';
 import { cn, errorMessage } from '@/lib/utils';
 import { IperfCard } from './iperf-card';
@@ -74,7 +75,7 @@ type DiagTab = 'tools' | 'phy' | 'iperf' | 'neighbors' | 'routes';
 
 const TABS: readonly { id: DiagTab; label: string }[] = [
   { id: 'tools', label: 'Tools' },
-  { id: 'phy', label: '10G WAN & PHY' },
+  { id: 'phy', label: ADDON ? 'Ports & PHY' : '10G WAN & PHY' },
   { id: 'iperf', label: 'iPerf3' },
   { id: 'neighbors', label: 'Neighbour Table' },
   { id: 'routes', label: 'Routing Table' },
@@ -569,7 +570,7 @@ function PhyTab({
       if (r.ok) {
         setNotice({
           ok: true,
-          text: `Restarted link on ${name}. Wait a few seconds and refresh. If a 10G RTL8261C link stays wedged, a full power cycle may be needed.`,
+          text: `Restarted link on ${name}. Wait a few seconds and refresh. ${ADDON ? 'If the link stays down,' : 'If a 10G RTL8261C link stays wedged,'} a full power cycle may be needed.`,
         });
         if (timerRef.current !== undefined) window.clearTimeout(timerRef.current);
         timerRef.current = window.setTimeout(onRefresh, 3000);
@@ -590,8 +591,8 @@ function PhyTab({
     <>
       <Card className="pb-0">
         <CardHeading
-          title="Ethernet & 10G WAN PHY health"
-          description="Live link speed, duplex, carrier flaps, hardware error counters, and gentle link bounce (RTL8261C 10G WAN)."
+          title={ADDON ? 'Port & PHY health' : 'Ethernet & 10G WAN PHY health'}
+          description={`Live link speed, duplex, carrier flaps, hardware error counters, and gentle link bounce${ADDON ? '' : ' (RTL8261C 10G WAN)'}.`}
           action={
             <Button variant="outline" size="sm" disabled={loading} onClick={onRefresh}>
               <RefreshCwIcon className={cn(loading && 'animate-spin')} /> Refresh
@@ -893,7 +894,7 @@ export function NetworkDiagnosticsPage(): ReactElement {
     <>
       <PageHeader
         title="Network Diagnostics"
-        description="Test reachability, latency, DNS resolution, 10G WAN PHY counters, routes, and nearby neighbours."
+        description={`Test reachability, latency, DNS resolution, ${ADDON ? 'port' : '10G WAN PHY'} counters, routes, and nearby neighbours.`}
         actions={
           <Button
             variant="outline"
