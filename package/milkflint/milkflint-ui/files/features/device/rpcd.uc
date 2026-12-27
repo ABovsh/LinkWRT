@@ -3,6 +3,7 @@
 'use strict';
 
 import { access, basename, glob, open, readfile, readlink, stat } from 'fs';
+import { cursor } from 'uci';
 import { statvfs } from '/usr/libexec/milkflint/disk-space.uc';
 import * as controls from '/usr/libexec/milkflint/controls.uc';
 import { describe } from '/usr/libexec/milkflint/device-describe.uc';
@@ -63,6 +64,12 @@ function devices() {
 	for (let name in conduits)
 		if (out[name])
 			out[name].conduit = true;
+	return out;
+}
+
+function wireless() {
+	const out = [];
+	cursor().foreach('wireless', 'wifi-device', (s) => { push(out, s); });
 	return out;
 }
 
@@ -136,6 +143,7 @@ return {
 					board,
 					own: match(id, /^[A-Za-z0-9,._+-]+$/s) ? parse(`${OWN}/${id}.json`) : null,
 					devices: devices(),
+					wireless: wireless(),
 					memory: memory(),
 					storage: storage(),
 					sensors: sensors(),

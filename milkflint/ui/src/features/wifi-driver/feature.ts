@@ -9,7 +9,7 @@ export const feature = {
   icon: CpuIcon,
   group: 'advanced',
   order: 20,
-  needs: { wifi: true },
+  needs: { wifi: true, mac80211: true },
   page: lazyPage(
     () => import('./page'),
     (m) => m.WifiDriverPage,

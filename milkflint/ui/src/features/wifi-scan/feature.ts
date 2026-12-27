@@ -9,7 +9,7 @@ export const feature = {
   icon: RadarIcon,
   group: 'wifi',
   order: 40,
-  needs: { wifi: true },
+  needs: { wifi: true, mac80211: true },
   page: lazyPage(
     () => import('./page'),
     (m) => m.NearbyPage,

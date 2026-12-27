@@ -122,3 +122,10 @@ test('usteer is asked about devices on other access points only on a router with
     fetching.mock.restore();
   }
 });
+
+test('with MediaTek’s own driver the Wi-Fi settings are there, and what needs the kernel’s Wi-Fi is not', () => {
+  const shown = pages({ ...bare, radios: [radio], quirks: ['vendor-wifi'] });
+  for (const id of ['wifi', 'wifi-guest', 'wifi-iot']) assert.ok(shown.includes(id), id);
+  for (const id of ['wifi-driver', 'wifi-roaming', 'wifi-health', 'wifi-scan', 'mesh', 'radar-scan'])
+    assert.ok(!shown.includes(id), id);
+});
