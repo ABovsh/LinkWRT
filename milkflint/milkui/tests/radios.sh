@@ -29,6 +29,12 @@ ip netns list | grep -q phone || {
 	$in ip link set lo up
 	$in ip addr add 1.1.1.1/32 dev lo
 	$in ip addr add 9.9.9.9/32 dev lo
+	# it is not a radio of this router, whatever OpenWrt found at the start
+	uci -q delete wireless.radio3
+	uci -q delete wireless.default_radio3
+	uci commit wireless
+	ubus call network reload
+	sleep 3
 }
 $in hostapd -B -P /tmp/phone.pid /root/phone.conf >/dev/null
 $in ip addr replace 10.77.0.1/24 dev wlan9
