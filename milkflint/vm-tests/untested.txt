@@ -27,3 +27,4 @@ wifi-driver          needs the radios of the Flint 4
 wifi-health          needs the radios of the Flint 4
 wifi-iot             the same settings as wifi-guest
 wifi-scan            needs the radios of the Flint 4
+why-slow             reads only what other pages measure; ui/tests/why-slow.test.ts

@@ -1,0 +1,47 @@
+#!/bin/sh
+# start-page apply|remove: what opens at the router's address.
+# milkflint.luci.start is "milkflint" (LuCI only while LuCI Access is on) or "luci" (both open).
+# Only uhttpd's index_page and ucode_prefix change, and "remove" puts both back. LuCI's files are
+# never touched. uhttpd skips an entry whose file is gone, so when a firmware upgrade leaves
+# MilkFlint4 behind, LuCI is the start page again by itself. The caller restarts uhttpd.
+PAGE=milkflint.html
+USUAL='index.html index.htm default.html default.htm'
+CLOSED='/cgi-bin/luci=/usr/share/milkflint/luci-closed.uc'
+LUCI='/cgi-bin/luci=/usr/share/ucode/luci/uhttpd.uc'
+
+own=
+[ "$1" = apply ] && [ "$(uci -q get milkflint.luci.start)" != luci ] && own=1
+closed=
+[ -n "$own" ] && [ "$(uci -q get milkflint.luci.access)" != 1 ] && closed=1
+
+rest=
+for page in $(uci -q get uhttpd.main.index_page); do
+	[ "$page" = "$PAGE" ] || rest="$rest $page"
+done
+rest=${rest# }
+if [ -n "$own" ]; then
+	uci set uhttpd.main.index_page="$PAGE ${rest:-$USUAL}"
+elif [ -z "$rest" ] || [ "$rest" = "$USUAL" ]; then
+	uci -q delete uhttpd.main.index_page
+else
+	uci set uhttpd.main.index_page="$rest"
+fi
+
+if [ -n "$closed" ]; then
+	# LuCI's own handler, where there is one, would answer first
+	if uci -q get uhttpd.main.ucode_prefix | tr ' ' '\n' | grep -qxF "$LUCI"; then
+		uci -q del_list uhttpd.main.ucode_prefix="$LUCI"
+		uci set milkflint.luci.had_prefix=1
+	fi
+	uci -q get uhttpd.main.ucode_prefix | tr ' ' '\n' | grep -qxF "$CLOSED" ||
+		uci add_list uhttpd.main.ucode_prefix="$CLOSED"
+else
+	uci -q del_list uhttpd.main.ucode_prefix="$CLOSED"
+	if [ "$(uci -q get milkflint.luci.had_prefix)" = 1 ]; then
+		uci add_list uhttpd.main.ucode_prefix="$LUCI"
+		uci -q delete milkflint.luci.had_prefix
+	fi
+fi
+uci commit uhttpd
+uci -q commit milkflint
+exit 0

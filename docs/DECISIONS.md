@@ -26,3 +26,15 @@ One row per decision, grouped by phase. Code and briefs point here instead of re
 | C3 | Which init script runs it? | MilkFlint's own, `milkflint-cloudflared`. The package's script puts the token on the command line and in `/etc/config/cloudflared`. Ours passes `--token-file`. The package's script stays at `enabled 0`. |
 | C4 | Where is the token? | `/etc/milkflint/cloudflared.token`, 0600 in a 0700 folder, listed in `keep.d/milkflint`, where `scripts/check-milkflint.py` guards the line. |
 | C5 | Which tunnels? | Those managed in the Cloudflare dashboard, by token. Tunnels described in a local `config.yml` are not supported, and that file is not read. |
+
+## Phase "MilkUI" (package for someone's own OpenWrt)
+
+| No. | Question | Decision |
+| --- | --- | --- |
+| U1 | Where is the source of MilkUI? | Here, and only here. `milkflint/milkui/build.py` makes the package from `milkflint/ui` and `package/milkflint/milkflint-ui/files`: it leaves out what is only for the firmware, changes the names, and packs a `noarch` apk. A second copy of the source would need each fix twice. |
+| U2 | Which routers? | OpenWrt 25.12 and newer. |
+| U3 | What does the install change? | `/etc/config/milkui`, and the start page in `/etc/config/uhttpd`. Nothing else, until a person saves a page. The first-start scripts of the firmware are not in the package. A package that was there first (banIP, AdGuard Home) is its owner's until its page is saved (`milkflint.theirs`). |
+| U4 | What about LuCI? | It stays installed, and none of its files change. MilkUI is the start page and LuCI opens from **LuCI Access**, or LuCI is the start page and MilkUI is at `/milkui/`. The choice is on the page LuCI Access. The removal puts the web server back as it was. |
+| U5 | What does an OpenWrt upgrade do? | It takes the package away and keeps the settings, the source with its key, and `/etc/init.d/milkui-back`, which installs MilkUI again as soon as there is internet. Until then LuCI is the start page by itself, because uhttpd skips a start page and a handler whose file is gone. |
+| U6 | How does the shared code know? | The pages: `ADDON` in `src/lib/product.ts`. The router: the file `/usr/share/milkflint/addon`, which only the package has. `check-milkflint.py` fails when a firmware gets it. |
+| U7 | Where do routers get it? | From the branch `apk` of REFFIXX/MilkUI: the packages, a list that is signed, and `install.sh`. `milkflint/milkui/release.py` publishes there, only a commit with a green MilkUI test. The private key is on the owner's PC (`~/.config/milkui/key.pem`) and nowhere else. |

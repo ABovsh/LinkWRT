@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -555,7 +556,8 @@ def self_test() -> int:
         "not restored": not restores("mwan3", "/etc/init.d/mwan3 disable\n/etc/init.d/mwan3 enabled\nrestore mwan3x"),
     }
     test = "check() {\n}\n"
-    gate = "jobs:\n  vm-test:\n    uses: ./.github/workflows/vm-test.yml\n  release:\n    needs: %s\n    runs-on: x\n"
+    gate = "jobs:\n" + "".join(f"  {t}:\n    name: x\n    uses: ./.github/workflows/{t}.yml\n" for t in RELEASE_TESTS) + "  release:\n    needs: %s\n    runs-on: x\n"
+    all_tests = "[build, vm-test, router-tests, network-tests]"
     cases |= {
         "page without a VM test": len(vm_test_problems(["a", "b"], {"a": test}, "# note\n")) == 1,
         "page with a VM test": not vm_test_problems(["a", "b", "c"], {"a": "# Pages: b\n" + test}, "c  to do\n"),
@@ -564,8 +566,10 @@ def self_test() -> int:
         "VM test that checks nothing": len(vm_test_problems(["a"], {"a": "on() {\n}\n"}, "")) == 1,
         "save without undo": applies_directly("await applyUnchecked();") and applies_directly("exec('uci', 'apply', {})"),
         "save with undo": not applies_directly("void apply(changes); exec('uci', 'set', x)"),
-        "release without the VM test": release_without_vm(gate % "build") and release_without_vm("jobs:\n"),
-        "release with the VM test": not release_without_vm(gate % "[build, vm-test]"),
+        "release without tests": len(release_without(gate % "build")) == 3 and len(release_without("jobs:\n")) == 3,
+        "release with only the VM test": release_without(gate % "[build, vm-test]") == ["router-tests", "network-tests"],
+        "release with a test that does not run": release_without((gate % all_tests).replace("router-tests.yml", "x.yml")) == ["router-tests"],
+        "release with all tests": not release_without(gate % all_tests),
     }
     bad = [name for name, ok in cases.items() if not ok]
     print(f"check-milkflint: self-test {'missed ' + ', '.join(bad) if bad else 'ok'}")
@@ -966,16 +970,21 @@ def check_vm_tests() -> None:
 
 
 def check_release_gate() -> None:
-    """A release has to wait for the test in the VM."""
+    """A release has to wait for the test in the VM, the router tests, and the packet tests."""
     for name, job in {"build-openwrt.yml": "release", "build-firmware.yml": "publish"}.items():
-        if release_without_vm(strip_hash_comments((ROOT / ".github/workflows" / name).read_text()), job):
-            fail(f".github/workflows/{name}: the {job} job must need vm-test, which uses vm-test.yml")
+        for test in release_without(strip_hash_comments((ROOT / ".github/workflows" / name).read_text()), job):
+            fail(f".github/workflows/{name}: the {job} job must need {test}, which uses {test}.yml")
 
 
-def release_without_vm(text: str, job: str = "release") -> bool:
+RELEASE_TESTS = ("vm-test", "router-tests", "network-tests")
+
+
+def release_without(text: str, job: str = "release") -> list[str]:
+    """The tests that this job does not wait for."""
     release = re.search(rf"^  {job}:\n((?:    .*\n|\n)+)", text, re.M)
     needs = re.search(r"^    needs: (.+)$", release[1], re.M) if release else None
-    return not needs or "vm-test" not in needs[1] or "uses: ./.github/workflows/vm-test.yml" not in text
+    waits = re.findall(r"[\w-]+", needs[1]) if needs else []
+    return [test for test in RELEASE_TESTS if test not in waits or not re.search(rf"^  {test}:\n(?:    .*\n)*?    uses: \./\.github/workflows/{test}\.yml$", text, re.M)]
 
 
 def applies_directly(text: str) -> bool:
@@ -993,6 +1002,26 @@ def check_undo() -> None:
             fail(f"milkflint/ui/src/{name}: save through useApply, which undoes a change that locks a person out")
     if "armUndo" not in (ui / "hooks/use-apply.ts").read_text():
         fail("milkflint/ui/src/hooks/use-apply.ts: a save has no automatic undo")
+
+
+def check_milkui() -> None:
+    """MilkUI, the package for someone's own OpenWrt, is made from this source (milkflint/milkui).
+
+    What it does otherwise hangs on two files that only its package has. In a firmware they would
+    turn off the fan's own temperatures and the start page.
+    """
+    folder = ROOT / "milkflint/milkui"
+    if not folder.exists():
+        return
+    run = subprocess.run([sys.executable, str(folder / "build.py"), "--check"], capture_output=True, text=True)
+    if run.returncode:
+        fail(run.stderr.strip() or run.stdout.strip())
+    package = ROOT / "package/milkflint/milkflint-ui"
+    for name in ("addon", "start-page"):
+        if any(path.name == name for path in package.rglob(name)) or f"milkflint/{name}" in (package / "Makefile").read_text():
+            fail(f"package/milkflint/milkflint-ui: {name} is only for the package of MilkUI, never for a firmware")
+    if "VITE_ADDON" in "".join(p.read_text() for p in (ROOT / "milkflint/ui").glob("*.*") if p.is_file() and p.suffix in {".ts", ".json"}):
+        fail("milkflint/ui: only milkflint/milkui/build.py sets VITE_ADDON")
 
 
 def check_self_hosted_runner() -> None:
@@ -1341,6 +1370,7 @@ def main() -> int:
     check_sqm_sync()
     check_contracts()
     check_boot_policy_rcd()
+    check_milkui()
     check_self_hosted_runner()
     check_undo()
     check_vm_tests()
