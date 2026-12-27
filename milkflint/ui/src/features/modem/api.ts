@@ -50,7 +50,16 @@ export async function loadModem(): Promise<ModemData> {
  * Multi-WAN is off until someone needs it. Once it runs, saving its config
  * makes procd reload it, so there is nothing to do here.
  */
-export async function ensureMwan3Running(): Promise<void> {
-  const service = await readMwan3Service();
-  if (!service.enabled || !service.running) await controlMwan3('enable');
+export async function ensureMwan3Running(tries = 4, pauseMs = 5000): Promise<void> {
+  for (let left = tries - 1; ; left--) {
+    try {
+      const service = await readMwan3Service();
+      if (!service.enabled || !service.running) await controlMwan3('enable');
+      return;
+    } catch (err) {
+      // a phone loses the Wi-Fi for a moment when the router joins another network
+      if (left <= 0) throw err;
+      await new Promise((done) => setTimeout(done, pauseMs));
+    }
+  }
 }

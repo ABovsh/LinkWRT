@@ -57,7 +57,7 @@ tar xzf "$cache"/openwrt-*-rootfs.tar.gz -C files --no-same-owner ./lib/modules
 rm -f files/etc/modules.d/*crypto-hw* files/etc/modules.d/mt7* files/etc/modules.d/phy-*
 if [ -e files/sbin/wifi ]; then
 	cp -a "$cache/radio/lib/modules/." files/lib/modules/
-	echo 'mac80211_hwsim radios=2' >files/etc/modules.d/mac80211-hwsim
+	echo "mac80211_hwsim radios=${RADIOS:-2}" >files/etc/modules.d/mac80211-hwsim
 fi
 
 # its network cards get the names of the ports; svc0 is for this test only

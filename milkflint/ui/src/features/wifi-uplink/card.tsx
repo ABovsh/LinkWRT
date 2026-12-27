@@ -61,6 +61,8 @@ async function listen(): Promise<Joinable[]> {
     const s = await getScan().catch(() => undefined);
     if (s === undefined || s.state === 'running' || s.seq === before.seq) continue;
     if (s.state === 'failed') throw new Error('The router could not listen. Try again in a moment.');
+    const deaf = (s.radios ?? []).length > 0 && (s.radios ?? []).every((r) => r.error !== null);
+    if (deaf) throw new Error('Your own Wi-Fi is still starting, so the router could not listen. Try again in a minute.');
     return joinable(s.networks ?? []);
   }
   throw new Error('The router took too long to listen. Try again in a moment.');

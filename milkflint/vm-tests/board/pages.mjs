@@ -1,5 +1,6 @@
 // Opens every page on a virtual board (board.sh), and saves on it as a person does:
-// node pages.mjs FOLDER NUMBER [PART]. PART is one of vlan, guest, queue, move, open.
+// node pages.mjs FOLDER NUMBER [PART]. PART is one of vlan, guest, queue, move, open,
+// or travel (a hotel with a login page; for a board made with RADIOS=3).
 // With PAGES=../../ui of another project, the pages of that one.
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -202,5 +203,54 @@ await part('open', async () => {
   await Promise.all([work(), work()]);
   check(`${opened} of ${ids.length} pages open`, opened === ids.length);
 });
+// only when it is asked for: it needs a third radio
+if (only === 'travel')
+  await part('travel', async () => {
+    execFileSync(`${folder}/sh`, ['cat >/tmp/hotel.sh; sh /tmp/hotel.sh'], {
+      input: readFileSync(resolve(ui, '../vm-tests/board/hotel.sh')),
+      timeout: 60000,
+      stdio: ['pipe', 'ignore', 'ignore'],
+    });
+    // the cable to the internet is not in, as in a hotel room
+    sh('ifdown wan; ifdown wan6; sleep 1');
+    await page.goto(`${base}#/internet`);
+    await page.getByRole('button', { name: 'Join a network…' }).click();
+    await page.getByRole('button', { name: 'Look for networks' }).click();
+    await page
+      .getByRole('button', { name: /Grand Hotel/ })
+      .first()
+      .click({ timeout: 120000 });
+    await page.screenshot({ path: `${folder}/travel-join.png` });
+    await page.getByRole('dialog').getByRole('button', { name: 'Join', exact: true }).click();
+    check(
+      'the router gets an address of the hotel',
+      await until(() => sh('ifstatus wwan').includes('10.5.0.')),
+      sh('ifstatus wwan; iwinfo; logread | tail -20'),
+    );
+    await page.getByText('Grand Hotel wants you to log in first').waitFor({ timeout: 90000 });
+    check('the page says that the hotel wants a login', true);
+    await page.screenshot({ path: `${folder}/travel-login.png`, fullPage: true });
+    await page.getByRole('button', { name: 'Log in…' }).click();
+    const link = page.getByRole('link', { name: 'Open the login page' });
+    await link.waitFor();
+    check(
+      'it links to the page of the hotel',
+      (await link.getAttribute('href')) === 'http://10.5.0.1/login',
+      await link.getAttribute('href'),
+    );
+    check(
+      'the rules are for the home network',
+      /br-lan/.test(sh('nft list table inet milkflint_login')),
+      sh('nft list table inet milkflint_login'),
+    );
+    await page.screenshot({ path: `${folder}/travel-open.png`, fullPage: true });
+    // logged in: names get their own addresses again
+    sh(
+      'ip netns exec hotel kill $(cat /tmp/hotel.pid); sleep 1; ip netns exec hotel dnsmasq -C /dev/null -R -h -u root -i hot0 -F 10.5.0.50,10.5.0.99,1h -A /#/198.51.100.90 -x /tmp/hotel.pid -l /tmp/hotel.leases',
+    );
+    await page.getByText('Grand Hotel wants you to log in first').waitFor({ state: 'hidden', timeout: 60000 });
+    check('after the login the note goes', true);
+    check('and the rules too', await until(() => !sh('nft list tables').includes('milkflint_login')));
+  });
 await browser.close();
 process.exit(failed ? 1 : 0);

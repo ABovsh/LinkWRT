@@ -13,3 +13,5 @@ node pages.mjs /tmp/flint4 1          # all parts, or one: vlan, guest, queue, m
 - It works for the images of all our routers. For another project's image, `PAGES=~/MilkBrume2/milkflint/ui` opens the pages of that one.
 - Not tested: the real radios and ports, hardware offload, and shaping itself. The kernel is OpenWrt's for virtual machines, not ours.
 - Several boards run at the same time with different numbers. Each takes 512 MB of memory.
+
+The part `travel` joins a hotel's Wi-Fi that wants a login first (`hotel.sh`). It needs a third radio, for the hotel: start the board with `RADIOS=3` in front of `board.sh`.

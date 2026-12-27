@@ -275,11 +275,11 @@ class Router:
         return out
 
     def state(self) -> dict[str, str]:
-        """All that belongs to the owner, as text for each subject."""
+        """All that belongs to the owner, as text for each subject. rc.button/BTN_0 is MilkUI's: OpenWrt has no such file."""
         out = self.sh(
             r"""
             for f in /etc/config/*; do n=${f##*/}; [ $n = milkui ] || { echo "@@config $n"; uci export $n; }; done
-            echo "@@files"; find /etc /root /www/index.html /www/cgi-bin/luci /lib/preinit /lib/upgrade -type f ! -path '/etc/config/*' ! -path '*milkui*' | grep -vE '^/etc/(apk/|passwd|shadow|group|urandom.seed)|^/etc/board.json' | sort | xargs sha256sum
+            echo "@@files"; find /etc /root /www/index.html /www/cgi-bin/luci /lib/preinit /lib/upgrade -type f ! -path '/etc/config/*' ! -path '*milkui*' ! -path /etc/rc.button/BTN_0 | grep -vE '^/etc/(apk/|passwd|shadow|group|urandom.seed)|^/etc/board.json' | sort | xargs sha256sum
             echo "@@start"; ls /etc/rc.d | grep -v milkui
             echo "@@accounts"; cat /etc/passwd /etc/group | grep -v adguardvpn
             echo "@@cron"; cat /etc/crontabs/* 2>/dev/null
@@ -391,7 +391,7 @@ def guest(router: Router, apk: Path, following: Path | None, owner: bool) -> Non
     time.sleep(5 * router.slow)
     check("MilkUI can be removed", "status 0" in out and "rror" not in out, out[-800:])
     same("the removal leaves the router as it was", before, router.state(), False)
-    left = router.sh("find / -xdev -name '*milkui*' ! -path '/proc/*' ! -path '/etc/config/*' ! -path '/etc/milkui*' ! -path '/overlay/*' ! -path '/tmp/*' 2>/dev/null; ps w | grep '[m]ilkui' | grep -v ' ash -c '")
+    left = router.sh("find / -xdev \\( -name '*milkui*' -o -path /etc/rc.button/BTN_0 \\) ! -path '/proc/*' ! -path '/etc/config/*' ! -path '/etc/milkui*' ! -path '/overlay/*' ! -path '/tmp/*' 2>/dev/null; ps w | grep '[m]ilkui' | grep -v ' ash -c '")
     check("and nothing of MilkUI but its settings", left == "", left)
     status, _, text = router.web("/")
     check("and LuCI is the start page", "cgi-bin/luci" in text and router.web("/cgi-bin/luci/")[0] in (200, 403), text[:200])
