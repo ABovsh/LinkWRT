@@ -47,7 +47,7 @@ export const keywords: Partial<Readonly<Record<FeatureId, string>>> = {
   'luci-access': 'luci access cgi third-party adblock lean darkmoon advanced launcher timer language translation',
   terminal: 'terminal shell console command line ssh ash root cli busybox',
   'content-filtering':
-    'content filter filtering parental controls categories adult gambling malware social media games youtube tiktok roblox safesearch blocklist allowlist doh dot bypass',
+    'content filter filtering parental controls categories adult gambling malware social media games youtube tiktok roblox safesearch blocklist allowlist doh dot bypass exception private dns 853',
   adguardhome: 'ads adblock filtering dns blocklist trackers',
   banip: 'blocklist ban ip country asn threats allow only inbound maxmind license key wireguard',
   upnp: 'upnp nat-pmp pcp ipv6 pinholes ports games console',
