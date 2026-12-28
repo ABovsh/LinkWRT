@@ -1,5 +1,11 @@
 on() {
-	rpc milkflint.controls lights '{"on":false}' @.ok
+	if ubus list milkflint.controls >/dev/null 2>&1; then
+		rpc milkflint.controls lights '{"on":false}' @.ok
+	else
+		# a release from before this page: what the page saves
+		uci set system.@system[0].leds_off=1
+		uci commit system
+	fi
 	uci set milkflint.controls=controls
 	uci set milkflint.controls.switch=lights
 	uci commit milkflint
