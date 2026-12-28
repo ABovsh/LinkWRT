@@ -96,10 +96,11 @@ async function checkPage(page, id, require4k = false) {
   await page.waitForTimeout(700);
   const metrics = await page.evaluate(() => {
     const body = (document.querySelector('main, [role="main"], body')?.innerText ?? '').slice(0, 4000);
-    const svg = document.querySelector('aside svg, a[href*="dashboard"] svg, header svg');
-    const logoHasFour = svg
-      ? [...svg.querySelectorAll('path')].some((p) => (p.getAttribute('d') || '').includes('40.5 12.5'))
-      : false;
+    // both links of the logo, and the name beside it
+    const brand = document.querySelector('aside') ?? document.body;
+    const logoHasLinks =
+      brand.querySelectorAll('.stroke-brand-green, .stroke-brand-cyan').length >= 2 &&
+      /Link(WRT|UI)/.test(brand.textContent ?? '');
     const scrollW = document.documentElement.scrollWidth;
     const innerW = window.innerWidth;
     const rootFontPx = parseFloat(getComputedStyle(document.documentElement).fontSize);
@@ -107,7 +108,7 @@ async function checkPage(page, id, require4k = false) {
     const mainWidthPx = mainEl ? mainEl.getBoundingClientRect().width : 0;
     const theme = document.documentElement.getAttribute('data-theme');
     const darkmode = document.documentElement.getAttribute('data-darkmode');
-    return { body, logoHasFour, scrollW, innerW, rootFontPx, mainWidthPx, theme, darkmode };
+    return { body, logoHasLinks, scrollW, innerW, rootFontPx, mainWidthPx, theme, darkmode };
   });
   const hits = failHints.filter((h) => metrics.body.includes(h));
   const overflow = metrics.scrollW > metrics.innerW + 1;
@@ -125,7 +126,7 @@ async function checkPage(page, id, require4k = false) {
     mainWidthPx: Math.round(metrics.mainWidthPx),
     theme: metrics.theme,
     darkmode: metrics.darkmode,
-    logoHasFour: metrics.logoHasFour,
+    logoHasLinks: metrics.logoHasLinks,
   };
 }
 
@@ -159,7 +160,7 @@ async function runPass(viewport, require4k) {
     failed: results.filter((r) => !r.ok),
     theme: results[0]?.theme,
     darkmode: results[0]?.darkmode,
-    logoOk: results.some((r) => r.logoHasFour),
+    logoOk: results.every((r) => r.logoHasLinks),
     sample4k: require4k ? { rootFontPx: results[0]?.rootFontPx, mainWidthPx: results[0]?.mainWidthPx } : undefined,
     consoleErrors: consoleErrors.slice(0, 20),
   };

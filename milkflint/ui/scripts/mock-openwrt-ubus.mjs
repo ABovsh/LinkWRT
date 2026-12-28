@@ -425,6 +425,11 @@ let notifyState = {
   token_set: false,
   new_device: true,
   interface_down: true,
+  internet_down: false,
+  firmware: false,
+  attack: false,
+  weekly: false,
+  public_address: false,
 };
 
 function ok(data) {
@@ -1578,6 +1583,11 @@ function milkflintStub(object, method, params = {}) {
         token_set: params.token_set === true,
         new_device: params.new_device === true,
         interface_down: params.interface_down === true,
+        internet_down: params.internet_down === true,
+        firmware: params.firmware === true,
+        attack: params.attack === true,
+        weekly: params.weekly === true,
+        public_address: params.public_address === true,
       };
       return { saved: true };
     case 'milkflint.notifications test': {
@@ -1684,6 +1694,8 @@ function milkflintStub(object, method, params = {}) {
           },
         ],
       };
+    case 'milkflint.maintenance own_files':
+      return { files: [{ path: '/root/scripts', kb: 12 }] };
     case 'milkflint.maintenance snapshots':
       return {
         snapshots: [
