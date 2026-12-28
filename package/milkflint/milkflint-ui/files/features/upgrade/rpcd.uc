@@ -9,6 +9,7 @@
 import { access, popen, readfile, stat, unlink, writefile } from 'fs';
 import { statvfs } from '/usr/libexec/milkflint/disk-space.uc';
 import { cursor } from 'uci';
+import * as releases from '/usr/libexec/milkflint/releases.uc';
 import { newer } from '/usr/libexec/milkflint/watch.uc';
 
 const IMAGE = '/tmp/firmware.bin';
@@ -19,7 +20,6 @@ const UPDATE_STATE = '/tmp/milkflint-addon-update';
 const SERVER = 'https://sysupgrade.openwrt.org';
 // bytes of memory that stay free next to an image
 const SPARE = 16 * 1048576;
-const PROJECT = 'REFFIXX/LinkWRT';
 
 function run(cmd) {
 	const fd = popen(cmd + ' 2>&1', 'r');
@@ -83,32 +83,22 @@ function get_image(url, sum, size) {
 	return { started: true };
 }
 
-// The newest release of this firmware, and its image for this router. Nothing in the answer is
-// trusted: the file has to be one of our own releases, by its address and its name.
+// The newest release of this firmware for this router, and its image.
 function newest_firmware() {
-	// glinet,gl-mt6000 -> gl-mt6000, as in the name of our file
-	const board = match(trim(readfile('/tmp/sysinfo/board_name') ?? ''), /^glinet,(gl-[a-z0-9-]+)$/s)?.[1] ?? '';
 	const running = match(readfile('/etc/openwrt_release') ?? '', /DISTRIB_RELEASE=.([0-9.]+(-beta[0-9]+)?)/)?.[1] ?? '';
 	let answer = null;
 	try {
-		answer = json(run(`curl -fsS -m 15 -H 'Accept: application/vnd.github+json' https://api.github.com/repos/${PROJECT}/releases/latest`).output);
+		answer = json(run(`curl -fsS -m 15 -H 'Accept: application/vnd.github+json' '${releases.RELEASES}'`).output);
 	}
 	catch (e) {
 		answer = null;
 	}
-	const tag = answer?.tag_name;
-	if (type(tag) != 'string' || !match(tag, /^v[0-9]+\.[0-9]+\.[0-9]+$/s))
+	if (type(answer) != 'array')
 		return { running, version: null, newer: false, error: 'GitHub does not answer. Is the router online? If it is, try again in a while.' };
-	const from = `https://github.com/${PROJECT}/releases/download/${tag}/`, wanted = `linkwrt-${substr(tag, 1)}-${board}-squashfs-sysupgrade.bin`;
-	const found = { running, version: substr(tag, 1), newer: newer(tag, running), error: '' };
-	for (let a in (type(answer.assets) == 'array') ? answer.assets : []) {
-		if (type(a) != 'object')
-			continue;
-		const name = `${a.name}`, url = from + name, sum = match(`${a.digest}`, /^sha256:([0-9a-f]{64})$/s)?.[1];
-		if (board != '' && sum && name == wanted && a.browser_download_url == url)
-			return { ...found, image: { name, size: +a.size, url, sha256: sum } };
-	}
-	return { ...found, error: found.newer ? 'The new version has no image for this router yet. Look again later.' : '' };
+	const found = releases.newest_for(releases.board(), answer);
+	return found
+		? { running, version: found.version, newer: newer(found.version, running), error: '', image: found.image }
+		: { running, version: running, newer: false, error: '' };
 }
 
 function newest(name) {

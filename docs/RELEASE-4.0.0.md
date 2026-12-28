@@ -14,6 +14,7 @@ The Milk firmwares are one now, and they have a new name: **LinkWRT**. One repos
 - **Fan & Lights**: the fan, the lights, and the switch on the side, on one page.
 - **The login page of a hotel**: on Internet over Wi-Fi, the router sees that the network wants a login and leads you to it.
 - **A milk background for the touchscreen**, to pick. (Mikey)
+- **A LAN port as a second internet line** that takes over by itself, on Internet. (cook4015)
 - **OVH and No-IP** in Dynamic DNS. (MilesTEG1)
 - **The name of a backup** says which router it is from, and when: `LinkWRT-backup-GL-BE14000-Attic-2026-01-05.tar.gz`. (MilesTEG1)
 
@@ -22,11 +23,15 @@ The Milk firmwares are one now, and they have a new name: **LinkWRT**. One repos
 - **DNS**: the router itself can be in the list of DNS servers that your devices get, next to another one. (donmimo)
 - **Firewall Log** no longer says that the WAN zone was not found when it is there. (stoli412)
 - **Dynamic DNS**: Cloudflare with IPv6 was saved with a provider that does not exist, and never updated. An upgrade repairs it.
+- **IPv6 with Multi-WAN** or a backup line works for the whole home again.
+- **AdGuard Home** starts when it is turned on again after it was off.
+- **Radar Scan** goes on after the clock changes, and puts a legal channel and width back.
 - **For screen readers**: a page that can't load, a scan that is done, and the results of a search are read out. (MondayDecember)
 
 ## Upgrade
 
-- Keep settings from MilkFlint4 2.0.0 and newer. From stock, official OpenWrt, or 1.x, leave Keep settings off.
+- Pick the file with the name of your router. The old Milk firmware does not know the new names, so choose the file yourself on Firmware Upgrade.
+- Keep settings from the last Milk release of the same router. From stock, official OpenWrt, or 1.x, leave Keep settings off.
 
 ## On-router checks
 
@@ -36,4 +41,4 @@ The Milk firmwares are one now, and they have a new name: **LinkWRT**. One repos
 
 ## Thank you
 
-@donmimo, @stoli412, @MilesTEG1, @MondayDecember, @mikeyjmatthews, and everyone who wrote, tested, and asked.
+@donmimo, @stoli412, @MilesTEG1, @MondayDecember, @cook4015, @mikeyjmatthews, and everyone who wrote, tested, and asked.

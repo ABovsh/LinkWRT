@@ -1,6 +1,6 @@
 # LinkWRT 4.0.0: what has to be true before it goes live
 
-Nothing is released before every line is done and the owner says so.
+Each router gets its release when its row is done: the tag `v4.0.0-<folder in targets/>`, as `v4.0.0-gl-mt6000`, builds and publishes only that one (the owner, 2026-12-28). The repository goes public when all of them are there.
 
 ## Each router
 
@@ -22,6 +22,7 @@ Every column needs a real run, not a guess. "Pages" is the finished image looked
 - [ ] Rules on GitHub for `main` and `v*` tags (possible once the repository is public)
 - [ ] A beta tag makes a pre-release, and a router does not offer it
 - [ ] A release with one failed router publishes nothing
+- [x] A router is offered only a release that has its own image, also when a newer one of another router is out (`upgrade-newest.sh`)
 - [ ] A router with a beta gets the release
 
 ## The day itself

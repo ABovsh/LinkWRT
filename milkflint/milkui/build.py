@@ -59,7 +59,7 @@ DEPENDS = """luci-base rpcd rpcd-mod-file rpcd-mod-iwinfo rpcd-mod-luci rpcd-mod
 # What must not be in the result: a name, an image or a link of the firmware.
 LEFTOVERS = re.compile(rb"milk-?flint|linkwrt|flint ?4|be14000|MT7988", re.I)
 # How the pages and the updater tell an image of LinkWRT from others: they need its name.
-ITS_FILES = (rb"wanted = `linkwrt-${", rb"/^(?:linkwrt|milk(?:flint|beryl|brume))/i", rb"/linkwrt|milk(?:flint|beryl|brume)/")
+ITS_FILES = (rb"wanted = `linkwrt-${", rb"PROJECT = 'REFFIXX/LinkWRT'", rb"/^(?:linkwrt|milk(?:flint|beryl|brume))/i", rb"/linkwrt|milk(?:flint|beryl|brume)/")
 MODULES = {"fs", "uci", "ubus", "uloop", "io", "resolv", "nl80211", "socket", "rtnl"}
 
 

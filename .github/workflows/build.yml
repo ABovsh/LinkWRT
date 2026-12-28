@@ -5,8 +5,9 @@ name: Build LinkWRT
 # compiled again.
 #   main, or by hand   the images are artifacts of the run. Nothing is published.
 #   v4.0.0-beta1       a pre-release
-#   v4.0.0             the latest release
-# A release has every router or does not happen, and scripts/linkwrt.py checks its files.
+#   v4.0.0             the latest release, with every router or none
+#   v4.0.0-gl-mt6000   a release of that router alone. Only that one is built.
+# A release has all of its files or does not happen, and scripts/linkwrt.py checks its files.
 #
 # Never add pull_request here: the runner is a person's own PC. The release job has the
 # write token and does not run there.
@@ -80,9 +81,13 @@ jobs:
         id: kind
         run: |
           kind=artifact
-          if [[ "$GITHUB_REF" == refs/tags/* ]]; then kind=$(python3 scripts/linkwrt.py tag "$GITHUB_REF_NAME"); fi
+          boards=$(python3 scripts/linkwrt.py boards)
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            kind=$(python3 scripts/linkwrt.py tag kind "$GITHUB_REF_NAME")
+            boards=$(python3 scripts/linkwrt.py tag boards "$GITHUB_REF_NAME")
+          fi
           echo "kind=$kind" >> "$GITHUB_OUTPUT"
-          echo "boards=$(python3 scripts/linkwrt.py boards)" >> "$GITHUB_OUTPUT"
+          echo "boards=$boards" >> "$GITHUB_OUTPUT"
 
   # A release pushes main and its tag together. The run of the tag builds and
   # tests that commit, so the run of main has nothing to add.
@@ -97,7 +102,8 @@ jobs:
           build=true
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
             tags=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" 'refs/tags/v*') || tags=""
-            if grep -q "^$GITHUB_SHA" <<< "$tags"; then
+            # a tag of one router builds only that one
+            if grep -qE "^$GITHUB_SHA[[:space:]]+refs/tags/v[0-9.]+(-beta[0-9]+)?$" <<< "$tags"; then
               build=false
               echo "::notice::The run of the release tag builds this commit."
             fi
@@ -135,7 +141,7 @@ jobs:
         run: |
           python3 scripts/release-prep.py --check
           cfg=$(sed -n 's/^CONFIG_VERSION_NUMBER="\([^"]*\)"/\1/p' "targets/$LINKWRT_BOARD/diffconfig")
-          if [[ "$GITHUB_REF" == refs/tags/v* && "${GITHUB_REF_NAME#v}" != "$cfg" ]]; then
+          if [[ "$GITHUB_REF" == refs/tags/v* && "$(python3 scripts/linkwrt.py tag version "$GITHUB_REF_NAME")" != "$cfg" ]]; then
             echo "::error::Tag ${GITHUB_REF_NAME} does not match CONFIG_VERSION_NUMBER=${cfg} in "targets/$LINKWRT_BOARD/diffconfig""
             exit 1
           fi
@@ -297,9 +303,9 @@ jobs:
       - name: Check the files and find the notes
         id: rel
         run: |
-          version=${GITHUB_REF_NAME#v}
-          # every router, the right names, nothing else; then it writes sha256sums.txt
-          python3 scripts/linkwrt.py release "$version" out
+          version=$(python3 scripts/linkwrt.py tag version "$GITHUB_REF_NAME")
+          # every router of this tag, the right names, nothing else; then it writes sha256sums.txt
+          python3 scripts/linkwrt.py release "$GITHUB_REF_NAME" out
           (cd out && sha256sum -c sha256sums.txt)
           notes="docs/RELEASE-${version%%-*}.md"
           test -f "$notes"

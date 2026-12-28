@@ -42,7 +42,7 @@ image does not fit).
   transitional file.
 
 ## Versions
-- `vX.Y.Z` is a release and may become latest. `vX.Y.Z-betaN` is always a pre-release.
+- `vX.Y.Z` is a release of every router and may become latest. `vX.Y.Z-gl-mt6000` is a release of that router alone (a folder in `targets/`). `vX.Y.Z-betaN` is always a pre-release.
 - Branches, pull requests, and `main` make workflow artifacts, never a release.
 
 ## Before a release build

@@ -4,8 +4,8 @@
     linkwrt.py source                        no address of an old repository decides anything
     linkwrt.py boards                        the routers in targets/, as JSON
     linkwrt.py collect BOARD VERSION BIN OUT the images of one build, with the names of a release
-    linkwrt.py release VERSION DIR           every file of a release is right, then sha256sums.txt
-    linkwrt.py tag TAG                       prints release or beta; any other tag fails
+    linkwrt.py release TAG DIR               every file of a release is right, then sha256sums.txt
+    linkwrt.py tag version|kind|boards TAG   v4.0.0 is every router, v4.0.0-gl-mt6000 is one; any other tag fails
     linkwrt.py --self-test
 """
 
@@ -44,14 +44,12 @@ def old_addresses(texts: dict[str, str]) -> list[str]:
     return [f"{name}:{n}: {m[0]}" for name, text in texts.items() if name not in SPARED for n, line in enumerate(text.splitlines(), 1) for m in OLD.finditer(line)]
 
 
-def own_updater(upgrade: str, watch: str) -> list[str]:
-    """Both look for a new version, and only here."""
+def own_updater(releases: str, users: dict[str, str]) -> list[str]:
+    """The upgrade page and the watch service look for a new version, and only here."""
     out = []
-    if re.findall(r"^const PROJECT = '([^']+)';$", upgrade, re.M) != [REPO]:
-        out.append(f"the updater (features/upgrade/rpcd.uc) must look at {REPO}")
-    if re.findall(r"^const RELEASES = '([^']+)';$", watch, re.M) != [f"https://api.github.com/repos/{REPO}/releases/latest"]:
-        out.append(f"the watch service (features/watch/bin/watch) must look at {REPO}")
-    return out
+    if re.findall(r"^export const PROJECT = '([^']+)';$", releases, re.M) != [REPO] or releases.count("api.github.com") != 1:
+        out.append(f"the updater (features/upgrade/bin/releases.uc) must look at {REPO}")
+    return out + [f"{name} must ask releases.uc where the releases are" for name, text in users.items() if "releases.RELEASES" not in text or "api.github.com" in text]
 
 
 def source(root: Path = ROOT) -> list[str]:
@@ -61,7 +59,7 @@ def source(root: Path = ROOT) -> list[str]:
             if f.is_file() and not f.is_symlink() and not {"node_modules", "dist", "__pycache__"} & set(f.parts):
                 texts[str(f.relative_to(root))] = f.read_text(errors="replace")
     files = root / "package/milkflint/milkflint-ui/files/features"
-    return old_addresses(texts) + own_updater((files / "upgrade/rpcd.uc").read_text(), (files / "watch/bin/watch").read_text())
+    return old_addresses(texts) + own_updater((files / "upgrade/bin/releases.uc").read_text(), {n: (files / n).read_text() for n in ("upgrade/rpcd.uc", "watch/bin/watch")})
 
 
 def boards(root: Path = ROOT) -> dict[str, list[str]]:
@@ -92,27 +90,32 @@ def collect(target: str, version: str, bins: Path, out: Path) -> list[str]:
     return file_problems({f.name for f in out.iterdir()}, version, wanted)
 
 
-def release(version: str, out: Path) -> list[str]:
-    if not VERSION.fullmatch(version):
-        return [f"{version} is not X.Y.Z or X.Y.Z-betaN"]
+def release(tag: str, out: Path) -> list[str]:
+    parts = tag_parts(tag)
+    if parts is None:
+        return [f"{tag} is not a tag of a release"]
+    version, _, targets = parts
     files = {f.name for f in out.iterdir()}
-    problems = file_problems(files, version, [b for list in boards().values() for b in list])
+    problems = file_problems(files, version, [b for t in targets for b in boards()[t]])
     if not problems:
         sums = [f"{hashlib.sha256((out / name).read_bytes()).hexdigest()}  {name}\n" for name in sorted(files)]
         (out / "sha256sums.txt").write_text("".join(sums))
     return problems
 
 
-def tag_kind(tag: str) -> str | None:
-    m = re.fullmatch(rf"v{VERSION.pattern}", tag)
-    return None if m is None else "beta" if m[1] else "release"
+def tag_parts(tag: str) -> tuple[str, str, list[str]] | None:
+    """v4.0.0 is all routers, v4.0.0-gl-mt6000 is one folder in targets/: version, release or beta, folders."""
+    every = list(boards())
+    m = re.fullmatch(rf"v({VERSION.pattern})(?:-({'|'.join(every)}))?", tag)
+    return None if m is None else (m[1], "beta" if m[2] else "release", [m[3]] if m[3] else every)
 
 
 def self_test() -> int:
     v, b = "4.0.0", "linkwrt-4.0.0-gl-mt2500"
     brume = {f"{b}-squashfs-sysupgrade.bin", f"{b}-squashfs-factory.bin", f"{b}-airoha-squashfs-sysupgrade.bin"}
     both = ["gl-mt2500", "gl-mt2500-airoha"]
-    good = f"const PROJECT = '{REPO}';\n", f"const RELEASES = 'https://api.github.com/repos/{REPO}/releases/latest';\n"
+    good = f"export const PROJECT = '{REPO}';\n`https://api.github.com/repos/`\n", {"a": "releases.RELEASES"}
+    first = next(iter(boards()))
     cases = {
         "a whole set": not file_problems(brume, v, both),
         "a beta": not file_problems({n.replace(v, "4.0.0-beta1") for n in brume}, "4.0.0-beta1", both),
@@ -121,17 +124,18 @@ def self_test() -> int:
         "another version": len(file_problems(brume, "4.0.1", both)) == 6,
         "a router on hold": len(file_problems(set(), v, ["gl-mt1300"])) == 1,
         "no sums of one build": len(file_problems(brume | {"sha256sums.txt"}, v, both)) == 1,
-        "tags": [tag_kind(t) for t in ("v4.0.0", "v4.0.0-beta1", "v4.0", "4.0.0", "v4.0.0-rc1", "v4.0.0\n")] == ["release", "beta", None, None, None, None],
+        "tags": [tag_parts(t) and tag_parts(t)[1:] for t in ("v4.0.0", "v4.0.0-beta1", f"v4.0.0-{first}", "v4.0", "4.0.0", "v4.0.0-rc1", "v4.0.0-gl-mt1300", "v4.0.0\n")]
+        == [("release", list(boards())), ("beta", list(boards())), ("release", [first]), None, None, None, None, None],
         "old address": len(old_addresses({"a": "https://github.com/REFFIXX/MilkFlint4/releases\nREFFIXX/LinkWRT\napi.github.com/repos/reffixx/milkui"})) == 2,
         "own updater": not own_updater(*good),
-        "old updater": len(own_updater(good[0].replace(REPO, "REFFIXX/MilkFlint4"), "")) == 2,
+        "old updater": len(own_updater(good[0].replace(REPO, "REFFIXX/MilkFlint4"), {"a": ""})) == 2,
         "updater with two": len(own_updater(good[0] * 2, good[1])) == 1,
     }
     with tempfile.TemporaryDirectory() as tmp:
         for name in (f"linkwrt-{v}-{b2}-{k}.bin" for list in boards().values() for b2 in list for k in FILES[b2]):
             (Path(tmp) / name).write_text(name)
-        cases["a release"] = not release(v, Path(tmp)) and (Path(tmp) / "sha256sums.txt").is_file()
-        cases["not twice"] = release(v, Path(tmp)) == ["sha256sums.txt may not be in a release"]
+        cases["a release"] = not release("v" + v, Path(tmp)) and (Path(tmp) / "sha256sums.txt").is_file()
+        cases["not twice"] = release("v" + v, Path(tmp)) == ["sha256sums.txt may not be in a release"]
     bad = [name for name, ok in cases.items() if not ok]
     print(f"linkwrt: self-test {'failed: ' + ', '.join(bad) if bad else 'ok'}")
     return bool(bad)
@@ -148,13 +152,13 @@ def main(args: list[str]) -> int:
             return 0
         case ["collect", target, version, bins, out]:
             problems = collect(target, version, Path(bins), Path(out))
-        case ["release", version, out]:
-            problems = release(version, Path(out))
-        case ["tag", tag]:
-            kind = tag_kind(tag)
-            if kind:
-                print(kind)
-            problems = [] if kind else [f"{tag} is not vX.Y.Z or vX.Y.Z-betaN"]
+        case ["release", tag, out]:
+            problems = release(tag, Path(out))
+        case ["tag", what, tag]:
+            parts = tag_parts(tag)
+            problems = [] if parts else [f"{tag} is not vX.Y.Z, vX.Y.Z-betaN, or one of them with -gl-<router>"]
+            if parts:
+                print({"version": parts[0], "kind": parts[1], "boards": json.dumps(parts[2])}[what])
         case _:
             print(__doc__, file=sys.stderr)
             return 2
