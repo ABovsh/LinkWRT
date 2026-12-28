@@ -1,1 +1,0 @@
-var e={BASE_URL:`/milkflint/`,DEV:!1,MODE:`production`,PROD:!0,SSR:!1,VITE_LACKS:``}.VITE_ADDON===`1`,t=`https://firmware-selector.openwrt.org/`,n=new Set(({BASE_URL:`/milkflint/`,DEV:!1,MODE:`production`,PROD:!0,SSR:!1,VITE_LACKS:``}.VITE_LACKS??``).split(` `));export{n,t as r,e as t};
