@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Crawl every LinkWRT sidebar route against the mock ubus and verify:
- * 1. Monokai milk dark defaults cleanly on initial load.
+ * 1. Link dark defaults cleanly on initial load.
  * 2. Every route renders without errors or Zod/RPC failures at 1440x900 AND 4K (3840x2160).
  * 3. Zero horizontal overflow and proper 4K rem + container scaling on 3840x2160.
  */
@@ -174,7 +174,7 @@ const allOk =
   uhd4k.failed.length === 0 &&
   desktop.consoleErrors.length === 0 &&
   uhd4k.consoleErrors.length === 0 &&
-  uhd4k.theme === 'monokai-milk' &&
+  uhd4k.theme === 'link' &&
   uhd4k.darkmode === 'true' &&
   desktop.logoOk;
 

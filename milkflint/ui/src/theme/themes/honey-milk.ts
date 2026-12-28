@@ -13,7 +13,7 @@ export const honeyMilk = {
   ...plainMilk,
   id: 'honey-milk',
   name: 'Honey milk',
-  description: 'Warm paper and ink with a rust accent: LinkWRT’s own colours.',
+  description: 'Warm paper and ink with a rust accent.',
   schemes: {
     light: {
       color: {

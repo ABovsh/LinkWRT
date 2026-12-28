@@ -350,8 +350,8 @@ export function ContentFilteringPage(): ReactElement {
                   <AlertTitle>AdGuard Home is required for DNS content filtering</AlertTitle>
                   <AlertDescription className="flex flex-wrap items-center gap-3">
                     <span>
-                      LinkWRT filters adult sites, SafeSearch, categories, apps and domain rules through the built-in AdGuard
-                      Home engine while keeping hardware acceleration active.
+                      LinkWRT filters adult sites, SafeSearch, categories, apps and domain rules through the built-in AdGuard Home
+                      engine while keeping hardware acceleration active.
                     </span>
                     <GoLink href={href('adguardhome')}>Open AdGuard Home</GoLink>
                   </AlertDescription>

@@ -9,6 +9,9 @@ const OLD_NAME = /^milk(?:flint[24]?|beryl(?:ax|7)|brume2)$/i;
  */
 export function routerName(board: Board | undefined): string {
   const product = board?.release?.distribution ?? 'LinkWRT';
-  const named = board !== undefined && board.hostname.toLowerCase() !== product.toLowerCase() && !OLD_NAME.test(board.hostname) ? board.hostname : undefined;
+  const named =
+    board !== undefined && board.hostname.toLowerCase() !== product.toLowerCase() && !OLD_NAME.test(board.hostname)
+      ? board.hostname
+      : undefined;
   return named ?? board?.model ?? 'Router';
 }

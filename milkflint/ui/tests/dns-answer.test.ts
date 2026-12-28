@@ -127,10 +127,7 @@ test('outside note: who handles DNS, and what choosing servers here does', () =>
   assert.match(n.text, /both/);
   // the card's status line says where lookups go, not the Automatic choice's provider
   assert.equal(n.status, 'Lookups go to ctrld, set up outside LinkWRT.');
-  assert.equal(
-    outsideNote(ctrld, 'encrypted').status,
-    'Lookups go to ctrld, set up outside LinkWRT, and to the servers below.',
-  );
+  assert.equal(outsideNote(ctrld, 'encrypted').status, 'Lookups go to ctrld, set up outside LinkWRT, and to the servers below.');
   const f = outsideNote(aghFront, 'encrypted');
   assert.equal(f.title, 'AdGuard Home answers your devices’ lookups');
   assert.match(f.text, /port 53/);

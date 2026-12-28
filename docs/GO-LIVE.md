@@ -1,0 +1,33 @@
+# LinkWRT 4.0.0: what has to be true before it goes live
+
+Nothing is released before every line is done and the owner says so.
+
+## Each router
+
+Every column needs a real run, not a guess. "Pages" is the finished image looked at: theme, logo, and name on the pages, in LuCI, in the terminal text, and on the screen if there is one. "Upgrade" keeps the settings of the last Milk release of that router.
+
+| Router | Moved in | Image builds | Router and packet tests | VM test | Pages | Upgrade |
+|---|---|---|---|---|---|---|
+| Flint 4 (`gl-be14000`) | yes | | router plugins yes | | in the browser yes, on the image not yet | |
+| Flint 2 (`gl-mt6000`) | | | | | | |
+| Beryl AX (`gl-mt3000`) | | | | | | |
+| Beryl 7 (`gl-mt3600be`) | | | | | | |
+| Brume 2 (`gl-mt2500`, `gl-mt2500-airoha`) | | | | | | |
+
+## The guards, each one seen to stop something bad
+
+- [x] A push to another repository, a rewritten `main`, and a moved tag are refused on the owner's PC
+- [x] A wrong file name, a missing router, an extra file, and a strange tag are refused (`linkwrt.py --self-test`)
+- [x] The updater refuses another router's file, another version, another server, and a wrong checksum
+- [ ] Rules on GitHub for `main` and `v*` tags (possible once the repository is public)
+- [ ] A beta tag makes a pre-release, and a router does not offer it
+- [ ] A release with one failed router publishes nothing
+- [ ] A router with a beta gets the release
+
+## The day itself
+
+- [ ] Fixes and wishes promised for the next Milk release are in, also those reported after 3.2.13
+- [ ] `upstream-watch.py` is quiet, the notes thank everyone by name, README and wiki have the new names and pictures
+- [ ] LinkUI has its own release, or its pages say that it comes later
+- [ ] The old repositories get one last release or a clear note that leads to LinkWRT. Their updaters look only at themselves, so without it nobody hears of LinkWRT
+- [ ] The old READMEs lead here, and nothing in the old repositories is deleted

@@ -425,8 +425,8 @@ export function UpgradePage(): ReactElement {
                           {erasedText(ready.choice.kind)}
                         </p>
                         <p>
-                          Settings kept from another firmware or version may not suit it, which is why only a LinkWRT image
-                          keeps them to start with.
+                          Settings kept from another firmware or version may not suit it, which is why only a LinkWRT image keeps
+                          them to start with.
                         </p>
                         <p className="text-muted-foreground">
                           Erasing is <code className="font-mono text-foreground">sysupgrade -n</code>.

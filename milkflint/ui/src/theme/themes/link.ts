@@ -5,9 +5,12 @@ import { logo } from '../primitives.ts';
 import { monokaiMilk } from './monokai-milk.ts';
 
 /** Greys with a breath of blue, instead of Monokai milk's purple. */
-const grey = (color: string): string => color.replace(/^oklch\((\S+) (\S+) 320/, (_, l: string, c: string) => `oklch(${l} ${String(Number(c) / 2)} 250`);
+const grey = (color: string): string =>
+  color.replace(/^oklch\((\S+) (\S+) 320/, (_, l: string, c: string) => `oklch(${l} ${String(Number(c) / 2)} 250`);
 const shadows = <T extends Record<string, string>>(from: T): T =>
-  Object.fromEntries(Object.entries(from).map(([name, value]) => [name, value.replace(/oklch\((\S+) 0\.02 320/g, 'oklch($1 0.01 250')])) as T;
+  Object.fromEntries(
+    Object.entries(from).map(([name, value]) => [name, value.replace(/oklch\((\S+) 0\.02 320/g, 'oklch($1 0.01 250')]),
+  ) as T;
 const greys = <T extends Record<string, string>>(from: T): T =>
   Object.fromEntries(Object.entries(from).map(([name, value]) => [name, grey(value)])) as T;
 

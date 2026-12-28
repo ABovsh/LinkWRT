@@ -170,8 +170,7 @@ export function PackagesPage(): ReactElement {
           <AlertDescription>
             <p>
               Kernel packages (<code>kmod-*</code>) from public snapshots do not match the kernel of this router and are blocked
-              here. Core packages patched by LinkWRT ({pinnedCount} pinned) are locked so upgrades cannot break Wi-Fi or the
-              UI.
+              here. Core packages patched by LinkWRT ({pinnedCount} pinned) are locked so upgrades cannot break Wi-Fi or the UI.
             </p>
           </AlertDescription>
         </Alert>

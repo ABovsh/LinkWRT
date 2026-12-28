@@ -79,7 +79,10 @@ function stableEntry(): Plugin {
  */
 function missing(): string[] {
   if (process.env['EVERY_ROUTER'] === '1') return [];
-  const file = readFileSync(new URL(`../../targets/${process.env['LINKWRT_BOARD'] ?? 'gl-be14000'}/router.json`, import.meta.url), 'utf8');
+  const file = readFileSync(
+    new URL(`../../targets/${process.env['LINKWRT_BOARD'] ?? 'gl-be14000'}/router.json`, import.meta.url),
+    'utf8',
+  );
   const router = JSON.parse(file) as { wifi: string[]; screen: boolean };
   return [...(router.wifi.length === 0 ? ['wifi'] : []), ...(router.screen ? [] : ['display'])];
 }

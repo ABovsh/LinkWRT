@@ -320,9 +320,9 @@ function DirectionTab({
                 {data.pppoe
                   ? 'Your line is PPPoE: RSS can’t spread it, so every download reaches CPU 0 before packet steering hands it on to CPUs 1–3. Automatic uses multi-queue from '
                   : 'On an Ethernet line, GRO hands CAKE large packets and one CAKE keeps up with about 1 Gbit/s: Automatic uses multi-queue from '}
-                {multiQueueThresholdKbit(data.pppoe) / 1000} Mbit/s. In LinkWRT’s steering layouts downloads use three of the
-                four queues, on CPUs 1–3: queue 1 stays for CPU 0, which sends, and carries little. Saved as
-                milkflint.cake.multi_queue too.
+                {multiQueueThresholdKbit(data.pppoe) / 1000} Mbit/s. In LinkWRT’s steering layouts downloads use three of the four
+                queues, on CPUs 1–3: queue 1 stays for CPU 0, which sends, and carries little. Saved as milkflint.cake.multi_queue
+                too.
                 {rssNote !== undefined && mq && <span className="mt-1 block text-warning">{rssNote}</span>}
               </>
             }

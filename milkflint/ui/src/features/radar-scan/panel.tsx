@@ -558,8 +558,8 @@ export function RadarScanPanel(): ReactElement {
               The router listens for radar on {chosen.length === 1 ? 'one block' : `${String(chosen.length)} blocks`},{' '}
               {minutes(plan.ok ? seconds : 0)} each, with the 5 GHz network off. Devices on it lose it until the scan ends; if
               this browser is one of them, the page catches up afterwards. You can stop the scan early. Hearing radar (or a false
-              detect) puts those channels off limits for about 30 minutes; if that includes your home channel, LinkWRT moves 5
-              GHz to channel 36 so the band returns.
+              detect) puts those channels off limits for about 30 minutes; if that includes your home channel, LinkWRT moves 5 GHz
+              to channel 36 so the band returns.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

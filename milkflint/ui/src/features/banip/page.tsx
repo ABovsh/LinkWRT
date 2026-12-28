@@ -128,8 +128,8 @@ export function BanipPage(): ReactElement {
             <AlertTitle>Not in this firmware</AlertTitle>
             <AlertDescription>
               <p>
-                banIP’s package isn’t installed on this router. LinkWRT’s images include it, off until you turn it on: install
-                the newest release to get it.
+                banIP’s package isn’t installed on this router. LinkWRT’s images include it, off until you turn it on: install the
+                newest release to get it.
               </p>
               <Button size="sm" variant="outline" className="mt-2" asChild>
                 <a href={href('upgrade')}>

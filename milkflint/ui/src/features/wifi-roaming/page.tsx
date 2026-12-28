@@ -435,8 +435,8 @@ export function WifiRoamingPage(): ReactElement {
             <ol className="list-decimal space-y-2 pl-5 text-muted-foreground">
               <li>Give it the same Wi-Fi name, password, and security as this router.</li>
               <li>
-                <strong className="text-foreground">LinkWRT:</strong> open this page on it and turn on Smooth roaming. Under
-                More settings, its roaming ID must be the same as here:{' '}
+                <strong className="text-foreground">LinkWRT:</strong> open this page on it and turn on Smooth roaming. Under More
+                settings, its roaming ID must be the same as here:{' '}
                 {current.mobilityDomain === '' ? 'empty' : <code className="font-mono">{current.mobilityDomain}</code>}.
               </li>
               <li>

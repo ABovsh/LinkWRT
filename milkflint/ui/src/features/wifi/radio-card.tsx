@@ -351,8 +351,7 @@ export function RadioFields({
             {overLimit && (
               <p className="text-xs text-warning">
                 Above the {limit} dBm country limit. Actual output may still be clamped by the driver and hardware calibration.
-                You are responsible for complying with local regulations; LinkWRT assumes no liability for radio power
-                settings.
+                You are responsible for complying with local regulations; LinkWRT assumes no liability for radio power settings.
               </p>
             )}
           </div>

@@ -733,8 +733,8 @@ export function AdGuardHomePage(): ReactElement {
                 : 'AdGuard Home isn’t answering: lookups aren’t filtered'
             }
           >
-            Your devices still get answers, from the router itself, with the DNS page’s servers. LinkWRT sends their lookups
-            back to AdGuard Home once it answers
+            Your devices still get answers, from the router itself, with the DNS page’s servers. LinkWRT sends their lookups back
+            to AdGuard Home once it answers
             {s.reason === 'stopped' ? ', and starts it again every few minutes' : ''}. Its messages are on the{' '}
             <a href={href('logs')} className={link}>
               Logs page

@@ -446,8 +446,8 @@ function SwitchStatus({
         <Undo2Icon />
         <AlertTitle>Still in {modeName(last.mode ?? last.from ?? 'router')} mode</AlertTitle>
         <AlertDescription>
-          The switch to {modeName(last.target ?? 'ap')} mode didn’t work ({last.error ?? 'no reason given'}), so LinkWRT went
-          back to how it was.
+          The switch to {modeName(last.target ?? 'ap')} mode didn’t work ({last.error ?? 'no reason given'}), so LinkWRT went back
+          to how it was.
         </AlertDescription>
       </Alert>
     );
