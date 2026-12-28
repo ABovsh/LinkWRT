@@ -25,7 +25,7 @@ device-limits/init                                             4f3da85e29e3  doe
 device-limits/hotplug.d/net/95-milkflint-device-limits         e4498d593ed1  does nothing without a limit of the page
 dns/init                                                       a387841582a8  follows dnsproxy's own config
 dns/uci-defaults                                               bcba05f4025f  not packed; it changes DHCP and DNS
-firewall-log/init                                              4601780ed2e6  its log programs are not there; the country download is off (first-start)
+firewall-log/init                                              445f344450b3  its log programs are not there; the country download is off (first-start)
 firewall-log/uci-defaults                                      d1e2c003a558  not packed
 ipv6/init                                                      d1991040e786  only starts an odhcpd that its owner has turned on
 logs/init                                                      cf71dd8dd292  saves nothing until it is turned on (first-start)

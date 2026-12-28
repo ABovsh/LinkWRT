@@ -19,6 +19,7 @@ A hotfix for **Smart Queue**, with four wishes of yours in the same carton. Do y
 - **The upgrade puts it right by itself.** Your speeds and the switch stay as you set them. A queue that you put on another port yourself is left alone.
 - **Smart Queue tells you** when it runs on a port of your home network, where download and upload are the other way round.
 - **Better channel advice in Nearby Networks.** It now adds up how loud the neighbours are, and not how many there are. So it no longer sends you to the channel with the loudest one. It also shows the three quietest places with their numbers.
+- **Home shows the names of every Wi-Fi band.** On a small **Radios** card, 6 GHz looked as if it had no network.
 - **A restart is quicker.** The service behind the Weekly Report and the alerts ends at once.
 
 Smart Queue is off until you turn it on.
@@ -39,6 +40,7 @@ Smart Queue is off until you turn it on.
 
 - [@stoli412](https://github.com/stoli412) for the live log and the allowed DNS servers
 - [@MilesTEG1](https://github.com/MilesTEG1) for the iPhone and for your own files in an upgrade
+- [oztech74l](https://forum.gl-inet.com/u/oztech74l) for spotting the empty 6 GHz row on Home
 - [@MondayDecember](https://github.com/MondayDecember) for the channel advice, with the measurements and the formula
 
 We make it AMAZE AMAZE, together.
