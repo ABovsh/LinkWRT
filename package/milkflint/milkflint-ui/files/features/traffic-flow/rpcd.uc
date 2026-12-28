@@ -501,7 +501,8 @@ function read_clients(bus) {
 	// synchronous self-call deadlocks the entire admin panel).
 	const if_bands = read_wifi_bands();
 	// Wi-Fi stations via hostapd.* get_clients (separate daemon from rpcd).
-	for (let obj in bus?.list('hostapd.*') ?? []) {
+	// (list('hostapd.*') would give what they can do, not their names)
+	for (let obj in filter(bus?.list() ?? [], (name) => index(name, 'hostapd.') == 0)) {
 		const band = if_bands[substr(obj, 8)] ?? '5g';
 		for (let mac in bus?.call(obj, 'get_clients', {})?.clients ?? {})
 			mac_band[lc(mac)] = band;
