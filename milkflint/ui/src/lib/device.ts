@@ -73,6 +73,8 @@ export interface Needs {
   wifi?: true;
   /** Wi-Fi in the kernel (mac80211) with hostapd. MediaTek's own driver in GL.iNet's firmware has neither. */
   mac80211?: true;
+  /** The other way round: MediaTek's own driver. */
+  vendorWifi?: true;
   display?: true;
   /** A fan, lights, or a switch on the side. */
   controls?: true;
@@ -86,6 +88,8 @@ export const ONLY_IN_IMAGE = ['burrow'] as const;
 
 export function fits(needs: Needs | undefined, device: Device | undefined, lacks: ReadonlySet<string> = LACKS): boolean {
   if ((needs?.wifi === true && lacks.has('wifi')) || (needs?.display === true && lacks.has('display'))) return false;
+  // rare, so it shows only once the router has said that it has it
+  if (needs?.vendorWifi === true && device?.quirks.includes('vendor-wifi') !== true) return false;
   if (needs === undefined || device === undefined) return true;
   if (needs.wifi === true && device.radios.length === 0) return false;
   if (needs.mac80211 === true && device.quirks.includes('vendor-wifi')) return false;

@@ -53,6 +53,7 @@ export const keywords: Partial<Readonly<Record<FeatureId, string>>> = {
   upnp: 'upnp nat-pmp pcp ipv6 pinholes ports games console',
   'port-forwards': 'port forward nat dmz open ports games console camera server',
   'dynamic-dns': 'dynamic dns dyndns ddns hostname domain cloudflare ddclient WAN changing address selfhosting',
+  'mtk-wifi': 'mediatek driver ofdma mu-mimo beamforming twt target wake time spatial reuse dtim beacon rts',
   'wifi-driver':
     'airtime fairness twt target wake time spatial reuse bss colour mu edca mu-mimo mimo ofdma muru downlink uplink multicast dscp qos map beamforming driver',
   tuning: 'zram swap compressed memory ram low flow offload packet steering rps cpu governor performance schedutil',

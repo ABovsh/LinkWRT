@@ -36,6 +36,7 @@ export const featureIds = [
   'weekly-report',
   'sqm',
   'wifi-driver',
+  'mtk-wifi',
   'tuning',
   'firewall',
   'firewall-log',
