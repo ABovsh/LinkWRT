@@ -31,7 +31,7 @@ let version_cache = null;
 
 function package_version() {
 	const mtime = stat(APK_DB)?.mtime ?? null;
-	if (version_cache?.mtime !== mtime)
+	if (!version_cache || version_cache.mtime !== mtime)
 		version_cache = { mtime, version: b.package_version() };
 	return version_cache.version;
 }

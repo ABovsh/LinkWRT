@@ -8,7 +8,11 @@ dir=/tmp/milkflint-banip
 mkdir -p $dir
 log=$dir/install.log
 printf '{ "busy": true, "package": "%s", "started": %s }\n' "$1" "$(date +%s)" > $dir/install.json
-{ apk update && apk add "$1"; } > $log 2>&1
+if command -v apk > /dev/null; then
+	{ apk update && apk add "$1"; } > $log 2>&1
+else
+	{ opkg update; opkg install "$1"; } > $log 2>&1
+fi
 rc=$?
 tail -c 2000 $log | /usr/bin/ucode -e "import { stdin } from 'fs'; print(sprintf('%J\n', { busy: false, package: '$1', ok: $rc == 0, finished: time(), log: stdin.read('all') }));" > $dir/install.json.new
 mv $dir/install.json.new $dir/install.json

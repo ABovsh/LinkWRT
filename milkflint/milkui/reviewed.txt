@@ -10,7 +10,7 @@ airtime/init                                                   c14f7ee2f107  idl
 airtime/uci-defaults                                           cb0475f66b93  not packed; the package enables services
 apk-pins/uci-defaults                                          5f5a1255e5c4  not packed; no pins on someone's packages
 banip/init                                                     2bd3451b6349  its owner's until the page is saved (milkflint.theirs)
-banip/uci-defaults                                             ecd3cd6c69ce  not packed; it changes banIP's own config
+banip/uci-defaults                                             2b6cfad228c1  not packed; it changes banIP's own config
 cloudflared/init                                               cf725e22968f  does nothing without a token of the page
 controls/init                                                  37febbd96619  only asks where a switch on the side is, and acts when the page gave it a job
 controls/uci-defaults                                          998eb33ccf59  turns on our init script, which does nothing until a job is chosen

@@ -84,9 +84,11 @@ const ADDON = access('/usr/share/milkflint/addon') == true;
 // What a page of MilkUI can install by itself, on someone's own OpenWrt: nothing else can be asked
 // for this way. `mb`: the room it takes. `off`: its service starts with the install, but its page
 // has a switch, so it waits for that.
+// the same choices as in our firmware: without them its flood limits count for the whole home
+const BANIP_THEN = '/usr/libexec/milkflint/banip-defaults';
 const NEED = {
 	'adguardhome': { packages: [ 'adguardhome' ], mb: 40, off: 'adguardhome' },
-	'banip': { packages: [ 'banip' ], mb: 3, off: 'banip' },
+	'banip': { packages: [ 'banip' ], mb: 3, off: 'banip', then: BANIP_THEN },
 	'data-statistics': { packages: [ 'nlbwmon' ], mb: 2 },
 	'dynamic-dns': { packages: [ 'ddns-scripts', 'ddns-scripts-cloudflare', 'ddns-scripts-noip' ], mb: 2 },
 	'zram': { packages: [ 'zram-swap' ], mb: 1 },
@@ -100,7 +102,11 @@ const NEED = {
 };
 const NEED_STATE = '/tmp/milkflint-need';
 // With opkg: other names, and what our pages cannot use in that version
-const NEED_OPKG = { 'upnp': { packages: [ 'miniupnpd' ], mb: 2, off: 'miniupnpd' }, 'banip': null, 'adguardhome': null };
+const NEED_OPKG = { 'upnp': { packages: [ 'miniupnpd' ], mb: 2, off: 'miniupnpd' }, 'adguardhome': null };
+// Their banIP is for the old firewall. GlinetMilkUI brings ours, and a script (`first`) that gets what
+// it needs besides gawk
+const BANIP_FIRST = '/usr/libexec/milkflint/banip-nft';
+NEED_OPKG.banip = stat(BANIP_FIRST) ? { packages: [ 'gawk' ], mb: 2, first: BANIP_FIRST, then: BANIP_THEN } : null;
 
 function what_needs(page) {
 	if (type(page) != 'string' || !exists(NEED, page))
@@ -406,11 +412,11 @@ return {
 					return { ...need_status(), error: `There is ${room} MB free on the router, and this needs about ${what.mb} MB.` };
 				unlink(NEED_STATE);
 				writefile(NEED_STATE + '.page', page);
-				const off = what.off ? ` && { /etc/init.d/${what.off} stop; /etc/init.d/${what.off} disable; true; }` : '';
+				const off = (what.off ? ` && { /etc/init.d/${what.off} stop; /etc/init.d/${what.off} disable; true; }` : '') + (what.then ? ` && { ${what.then} >/dev/null 2>&1; true; }` : '');
 				const log = NEED_STATE + '.log';
 				// the internet can be away for a moment, for example after a save of a network page: three tries
 				const names = join(' ', what.packages);
-				const add = opkg.OPKG ? `opkg update >${log} 2>&1; opkg install ${names} >${log} 2>&1` :
+				const add = opkg.OPKG ? `opkg update >${log} 2>&1; ${what.first ? what.first + ` >${log} 2>&1 && ` : ''}opkg install ${names} >${log} 2>&1` :
 					`apk --wait 60 update >${log} 2>&1; apk --wait 60 add ${names} >${log} 2>&1`;
 				const away = `grep -qE 'wget: exited|unexpected end of file|temporary error|no such package|wget returned|Unknown package' ${log}`;
 				const tries = `r=1; for wait in 10 20 0; do ${add}; r=$?; [ $r = 0 ] && break; ${away} || break; sleep $wait; done; [ $r = 0 ]`;
