@@ -1,4 +1,4 @@
-// The MaxMind license key lives with country blocking. The same download
+// The MaxMind account ID and license key live with country blocking. The same download
 // also fills the country database Firewall Log reads. The key is stored by
 // milkflint.firewalllog and is never returned.
 import { type ReactElement, useEffect, useState } from 'react';
@@ -18,6 +18,7 @@ export function MaxMindKey({ source }: { source: 'ipdeny' | 'maxmind' }): ReactE
   const geo = useLoad(() => loadLogStatus().catch(() => null));
   const status = geo.data === null ? undefined : geo.data;
   const reload = geo.reload;
+  const [typedAccount, setTypedAccount] = useState<string>();
   const [licenseKey, setLicenseKey] = useState('');
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
@@ -38,6 +39,18 @@ export function MaxMindKey({ source }: { source: 'ipdeny' | 'maxmind' }): ReactE
     };
   }, [reload, downloading]);
 
+  const account = typedAccount ?? status?.account ?? '';
+  const saved = status?.has_key === true;
+  const clearing = account.trim() === '' && licenseKey.trim() === '';
+  // MaxMind takes the two only together
+  const missing = clearing
+    ? ''
+    : account.trim() === ''
+      ? 'Enter your account ID too: MaxMind wants both.'
+      : licenseKey.trim() === '' && !saved
+        ? 'Enter your license key too: MaxMind wants both.'
+        : '';
+
   const statusText =
     (downloading || finished) && (status?.update_message ?? '') !== ''
       ? (status?.update_message ?? '')
@@ -48,12 +61,30 @@ export function MaxMindKey({ source }: { source: 'ipdeny' | 'maxmind' }): ReactE
   return (
     <div className="flex flex-col gap-3">
       <Field
+        id="banip-maxmind-account"
+        label="MaxMind account ID"
+        hint="The number on your MaxMind account page, where you also make a license key. An account is free."
+        status={saved && status.account === '' ? 'Your key is saved. MaxMind now wants the account ID too.' : undefined}
+      >
+        <Input
+          id="banip-maxmind-account"
+          inputMode="numeric"
+          autoComplete="off"
+          value={account}
+          placeholder="123456"
+          className="max-w-48 tabular"
+          onChange={(event) => {
+            setTypedAccount(event.target.value);
+          }}
+        />
+      </Field>
+      <Field
         id="banip-maxmind"
         label="MaxMind license key"
-        hint="The key stays on the router and is never shown again; save an empty field to remove it. It also gives Firewall log its country names."
+        hint="The key stays on the router and is never shown again; empty both fields and save to remove it. It also gives Firewall log its country names."
         status={
           source === 'maxmind'
-            ? 'Country rules use MaxMind GeoLite2 (inbound only): save your key, then download.'
+            ? 'Country rules use MaxMind GeoLite2 (inbound only): save your account ID and key, then download.'
             : 'Only for MaxMind. ipdeny needs no account.'
         }
       >
@@ -71,18 +102,19 @@ export function MaxMindKey({ source }: { source: 'ipdeny' | 'maxmind' }): ReactE
           <Button
             variant="outline"
             size="sm"
-            disabled={busy}
+            disabled={busy || missing !== '' || (clearing && !saved && (status?.account ?? '') === '')}
             onClick={() => {
               setBusy(true);
               setNote('');
-              void setMaxMindKey(licenseKey)
-                .then((ok) => {
-                  if (!ok) {
-                    setNote('That key was not saved. Use letters, digits, and underscores.');
+              void setMaxMindKey(account, licenseKey)
+                .then((wrong) => {
+                  if (wrong !== '') {
+                    setNote(wrong);
                     return;
                   }
                   setLicenseKey('');
-                  setNote(licenseKey.trim() === '' ? 'The key was removed.' : 'The key is saved on the router.');
+                  setTypedAccount(undefined);
+                  setNote(clearing ? 'The account and the key were removed.' : 'Saved on the router.');
                   geo.reload();
                 })
                 .catch(() => {
@@ -93,10 +125,11 @@ export function MaxMindKey({ source }: { source: 'ipdeny' | 'maxmind' }): ReactE
                 });
             }}
           >
-            Save key
+            Save
           </Button>
         </div>
       </Field>
+      {missing !== '' && <p className="text-xs text-muted-foreground">{missing}</p>}
       <div>
         <Button
           variant="outline"

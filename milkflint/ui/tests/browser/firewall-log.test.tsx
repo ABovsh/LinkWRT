@@ -27,6 +27,7 @@ const status: FirewallLogStatus = {
   update_state: 'idle',
   update_message: '',
   has_key: false,
+  account: '',
   zones: false,
 };
 

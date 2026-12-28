@@ -26,6 +26,8 @@ const statusSchema = z.object({
   update_state: z.string(),
   update_message: z.string(),
   has_key: z.boolean(),
+  /** the MaxMind account ID that is saved; '' for none */
+  account: z.string().default(''),
   zones: z.boolean(),
 });
 
@@ -118,11 +120,23 @@ export function updateGeo(): Promise<void> {
   return exec('milkflint.firewalllog', 'geoip');
 }
 
-/** Save a MaxMind license key on the router, or clear it when `key` is empty. The key is not returned. */
-export function setMaxMindKey(key: string): Promise<boolean> {
-  return call('milkflint.firewalllog', 'set_key', { key }, z.object({ ok: z.boolean(), error: z.string().optional() })).then(
-    (result) => result.ok,
+const NOT_SAVED: Record<string, string> = {
+  account: 'That account ID was not saved. It has digits only.',
+  key: 'That key was not saved. Use letters, digits, and underscores.',
+};
+
+/**
+ * Save the MaxMind account ID and license key on the router. An empty key keeps the saved
+ * one; both empty removes both. The key is not returned. The answer is what is wrong, or ''.
+ */
+export async function setMaxMindKey(account: string, key: string): Promise<string> {
+  const result = await call(
+    'milkflint.firewalllog',
+    'set_key',
+    { key, account },
+    z.object({ ok: z.boolean(), error: z.string().optional() }),
   );
+  return result.ok ? '' : (NOT_SAVED[result.error ?? ''] ?? 'The router could not save it.');
 }
 
 export function toChanges(f: FirewallLogSettings): Change[] {

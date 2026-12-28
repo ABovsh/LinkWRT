@@ -28,6 +28,7 @@ Thank you for coming along.
 
 - **DNS**: the router itself can be in the list of DNS servers that your devices get, next to another one. (donmimo)
 - **Firewall Log** no longer says that the WAN zone was not found when it is there. (stoli412)
+- **Country lists of MaxMind**: MaxMind wants your account ID with the license key, so banIP has a field for it. Both are now also kept in an upgrade. (MilesTEG1)
 - **Dynamic DNS**: Cloudflare with IPv6 was saved with a provider that does not exist, and never updated. An upgrade repairs it.
 - **IPv6 with Multi-WAN** or a backup line works for the whole home again.
 - **AdGuard Home** starts when it is turned on again after it was off.

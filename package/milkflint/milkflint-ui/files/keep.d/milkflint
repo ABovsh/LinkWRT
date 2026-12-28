@@ -19,6 +19,9 @@
 /etc/milkflint/device-control-usage.json
 # Cloudflare Tunnel token (root-only).
 /etc/milkflint/cloudflared.token
+# MaxMind account for the country database (root-only).
+/etc/milkflint/maxmind.account
+/etc/milkflint/maxmind.key
 # 10G WAN / PHY health history and on-router config snapshots.
 /etc/milkflint/wan-phy-history.json
 /etc/milkflint/snapshots

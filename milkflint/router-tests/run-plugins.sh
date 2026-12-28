@@ -1,6 +1,6 @@
 #!/bin/sh
 # Loads every LinkWRT plugin in OpenWrt in Docker, and calls every method the
-# pages read. Then it tests a pause that is set while the service writes, the history of changes, the shells of the Terminal, the Cloudflare Tunnel plugin, the packages that come back after an upgrade, the newest firmware, the port of Smart Queue, IPv6 with Multi-WAN, the fan, the switch on the side, and the reading of the mesh. On Linux or a Mac:
+# pages read. Then it tests a pause that is set while the service writes, the history of changes, the shells of the Terminal, the Cloudflare Tunnel plugin, the packages that come back after an upgrade, the newest firmware, the port of Smart Queue, IPv6 with Multi-WAN, the login at MaxMind, the fan, the switch on the side, and the reading of the mesh. On Linux or a Mac:
 #   milkflint/router-tests/run-plugins.sh
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
@@ -53,7 +53,7 @@ in_openwrt 'ash /tests/sqm-port.sh /usr/libexec/milkflint/sqm-uci-defaults' >"$r
 sqm=$!
 in_openwrt 'ash /tests/mwan3-ipv6.sh /usr/libexec/milkflint/mwan3-uci-defaults' >"$root/mwan3" 2>&1 &
 mwan3=$!
-in_openwrt 'ash /tests/plugins.sh && ucode /tests/bad-input.uc && ucode /tests/pause-race.uc && ucode /tests/history.uc && ucode /tests/terminal.uc && ash /tests/cloudflared.sh && ash /tests/firewall-log.sh && ash /tests/ddns-provider.sh /usr/libexec/milkflint/ddns-uci-defaults && ash /tests/packages.sh && ash /tests/adguardhome.sh && ucode /tests/adguard-lookups.uc && ucode /tests/address.uc && ucode /tests/own-files.uc && ucode /tests/dns-allowed.uc && ucode /tests/geo.uc && ucode /tests/banip-lists.uc && ucode /tests/fan.uc /tmp/fan && ash /tests/limit.sh && ucode /tests/wifi-login.uc && ucode /tests/controls.uc /tmp/controls && ucode /tests/mtk-wifi.uc && ucode /tests/mtk-survey.uc && ucode /tests/old-firewall.uc && ucode /tests/opkg.uc && ucode /tests/old-mwan3.uc && PATH=/tmp/mesh-bin:$PATH ucode /tests/mesh-status.uc /tmp/mesh-bin'
+in_openwrt 'ash /tests/plugins.sh && ucode /tests/bad-input.uc && ucode /tests/pause-race.uc && ucode /tests/history.uc && ucode /tests/terminal.uc && ash /tests/cloudflared.sh && ash /tests/firewall-log.sh && ash /tests/maxmind.sh && ash /tests/ddns-provider.sh /usr/libexec/milkflint/ddns-uci-defaults && ash /tests/packages.sh && ash /tests/adguardhome.sh && ucode /tests/adguard-lookups.uc && ucode /tests/address.uc && ucode /tests/own-files.uc && ucode /tests/dns-allowed.uc && ucode /tests/geo.uc && ucode /tests/banip-lists.uc && ucode /tests/fan.uc /tmp/fan && ash /tests/limit.sh && ucode /tests/wifi-login.uc && ucode /tests/controls.uc /tmp/controls && ucode /tests/mtk-wifi.uc && ucode /tests/mtk-survey.uc && ucode /tests/old-firewall.uc && ucode /tests/opkg.uc && ucode /tests/old-mwan3.uc && PATH=/tmp/mesh-bin:$PATH ucode /tests/mesh-status.uc /tmp/mesh-bin'
 code=0
 wait "$newest" || code=$?
 wait "$sqm" || code=$?

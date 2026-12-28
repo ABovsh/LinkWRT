@@ -2,8 +2,10 @@
 # Official GeoLite2 download for the Firewall Log country column and for
 # banIP when country lists are set to MaxMind.
 #
-# The license key is read from /etc/milkflint/maxmind.key (mode 0600). It is
-# written into a curl config in a private temp directory and removed with
+# The account ID and the license key are read from /etc/milkflint/maxmind.account
+# and maxmind.key (mode 0600). MaxMind wants both, as a login:
+# https://dev.maxmind.com/geoip/updating-databases/. With only a key, from before
+# 4.0.0, the old address is tried. The key is written into a curl config in a private temp directory and removed with
 # that directory. It is not printed, and it is not placed on curl's command
 # line.
 #
@@ -18,6 +20,7 @@ set -u
 KEYFILE=/etc/milkflint/maxmind.key
 DIR=/usr/share/GeoIP
 ZONES=$DIR/zones
+ACCOUNTFILE=/etc/milkflint/maxmind.account
 STATUS=/tmp/log-viewer/geoip-update.status
 
 say() {
@@ -31,10 +34,10 @@ fail() {
 }
 
 if [ ! -r "$KEYFILE" ]; then
-	fail "Save a MaxMind license key on the Firewall Log page first."
+	fail "Save a MaxMind license key on the banIP page first."
 fi
 
-key=$(sed -n '1s/[[:space:]]//gp' "$KEYFILE")
+key=$(head -n 1 "$KEYFILE" | tr -d ' \t\r\n')
 case "$key" in
 	''|*[!A-Za-z0-9_]*)
 		fail "The saved MaxMind license key is not valid."
@@ -43,6 +46,12 @@ esac
 if [ "${#key}" -gt 80 ]; then
 	fail "The saved MaxMind license key is not valid."
 fi
+
+account=
+[ ! -r "$ACCOUNTFILE" ] || account=$(head -n 1 "$ACCOUNTFILE" | tr -d ' \t\r\n')
+case "$account" in
+	*[!0-9]*) fail "The saved MaxMind account ID is not valid." ;;
+esac
 
 WORK=$(mktemp -d /tmp/maxmind-geo.XXXXXX) || fail "Could not start the download."
 trap 'rm -rf "$WORK"' EXIT INT TERM
@@ -54,6 +63,14 @@ fetch() {
 	edition=$1
 	suffix=$2
 	dest=$3
+	# curl sends the login to MaxMind only, and not to the server that MaxMind redirects to
+	if [ -n "$account" ]; then
+		login="user = \"${account}:${key}\""
+		url="https://download.maxmind.com/geoip/databases/${edition}/download?suffix=${suffix}"
+	else
+		login=
+		url="https://download.maxmind.com/app/geoip_download?edition_id=${edition}&license_key=${key}&suffix=${suffix}"
+	fi
 	cat > "$WORK/curl.cfg" <<EOF
 silent
 show-error
@@ -62,12 +79,30 @@ location
 max-time = 180
 retry = 2
 output = "$dest"
-url = "https://download.maxmind.com/app/geoip_download?edition_id=${edition}&license_key=${key}&suffix=${suffix}"
+write-out = "%{http_code}"
+url = "$url"
+$login
 EOF
-	curl --config "$WORK/curl.cfg"
+	code=$(curl --config "$WORK/curl.cfg")
 	status=$?
 	rm -f "$WORK/curl.cfg"
 	return "$status"
+}
+
+# why MaxMind gave no country database
+refused() {
+	case "$code" in
+		401 | 403)
+			if [ -n "$account" ]; then
+				echo "MaxMind did not accept the account ID and the license key. Check both."
+			else
+				echo "MaxMind did not accept the key alone. Save your account ID too, on the banIP page."
+			fi
+			;;
+		429) echo "MaxMind allows 30 downloads a day. Try again tomorrow." ;;
+		000 | '') echo "MaxMind did not answer. Check the internet connection." ;;
+		*) echo "MaxMind gave no country database (answer $code)." ;;
+	esac
 }
 
 extract_mmdb() {
@@ -80,7 +115,7 @@ extract_mmdb() {
 }
 
 if ! fetch GeoLite2-Country tar.gz "$WORK/country.tar.gz"; then
-	fail "MaxMind refused the country database. Check the license key."
+	fail "$(refused)"
 fi
 if ! fetch GeoLite2-ASN tar.gz "$WORK/asn.tar.gz"; then
 	fail "MaxMind refused the ASN database. Nothing was installed."

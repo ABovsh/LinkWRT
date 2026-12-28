@@ -163,6 +163,31 @@ function has_key() {
 	return access(KEY, 'r') == true;
 }
 
+const ACCOUNT = '/etc/milkflint/maxmind.account';
+
+function account_ok(value) {
+	return type(value) == 'string' && match(value, /^[0-9]{1,12}$/s) != null;
+}
+
+function saved_account() {
+	const id = trim(readfile(ACCOUNT) ?? '');
+	return account_ok(id) ? id : '';
+}
+
+// Written next to it first, so a power cut leaves the old one or the new one.
+function save_secret(file, text) {
+	const tmp = file + '.tmp';
+	const f = open(tmp, 'w', 0o600);
+	if (!f)
+		return false;
+	const all = f.write(text + '\n') == length(text) + 1;
+	if (f.close() != true || !all || !chmod(tmp, 0o600) || system([ 'fsync', tmp ]) != 0 || !rename(tmp, file)) {
+		unlink(tmp);
+		return false;
+	}
+	return true;
+}
+
 const UPDATE_STATUS = '/tmp/log-viewer/geoip-update.status';
 
 function zones_ready() {
@@ -180,7 +205,7 @@ return {
 						installed: true, own: true, rules: s.enabled && own.active(), zone_found: own.wan_zone() != null,
 						port_count: own.PORT_COUNT, geoip: at != null, geo_reason: '',
 						geo_stale: at != null && time() - at > 45 * 86400,
-						update_state: 'idle', update_message: '', has_key: has_key(), zones: zones_ready()
+						update_state: 'idle', update_message: '', has_key: has_key(), account: saved_account(), zones: zones_ready()
 					};
 				}
 				const installed = access('/usr/sbin/infra-port-watch', 'x') == true;
@@ -209,6 +234,7 @@ return {
 					update_state: type(u.state) == 'string' ? u.state : 'idle',
 					update_message: type(u.message) == 'string' ? u.message : '',
 					has_key: has_key(),
+					account: saved_account(),
 					zones: zones_ready()
 				};
 			}
@@ -302,33 +328,32 @@ return {
 				return { started: true };
 			}
 		},
-		// { key }: store it, or delete the file when key is empty. The key
-		// is never returned. A bad key leaves the saved one as it was.
+		// { key, account }: store them. MaxMind wants both for a download. Both empty
+		// removes them; an empty key with an account keeps the saved key. The key is
+		// never returned. A bad one leaves what is saved as it was.
 		set_key: {
-			args: { key: '' },
+			args: { key: '', account: '' },
 			call: function(req) {
-				const raw = req.args?.key;
+				const raw = req.args?.key, id = req.args?.account ?? '';
 				if (type(raw) != 'string')
 					return { ok: false, error: 'key' };
-				const key = trim(raw);
+				if (type(id) != 'string')
+					return { ok: false, error: 'account' };
+				const key = trim(raw), account = trim(id);
 				mkdir('/etc/milkflint', 0o700);
 				chmod('/etc/milkflint', 0o700);
-				if (key == '') {
-					if (has_key())
-						unlink(KEY);
+				if (key == '' && account == '') {
+					for (let file in [ KEY, ACCOUNT ])
+						if (access(file))
+							unlink(file);
 					return { ok: true };
 				}
-				if (!key_ok(key))
+				if (account != '' && !account_ok(account))
+					return { ok: false, error: 'account' };
+				if (key == '' ? !has_key() : !key_ok(key))
 					return { ok: false, error: 'key' };
-				const tmp = KEY + '.tmp';
-				const f = open(tmp, 'w', 0o600);
-				if (!f)
+				if ((account != '' && !save_secret(ACCOUNT, account)) || (key != '' && !save_secret(KEY, key)))
 					return { ok: false, error: 'write' };
-				const all = f.write(key + '\n') == length(key) + 1;
-				if (f.close() != true || !all || !chmod(tmp, 0o600) || system([ 'fsync', tmp ]) != 0 || !rename(tmp, KEY)) {
-					unlink(tmp);
-					return { ok: false, error: 'write' };
-				}
 				return { ok: true };
 			}
 		}
