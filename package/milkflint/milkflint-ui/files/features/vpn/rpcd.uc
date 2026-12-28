@@ -80,15 +80,6 @@ function udp_ports() {
 	return sort(map(keys(seen), (p) => +p), (a, b) => a - b);
 }
 
-function read_json(path) {
-	try {
-		return json(readfile(path) ?? 'null');
-	}
-	catch (e) {
-		return null;
-	}
-}
-
 function as_list(v) {
 	return (type(v) == 'array') ? v : (v != null && v != '') ? [ v ] : [];
 }
@@ -168,8 +159,26 @@ function profile_ok(p) {
 }
 
 function load_profiles() {
-	const data = read_json(PROFILES);
-	const raw = (type(data) == 'object' && type(data.profiles) == 'array') ? data.profiles : [];
+	const empty = { active: null, profiles: [] };
+	const bad = { error: 'read' };
+	const text = readfile(PROFILES);
+	if (text == null)
+		return access(PROFILES) ? bad : empty;
+	let data;
+	try {
+		data = json(text);
+	}
+	catch (e) {
+		data = null;
+	}
+	if (type(data?.profiles) != 'array') {
+		const damaged = `${PROFILES}.damaged`;
+		if (access(damaged) || !chmod(PROFILES, 0o600) || !rename(PROFILES, damaged))
+			return bad;
+		system([ 'logger', '-t', 'milkflint-vpn', 'Kept damaged VPN profiles in vpn-profiles.json.damaged.' ]);
+		return empty;
+	}
+	const raw = data.profiles;
 	const profiles = [];
 	const seen = {};
 	for (let p in raw) {
@@ -321,8 +330,7 @@ return {
 		},
 		profiles: {
 			call: function() {
-				const store = load_profiles();
-				return { active: store.active, profiles: store.profiles };
+				return load_profiles();
 			}
 		},
 		set_profiles: {
@@ -347,6 +355,9 @@ return {
 					active = length(profiles) ? profiles[0].id : null;
 				else if (type(active) != 'string' || !seen[active])
 					return { error: 'active' };
+				const current = load_profiles();
+				if (current.error)
+					return current;
 				const err = save_profiles(active, profiles);
 				if (err != null)
 					return err;
