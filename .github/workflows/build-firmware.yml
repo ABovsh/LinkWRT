@@ -90,7 +90,8 @@ jobs:
         run: python3 scripts/upstream-watch.py
 
       - name: The tree of this router
-        run: python3 scripts/use-board.py
+        run: |
+          python3 scripts/use-board.py
 
       - name: Feeds (packages / luci / …)
         run: |
