@@ -59,7 +59,7 @@ usb-share/uci-defaults                                         341843393125  not
 usb-share/preinit                                              fd29c67261aa  not packed; a folder can be the owner's
 usb-share/hotplug.d/block/20-milkflint-usb-share               2beeb6ff20c4  does nothing without a share of the page
 vlans/uci-defaults                                             916af94a3759  not packed; it changes the firewall. Saving the VLAN again mends its rule
-vpn/init                                                       87242330b975  only its own wg_out rules
+vpn/init                                                       2ec85b80e89c  only its own wg_out rules
 vpn/uci-defaults                                               191517c1145d  not packed
 vpn/hotplug.d/iface/10-milkflint-vpn-line                      40f5f74764b2  does nothing without a server of wg_out; its route is its own (proto 99)
 vpn/hotplug.d/iface/35-milkflint-vpn                           b15456433fa0  only while the VPN of the page is on

@@ -2,7 +2,7 @@
 // when "Use VPN's DNS" is on (milkflint.vpn_client.use_vpn_dns '1'), devices
 // marked for the WireGuard client (wg_out) have their port-53 lookups sent to
 // a dedicated dnsmasq instance on port 5455 running as user adguardvpn. Its
-// outbound packets are marked for the tunnel (0x10000000) so they reach the
+// DNS packets have their own routing rules so they reach the
 // provider's DNS server through wg_out — and hit the kill switch if the tunnel
 // drops — while local network names (*.lan, custom DNS records, private PTR)
 // still come from the main dnsmasq on 127.0.0.1:53. Every other device, and
@@ -16,9 +16,10 @@
 // router's DNS.
 'use strict';
 
-import { readfile, writefile, mkdir } from 'fs';
+import { readfile, writefile, mkdir, open } from 'fs';
 import { connect } from 'ubus';
 import { cursor } from 'uci';
+import { active, kill_switch_on } from './vpn-dead.uc';
 
 export const VPN_DNS_PORT = 5455;
 export const VPN_USER = 'adguardvpn';
@@ -91,7 +92,7 @@ export function forwarder_running() {
 
 // Arguments for the dedicated /usr/sbin/dnsmasq instance serving VPN devices
 // on VPN_DNS_PORT as user adguardvpn; null when VPN DNS isn't active.
-export function dnsmasq_args(c) {
+export function dnsmasq_args(c, direct) {
 	if (!c)
 		c = cursor();
 	const servers = vpn_dns_servers(c);
@@ -131,7 +132,8 @@ export function dnsmasq_args(c) {
 		push(out, `--server=/${name}/${DNSMASQ_LOCAL}`);
 	});
 
-	for (let s in servers)
+	// Even if the old fallthrough is still there, the kill switch wins.
+	for (let s in (direct ?? active()) && !kill_switch_on(c) ? [ DNSMASQ_LOCAL ] : servers)
 		push(out, `--server=${s}`);
 
 	if (rebind) {
@@ -221,13 +223,37 @@ export function ruleset(c) {
 		'\tchain vpn_out {\n' +
 		'\t\ttype route hook output priority mangle; policy accept;\n' +
 		'\t\tfib daddr type local return\n' +
+		`\t\tmeta skuid ${uid} meta l4proto { tcp, udp } th dport 53 oifname != "wg_out" drop\n` +
+		// Marking the packet makes the kernel look up the route again without the protocol or port.
+		`\t\tmeta skuid ${uid} meta l4proto { tcp, udp } th dport 53 accept\n` +
 		`\t\tmeta skuid ${uid} meta mark set meta mark & 0x0fffffff | ${VPN_MARK} counter comment "LinkWRT: VPN DNS lookups go out through the tunnel"\n` +
 		'\t}\n' +
 		'}\n';
 };
 
+// The local table wins. Past it, stop at the tunnel even with the kill switch off.
+function dns_rules(add) {
+	const uid = vpn_uid();
+	const lock = uid != null && open('/var/lock/milkflint-vpn-dns', 'a');
+	if (!lock || !lock.lock('x'))
+		return false;
+	let ok = true;
+	for (let ip in [ 'ip -4', 'ip -6' ])
+		for (let proto in [ 'udp', 'tcp' ])
+			for (let rule in [ '897 lookup 2100', '898 unreachable' ]) {
+				const match = `^${split(rule, ' ')[0]}:.*uidrange ${uid}-${uid}.*ipproto ${proto}.*dport 53`;
+				const present = system(`${ip} rule show | grep -q '${match}'`) == 0;
+				const cmd = `${ip} rule ${add ? 'add' : 'del'} priority ${rule} uidrange ${uid}-${uid} ipproto ${proto} dport 53`;
+				if (present != add && system(cmd) != 0)
+					ok = false;
+			}
+	lock.close();
+	return ok;
+}
+
 export function clear_nft() {
 	system(`nft delete table inet ${TABLE} 2>/dev/null`);
+	dns_rules(false);
 };
 
 export function apply_nft(c) {
@@ -239,5 +265,5 @@ export function apply_nft(c) {
 	mkdir('/var/run/milkflint', 0o755);
 	const f = '/var/run/milkflint/vpn-dns.nft';
 	writefile(f, text);
-	return system(`nft -f ${f}`) == 0;
+	return dns_rules(true) && system(`nft -f ${f}`) == 0;
 };

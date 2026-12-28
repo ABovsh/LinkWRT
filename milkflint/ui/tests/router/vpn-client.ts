@@ -29,9 +29,10 @@ sh(`cd /tmp && echo '${server.privateKey}' >server.key
   ip -n internet addr add 10.64.0.1/24 dev wg0
   ip -n internet link set wg0 up
   # The addresses in the VPN answer only in the tunnel.
-  ip netns exec internet nft 'table inet vpn { chain in { type filter hook input priority 0; iifname eth0 ip daddr 10.64.0.0/24 drop; }; }'
+  ip netns exec internet nft 'table inet vpn { chain in { type filter hook input priority 0; iifname eth0 ip daddr 10.64.0.0/24 counter drop; }; }'
   dns() { ip netns exec internet dnsmasq -C /dev/null -R -h -u root -z -a $1 -A /#/$2 -q -8 $3 -x $3.pid; }
   dns 10.64.0.1 ${VPN_DNS} /tmp/vpn-dns
+  dns 198.51.100.80 ${VPN_DNS} /tmp/public-dns
   dns 203.0.113.1 ${NORMAL_DNS} /tmp/normal-dns
   uci add_list network.wan.dns=203.0.113.1 && uci commit network && ubus call network reload`);
 
@@ -81,6 +82,18 @@ const asks = (device: Device, name: string, server: string): Promise<void> =>
     sh(`ip netns exec ${device} nslookup -type=a ${name} 192.168.1.1 || true`).includes(server),
   );
 
+const ROUTER = sh('uci get network.lan.ipaddr').trim().split('/')[0];
+assert.match(ROUTER, /^[0-9.]+$/);
+const dnsRules = (): string =>
+  sh('ip -4 rule; ip -6 rule')
+    .split('\n')
+    .filter((line) => /^89[78]:/.test(line))
+    .join('\n');
+const noVpnDns = (): boolean =>
+  dnsRules() === '' &&
+  sh('nft list table inet milkflint_vpn_dns 2>/dev/null || true') === '' &&
+  !sh('ubus call service list \'{"name":"milkflint-vpn"}\'').includes('"dns":');
+
 test('only the chosen device goes through the VPN', async () => {
   await goes('phone', DIRECTLY);
   await save((form) => ({ ...fromConf(form, conf), enabled: true, who: 'only', macs: [MAC.phone] }));
@@ -91,10 +104,28 @@ test('only the chosen device goes through the VPN', async () => {
 });
 
 test('only the chosen device uses the DNS server of the VPN', async () => {
+  sh('ip route add 10.0.0.0/8 via 203.0.113.1 dev wan0');
   await asks('phone', 'first.example', VPN_DNS);
+  assert.match(sh('ip netns exec internet nft list table inet vpn'), /counter packets 0 /);
   await asks('phone', 'phone.example', VPN_DNS);
   await asks('laptop', 'laptop.example', NORMAL_DNS);
   assert.doesNotMatch(sh('cat /tmp/normal-dns'), /phone\.example/);
+});
+
+test('only the forwarder sends DNS through table 2100, even after a network restart', async () => {
+  sh('/etc/init.d/network restart');
+  await goes('phone', THROUGH_VPN, NEXT_CHECK);
+  sh('ip route add 10.0.0.0/8 via 203.0.113.1 dev wan0');
+  const uid = sh('id -u adguardvpn').trim();
+  for (const family of ['-4', '-6']) {
+    const rules = sh(`ip ${family} rule`);
+    for (const proto of ['udp', 'tcp']) {
+      const selector = `uidrange ${uid}-${uid}.*ipproto ${proto}.*dport 53`;
+      assert.equal(rules.match(new RegExp(`897:.*${selector}.*lookup 2100`, 'g'))?.length, 1);
+      assert.equal(rules.match(new RegExp(`898:.*${selector}.*unreachable`, 'g'))?.length, 1);
+    }
+  }
+  await asks('phone', 'network-restart.example', VPN_DNS);
 });
 
 test('with the kill switch, nothing of the device leaves when the VPN stops', async () => {
@@ -108,6 +139,8 @@ test('with the kill switch, nothing of the device leaves when the VPN stops', as
   assert.equal(addressOf('phone'), undefined);
   sh('ifdown wg_out');
   assert.equal(addressOf('phone'), undefined);
+  assert.doesNotMatch(sh(`ip netns exec phone nslookup -type=a blocked.example ${ROUTER} || true`), /11\.0\.0\./);
+  assert.doesNotMatch(sh('cat /tmp/normal-dns'), /blocked\.example/);
   assert.match(sh('nft list table inet watch'), /counter packets 0 /);
   assert.equal(addressOf('laptop'), DIRECTLY);
   startServer();
@@ -125,12 +158,52 @@ test('without the kill switch, the device stays in a VPN that works', async () =
 test('without the kill switch, the device goes directly until the server is back', async () => {
   await loseServer();
   await goes('phone', DIRECTLY, NEXT_CHECK);
+  await asks('phone', 'outage.example', NORMAL_DNS);
+  sh('/etc/init.d/milkflint-vpn restart');
+  await goes('phone', DIRECTLY, NEXT_CHECK);
+  await asks('phone', 'restart.example', NORMAL_DNS);
   startServer();
   await goes('phone', THROUGH_VPN, NEXT_CHECK);
+  await asks('phone', 'returned.example', VPN_DNS);
+  assert.doesNotMatch(sh('cat /tmp/normal-dns'), /returned\.example/);
+});
+
+test('a public VPN DNS server cannot be reached directly while table 2100 is empty', async () => {
+  await save((form) => ({ ...form, dns: ['198.51.100.80'] }));
+  await asks('phone', 'public.example', VPN_DNS);
+  stopServer();
+  sh('ifdown wg_out');
+  await until('the tunnel route is gone', () => !sh('ip route show table 2100 || true').includes('wg_out'));
+  const uid = sh('id -u adguardvpn').trim();
+  for (const proto of ['tcp', 'udp']) {
+    const route = sh(`ip route get 198.51.100.80 uid ${uid} ipproto ${proto} dport 53 2>&1 || true`);
+    assert.match(route, /unreachable|no route to host/i);
+  }
+  await until('fallthrough is in place', () => sh('ip rule').includes('899:'), NEXT_CHECK);
+  await goes('phone', DIRECTLY, NEXT_CHECK);
+  await asks('phone', 'public-outage.example', NORMAL_DNS);
+  await save((form) => ({ ...form, killSwitch: true }));
+  await until('no fallthrough', () => !sh('ip rule').includes('899:'));
+  assert.doesNotMatch(sh(`ip netns exec phone nslookup -type=a closed.example ${ROUTER} || true`), /11\.0\.0\./);
+  assert.doesNotMatch(sh('cat /tmp/normal-dns /tmp/public-dns'), /closed\.example/);
+  startServer();
+  sh('ifup wg_out');
+  await goes('phone', THROUGH_VPN);
+  await asks('phone', 'public-return.example', VPN_DNS);
+});
+
+test('with VPN DNS off, only the router answers', async () => {
+  await save((form) => ({ ...form, useVpnDns: false }));
+  await until('no VPN DNS rules, table or forwarder', noVpnDns);
+  await goes('phone', THROUGH_VPN);
+  await asks('phone', 'router.example', NORMAL_DNS);
+  await save((form) => ({ ...form, useVpnDns: true }));
+  await asks('phone', 'enabled.example', VPN_DNS);
 });
 
 test('with the VPN off, the device goes directly', async () => {
   await save((form) => ({ ...form, enabled: false }));
+  await until('no VPN DNS rules, table or forwarder', noVpnDns);
   await goes('phone', DIRECTLY);
   await asks('phone', 'off.example', NORMAL_DNS);
 });
