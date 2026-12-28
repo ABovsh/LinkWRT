@@ -1263,6 +1263,8 @@ function milkflintStub(object, method, params = {}) {
       };
     case 'milkflint.adguardhome insights':
       return { queries: [], top: [] };
+    case 'milkflint.adguardhome lookups':
+      return { items: [] };
     case 'milkflint.banip status':
       return {
         installed: true,
