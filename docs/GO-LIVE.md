@@ -19,7 +19,7 @@ Every column needs a real run, not a guess. "Pages" is the finished image looked
 - [x] A push to another repository, a rewritten `main`, and a moved tag are refused on the owner's PC
 - [x] A wrong file name, a missing router, an extra file, and a strange tag are refused (`linkwrt.py --self-test`)
 - [x] The updater refuses another router's file, another version, another server, and a wrong checksum
-- [ ] Rules on GitHub for `main` and `v*` tags (possible once the repository is public)
+- [x] Rules on GitHub for `main` and `v*` tags (possible once the repository is public)
 - [ ] A beta tag makes a pre-release, and a router does not offer it
 - [ ] A release with one failed router publishes nothing
 - [x] A router is offered only a release that has its own image, also when a newer one of another router is out (`upgrade-newest.sh`)
@@ -30,7 +30,7 @@ Every column needs a real run, not a guess. "Pages" is the finished image looked
 - [ ] Fixes and wishes promised for the next Milk release are in, also those reported after 3.2.13
 - [ ] `upstream-watch.py` is quiet, the notes thank everyone by name, README and wiki have the new names and pictures
 - [ ] The touchscreen of the Flint 4 shows the LinkWRT logo while the router starts. (Its bootloader shows OpenWrt's picture for a moment before that. An upgrade never writes the bootloader, so that one stays.)
-- [ ] LinkUI has the theme Link (dark and light) as its default, the new logo, and its own name, looked at on OpenWrt. A router that has MilkUI gets there with an update and keeps its settings and its theme
-- [ ] The old repositories get one last release or a clear note that leads to LinkWRT. Their updaters look only at themselves, so without it nobody hears of LinkWRT
+- [x] LinkUI has the theme Link (dark and light) as its default, the new logo, and its own name, looked at on OpenWrt. A router that has MilkUI gets there with an update and keeps its settings and its theme
+- [x] The old repositories get one last release or a clear note that leads to LinkWRT. Their updaters look only at themselves, so without it nobody hears of LinkWRT
 - [ ] After it is live: the owner has the demo of the Flint 4 at https://reffix.dk/demo made again with the new theme and logo. Then the README gets its link, not before
-- [ ] The old READMEs lead here, and nothing in the old repositories is deleted
+- [x] The old READMEs lead here, and nothing in the old repositories is deleted
