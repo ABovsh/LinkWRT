@@ -11,6 +11,18 @@ The Milk firmwares are one now, and they have a new name: **LinkWRT**. One repos
 - **A new name and a new logo**: two links of a chain, on the pages, in LuCI, and in the terminal.
 - **A new theme, Link**, in the colours of the logo, dark and light. Monokai milk and the other themes are still there, and who chose a theme keeps it.
 - **One name for the files**: `linkwrt-4.0.0-<router>-squashfs-sysupgrade.bin`, and `sha256sums.txt` for all of them.
+- **Fan & Lights**: the fan, the lights, and the switch on the side, on one page.
+- **The login page of a hotel**: on Internet over Wi-Fi, the router sees that the network wants a login and leads you to it.
+- **A milk background for the touchscreen**, to pick. (Mikey)
+- **OVH and No-IP** in Dynamic DNS. (MilesTEG1)
+- **The name of a backup** says which router it is from, and when: `LinkWRT-backup-GL-BE14000-Attic-2026-01-05.tar.gz`. (MilesTEG1)
+
+## Fixed
+
+- **DNS**: the router itself can be in the list of DNS servers that your devices get, next to another one. (donmimo)
+- **Firewall Log** no longer says that the WAN zone was not found when it is there. (stoli412)
+- **Dynamic DNS**: Cloudflare with IPv6 was saved with a provider that does not exist, and never updated. An upgrade repairs it.
+- **For screen readers**: a page that can't load, a scan that is done, and the results of a search are read out. (MondayDecember)
 
 ## Upgrade
 
@@ -21,3 +33,7 @@ The Milk firmwares are one now, and they have a new name: **LinkWRT**. One repos
 - A wired device and a phone both show online.
 - The WAN link is up.
 - Settings from the previous version are still there.
+
+## Thank you
+
+@donmimo, @stoli412, @MilesTEG1, @MondayDecember, @mikeyjmatthews, and everyone who wrote, tested, and asked.

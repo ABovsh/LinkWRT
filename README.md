@@ -8,42 +8,101 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/status-in%20the%20making-ffd866?style=flat-square&labelColor=2d2a2e" alt="In the making">
-  <img src="https://img.shields.io/badge/base-OpenWrt-78dce8?style=flat-square&labelColor=2d2a2e" alt="Based on OpenWrt">
-  <img src="https://img.shields.io/badge/kernel-6.18-ab9df2?style=flat-square&labelColor=2d2a2e" alt="Kernel 6.18">
-  <img src="https://img.shields.io/badge/UI-LinkUI-a9dc76?style=flat-square&labelColor=2d2a2e" alt="With LinkUI">
+  <img src="https://img.shields.io/badge/status-in%20the%20making-ffd866?style=flat-square&labelColor=0b1013" alt="In the making">
+  <img src="https://img.shields.io/badge/base-OpenWrt-66d9ef?style=flat-square&labelColor=0b1013" alt="Based on OpenWrt">
+  <img src="https://img.shields.io/badge/kernel-6.18-ab9df2?style=flat-square&labelColor=0b1013" alt="Kernel 6.18">
+  <img src="https://img.shields.io/badge/UI-LinkUI-a6e22e?style=flat-square&labelColor=0b1013" alt="With LinkUI">
 </p>
 
-**LinkWRT** is the new name for the Milk firmwares: open-source firmware for GL.iNet routers, made of stock **OpenWrt**, open Wi-Fi drivers, and one fast web UI. Today each router has its own repository. LinkWRT brings them together in one.
+<p align="center">
+  <a href="#routers">Routers</a> · <a href="#install">Install</a> · <a href="#whats-in-it">What's in it</a> · <a href="#from-milk-to-link">From Milk to Link</a>
+</p>
 
-> [!NOTE]
-> **LinkWRT 4.0.0** will be the first release, for all routers on the same day ([draft of the notes](docs/RELEASE-4.0.0.md)). There is nothing to download here yet. Until there is, each router gets its firmware from the repository in the table below.
+**LinkWRT** is open-source firmware for GL.iNet routers: stock **OpenWrt**, open Wi-Fi drivers, and one fast web UI. It is the new name for the Milk firmwares, and brings them together in one place.
 
-<h2><img src="https://img.shields.io/badge/%E2%97%8F-ff6188?style=flat-square" alt=""> The routers</h2>
-
-| Router | Model | What it is | Today | Newest |
-|---|---|---|---|---|
-| **Flint 4** | `GL-BE14000` | Wi-Fi 7, two 10G ports, a touchscreen | [MilkFlint4](https://github.com/REFFIXX/MilkFlint4) | 3.2.13 |
-| **Flint 2** | `GL-MT6000` | Wi-Fi 6, two 2.5G ports | [MilkFlint2](https://github.com/REFFIXX/MilkFlint2) | 1.0.14 |
-| **Beryl AX** | `GL-MT3000` | Wi-Fi 6 in your pocket | [MilkBerylAX](https://github.com/REFFIXX/MilkBerylAX) | 0.9.5, beta |
-| **Beryl 7** | `GL-MT3600BE` | Wi-Fi 7 in your pocket | [MilkBeryl7](https://github.com/REFFIXX/MilkBerylBeryl7) | 0.9.2, beta |
-| **Brume 2** | `GL-MT2500`, `GL-MT2500A` | the quiet gateway, without Wi-Fi | [MilkBrume2](https://github.com/REFFIXX/MilkBrume2) | 0.9.2, beta |
-| **Beryl** | `GL-MT1300` | Wi-Fi 5 in your pocket | on hold | |
-
-Each image is for one router only. Never put the image of one on another.
-
-**Your router is not here, or you want to keep its firmware?** Then you want only the UI: **[LinkUI](https://github.com/REFFIXX/LinkUI)**.
+<p align="center"><img src="media/traffic.png" width="100%" alt="Live Traffic: connections on a globe, and every device with its speed"></p>
 
 <table>
   <tr>
-    <td width="50%"><img src="media/home.png" alt="Home: ping, internet, Wi-Fi, and devices"></td>
-    <td width="50%"><img src="media/vlans.png" alt="VLANs and Ports: a map of the sockets on the router"></td>
+    <td width="33%"><a href="media/home.png"><img src="media/home.png" alt="Home: ping, internet, Wi-Fi, and devices"></a></td>
+    <td width="33%"><a href="media/wifi.png"><img src="media/wifi.png" alt="Networks and Radios: each band with its speed, devices, and a code to join"></a></td>
+    <td width="33%"><a href="media/vlans.png"><img src="media/vlans.png" alt="VLANs and Ports: a map of the sockets on the router"></a></td>
   </tr>
 </table>
 
-<p align="center"><sub>These pictures, and the firmwares themselves, still have the old name on them.</sub></p>
+<a id="routers"></a>
 
-<h2><img src="https://img.shields.io/badge/%E2%97%8F-fc9867?style=flat-square" alt=""> What is in it</h2>
+<h2><img src="https://img.shields.io/badge/%E2%97%8F-ff6188?style=flat-square" alt=""> Supported routers</h2>
+
+| Router | Model | What it is | File for this router |
+|---|---|---|---|
+| **Flint 4** | `GL-BE14000` | Wi-Fi 7, two 10G ports, a touchscreen | `linkwrt-*-gl-be14000-squashfs-sysupgrade.bin` |
+| **Flint 2** | `GL-MT6000` | Wi-Fi 6, two 2.5G ports | `linkwrt-*-gl-mt6000-squashfs-sysupgrade.bin` |
+| **Beryl AX** | `GL-MT3000` | Wi-Fi 6 in your pocket | `linkwrt-*-gl-mt3000-squashfs-sysupgrade.bin` |
+| **Beryl 7** | `GL-MT3600BE` | Wi-Fi 7 in your pocket | `linkwrt-*-gl-mt3600be-squashfs-sysupgrade.bin` |
+| **Brume 2** | `GL-MT2500`, `GL-MT2500A` | the quiet gateway, without Wi-Fi | [one of two, look first](#which-brume-2) |
+
+The `*` is the version. **Each file is for one router only.** Never put the file of one on another.
+
+> [!NOTE]
+> **LinkWRT 4.0.0** is the first release, for all these routers on the same day ([draft of the notes](docs/RELEASE-4.0.0.md)). There is nothing to download here yet. Until then, get your firmware from [MilkFlint4](https://github.com/REFFIXX/MilkFlint4), [MilkFlint2](https://github.com/REFFIXX/MilkFlint2), [MilkBerylAX](https://github.com/REFFIXX/MilkBerylAX), [MilkBeryl7](https://github.com/REFFIXX/MilkBerylBeryl7), or [MilkBrume2](https://github.com/REFFIXX/MilkBrume2).
+
+**Your router is not here, or you want to keep its firmware?** Then take only the UI: **[LinkUI](https://github.com/REFFIXX/LinkUI)**.
+
+<a id="install"></a>
+
+<h2><img src="https://img.shields.io/badge/%E2%97%8F-fc9867?style=flat-square" alt=""> Install</h2>
+
+**1. Download** the file for your router from [Releases](https://github.com/REFFIXX/LinkWRT/releases). It ends in `sysupgrade.bin`. Leave the bootloader alone.
+
+**2. Flash** it, from the page your router has now:
+
+| You have now | Open | Keep settings |
+|---|---|---|
+| **GL.iNet's firmware** | LuCI → **System → Backup / Flash Firmware** | **Off** |
+| **GL.iNet's firmware on a Beryl 7** | the [recovery page](#recovery) | |
+| **GL.iNet's firmware on a Brume 2** | **System → Upgrade → Local Upgrade** | **Off** |
+| **Official OpenWrt** | **System → Backup / Flash Firmware** | **Off** |
+| **LinkWRT** | **System → Upgrade** | **On** |
+
+**3. Wait** 3 to 5 minutes, and do not unplug the router.
+
+**4. Open** `http://192.168.1.1` with a cable in a LAN port. There is no password yet: a short checklist helps you set one, and then your Wi-Fi.
+
+<a id="which-brume-2"></a>
+<details>
+<summary><b>Which Brume 2 do I have?</b></summary>
+
+Two kinds exist, and they look the same. Run this on the router (SSH), with GL.iNet's firmware or OpenWrt:
+
+```sh
+dmesg | grep -iE 'en8811|airoha|gpy|maxlinear'
+```
+
+| It says | Your file |
+|---|---|
+| `EN8811H` or `Airoha` | `linkwrt-*-gl-mt2500-airoha-squashfs-sysupgrade.bin` |
+| `GPY211` or `Maxlinear` | `linkwrt-*-gl-mt2500-squashfs-sysupgrade.bin` |
+
+It says nothing? Restart the router and ask again right away. With the wrong file only the internet port is dead: open the router from the LAN port, and flash the other one.
+
+</details>
+
+<a id="recovery"></a>
+<details>
+<summary><b>The recovery page, and the way back to GL.iNet's firmware</b></summary>
+
+1. Connect a cable to a **LAN** port. Give your computer the address `192.168.1.2`, mask `255.255.255.0`.
+2. Hold **Reset** while you connect the power, until the page answers. The light shows when: see [GL.iNet's guide](https://docs.gl-inet.com/router/en/4/faq/debrick/).
+3. Open `http://192.168.1.1`, and upload the file. GL.iNet's own firmware is at [dl.gl-inet.com](https://dl.gl-inet.com/).
+
+**Brume 2: try to open that page before you flash.** Some early ones accept no file there, and then the way back is a serial cable.
+
+</details>
+
+<a id="whats-in-it"></a>
+
+<h2><img src="https://img.shields.io/badge/%E2%97%8F-a6e22e?style=flat-square" alt=""> What's in it</h2>
 
 <table>
   <tr>
@@ -90,16 +149,18 @@ Each image is for one router only. Never put the image of one on another.
 
 What a router can do depends on the router: a Brume 2 has no Wi-Fi, and only the Flint 4 has a touchscreen.
 
+<a id="from-milk-to-link"></a>
+
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-ab9df2?style=flat-square" alt=""> From Milk to Link</h2>
 
 It comes slowly, so that nobody's router breaks on the way.
 
-- [x] A home and a face
-- [ ] One source for all routers, with one image for each
-- [ ] LinkUI in every image
+- [x] A home, a logo, and a theme of its own, dark and light
+- [x] The Flint 4 moved in, with its history and the fixes people asked for
+- [ ] The Flint 2, Beryl AX, Beryl 7, and Brume 2 move in, one at a time
 - [ ] A way over that keeps the settings of a router with Milk firmware
-- [ ] The first LinkWRT release
+- [ ] **LinkWRT 4.0.0**, for all of them
 
-<h2><img src="https://img.shields.io/badge/%E2%97%8F-78dce8?style=flat-square" alt=""> Built on</h2>
+<h2><img src="https://img.shields.io/badge/%E2%97%8F-66d9ef?style=flat-square" alt=""> Built on</h2>
 
 [OpenWrt](https://openwrt.org), and all the people behind it. LinkWRT is not made by, or connected to, OpenWrt or GL.iNet.
