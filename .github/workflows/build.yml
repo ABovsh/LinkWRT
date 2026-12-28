@@ -50,7 +50,8 @@ permissions:
 # group, so a tag has its own: main, pushed in the same moment, once took its place away.
 # There is one runner, and each job puts its own commit in the tree, so two can alternate.
 concurrency:
-  group: openwrt-build-${{ github.ref_type }}
+  # each tag by itself: with one group for all, a third tag would throw out the second
+  group: openwrt-build-${{ github.ref_type == 'tag' && github.ref_name || 'branch' }}
   cancel-in-progress: false
 
 jobs:

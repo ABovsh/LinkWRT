@@ -17,6 +17,7 @@ if [ "${1:-}" = stop ]; then
 fi
 [ "${1:-}" = start ] && [ -f "${2:-}" ] && [ -n "${3:-}" ] || { sed -n '2,5p' "$0"; exit 2; }
 image=$(realpath "$2") n=${4:-1}
+keep=${KEEP:+$(realpath "$KEEP")}
 mkdir -p "$3"
 cd "$3"
 work=$PWD cache=${CACHE:-$HOME/.cache/milkflint-board}
@@ -52,6 +53,8 @@ glinet,gl-mt3600be) ports="eth0 eth1" soc=mediatek,mt7987a ;;
 esac
 unsquashfs -q -n -d files x/*/root >/dev/null 2>&1 || [ -d files/etc ]
 rm -rf x files/lib/modules/*
+# KEEP=backup.tgz, from `sysupgrade -b`: an upgrade with Keep settings. They are there before the first start.
+[ -z "${KEEP:-}" ] || tar xzf "$keep" -C files --no-same-owner
 mkdir -p files/dev files/etc/dropbear
 tar xzf "$cache"/openwrt-*-rootfs.tar.gz -C files --no-same-owner ./lib/modules
 rm -f files/etc/modules.d/*crypto-hw* files/etc/modules.d/mt7* files/etc/modules.d/phy-*
