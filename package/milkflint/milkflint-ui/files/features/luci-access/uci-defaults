@@ -10,6 +10,16 @@ if [ -z "$(uci -q get milkflint.luci.access)" ]; then
 		commit milkflint
 	UCI
 fi
+# LuCI opens in our look. Footstrap leaves luci-base's choice alone, so we make it here, once,
+# and only while LuCI is off: who uses LuCI has picked a look.
+if [ -z "$(uci -q get milkflint.luci.look)" ] && [ -d /www/luci-static/footstrap ] && [ ! -e /usr/share/milkflint/addon ]; then
+	if [ "$(uci -q get milkflint.luci.access)" != 1 ] && [ "$(uci -q get luci.main.mediaurlbase)" = /luci-static/bootstrap ]; then
+		uci set luci.main.mediaurlbase=/luci-static/footstrap
+		uci commit luci
+	fi
+	uci set milkflint.luci.look=1
+	uci commit milkflint
+fi
 if [ "$(uci -q get milkflint.luci.access)" != 1 ]; then
 	uci -q del_list uhttpd.main.ucode_prefix='/cgi-bin/luci=/usr/share/ucode/luci/uhttpd.uc'
 	uci -q commit uhttpd

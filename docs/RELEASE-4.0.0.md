@@ -29,6 +29,7 @@ Thank you for coming along.
 - **Dynamic DNS**: Cloudflare with IPv6 was saved with a provider that does not exist, and never updated. An upgrade repairs it.
 - **IPv6 with Multi-WAN** or a backup line works for the whole home again.
 - **AdGuard Home** starts when it is turned on again after it was off.
+- **Full LuCI** opens in our look when you turn it on, not in the plain one. A look that you picked stays.
 - **Radar Scan** goes on after the clock changes, and puts a legal channel and width back.
 - **For screen readers**: a page that can't load, a scan that is done, and the results of a search are read out. (MondayDecember)
 
