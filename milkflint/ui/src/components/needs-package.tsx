@@ -11,7 +11,18 @@ import { call } from '@/lib/ubus';
 import { errorMessage } from '@/lib/utils';
 
 export type NeedPage =
-  'adguardhome' | 'banip' | 'data-statistics' | 'dns' | 'iphone' | 'mwan3' | 'sqm' | 'tailscale' | 'upnp' | 'wireguard' | 'zram';
+  | 'adguardhome'
+  | 'banip'
+  | 'data-statistics'
+  | 'dns'
+  | 'dynamic-dns'
+  | 'iphone'
+  | 'mwan3'
+  | 'sqm'
+  | 'tailscale'
+  | 'upnp'
+  | 'wireguard'
+  | 'zram';
 
 const statusSchema = z.object({ busy: z.boolean(), page: z.string(), ok: z.boolean(), error: z.string() });
 type Status = z.output<typeof statusSchema>;
@@ -90,7 +101,7 @@ export function NeedsPackage({
       <PackageIcon />
       <AlertTitle>{name} is not on your router yet</AlertTitle>
       <AlertDescription>
-        <p>{what} It comes from OpenWrt’s own packages, and nothing else of your router changes.</p>
+        <p>{what} It comes from the packages of your router’s firmware, and nothing else of your router changes.</p>
         {error !== '' && (
           <pre role="alert" className="mt-2 max-h-40 overflow-auto font-mono text-xs whitespace-pre-wrap text-destructive">
             {error}

@@ -67,4 +67,4 @@ wifi/uci-defaults                                              8a38847a3fa8  not
 wifi/hotplug.d/ieee80211/35-milkflint-muru-flags               2056deb25097  does nothing without a choice of the page
 wifi-guest/uci-defaults                                        fe41db486290  not packed; it changes networks
 wifi-roaming/uci-defaults                                      d9d9e6666411  not packed; it changes usteer
-wifi-uplink/init                                               15d8e765e73c  does nothing until the page has joined a network
+wifi-uplink/init                                               7564149443bf  does nothing until the page has joined a network

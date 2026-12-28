@@ -1,3 +1,4 @@
+import { getDevice } from '@/lib/device';
 import { getInterfaces, type NetworkInterface } from '@/lib/api/network';
 import { getConfig } from '@/lib/api/uci';
 import { getIwinfo, getWirelessStatus, type IwinfoInfo } from '@/lib/api/wireless';
@@ -21,14 +22,15 @@ export interface UplinkData {
 }
 
 export async function loadUplinkConfigs(): Promise<UplinkConfigs> {
-  const [wireless, network, firewall, mwan3, milkflint] = await Promise.all([
+  const [wireless, network, firewall, mwan3, milkflint, device] = await Promise.all([
     getConfig('wireless').catch(() => []),
     getConfig('network'),
     getConfig('firewall'),
     readMwan3Config(),
     getConfig('milkflint').catch(() => []),
+    getDevice().catch(() => undefined),
   ]);
-  return { wireless, network, firewall, mwan3, milkflint };
+  return { wireless, network, firewall, mwan3, milkflint, vendorWifi: device?.quirks.includes('vendor-wifi') === true };
 }
 
 export async function loadUplink(): Promise<UplinkData> {

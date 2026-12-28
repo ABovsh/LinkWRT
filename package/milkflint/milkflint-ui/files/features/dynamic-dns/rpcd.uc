@@ -1,6 +1,7 @@
 // Read the DDNS service list without returning passwords or token material.
 'use strict';
 
+import { access } from 'fs';
 import { cursor } from 'uci';
 
 return {
@@ -23,7 +24,7 @@ return {
 					safe.password_set = !!section.password;
 					push(services, safe);
 				});
-				return { services: services };
+				return { services: services, installed: access('/usr/lib/ddns/dynamic_dns_updater.sh') == true };
 			}
 		}
 	}
