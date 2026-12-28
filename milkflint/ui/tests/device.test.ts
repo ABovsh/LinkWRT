@@ -125,8 +125,7 @@ test('usteer is asked about devices on other access points only on a router with
 
 test('with MediaTek’s own driver the Wi-Fi settings are there, and what needs the kernel’s Wi-Fi is not', () => {
   const shown = pages({ ...bare, radios: [radio], quirks: ['vendor-wifi'] });
-  for (const id of ['wifi', 'wifi-guest', 'wifi-iot', 'mtk-wifi']) assert.ok(shown.includes(id), id);
+  for (const id of ['wifi', 'wifi-guest', 'wifi-iot', 'mtk-wifi', 'wifi-scan']) assert.ok(shown.includes(id), id);
   assert.ok(!pages({ ...bare, radios: [radio] }).includes('mtk-wifi'));
-  for (const id of ['wifi-driver', 'wifi-roaming', 'wifi-health', 'wifi-scan', 'mesh', 'radar-scan'])
-    assert.ok(!shown.includes(id), id);
+  for (const id of ['wifi-driver', 'wifi-roaming', 'wifi-health', 'mesh', 'radar-scan']) assert.ok(!shown.includes(id), id);
 });

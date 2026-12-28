@@ -7,6 +7,7 @@
 import { type ReactElement, useSyncExternalStore } from 'react';
 import { PageHeader } from '@/components/layout/page-header';
 import { TabPanel, Tabs } from '@/components/ui/tabs';
+import { useKernelWifi } from '@/lib/device';
 import { href } from '@/lib/router';
 import { RadarScanPanel } from '../radar-scan/panel';
 import { NearbyNetworks } from './networks';
@@ -36,18 +37,21 @@ function tabHref(tab: Tab): string {
 }
 
 export function NearbyPage(): ReactElement {
-  const tab = useSyncExternalStore(subscribe, currentTab);
+  // MediaTek's own driver has no monitor mode for the radar scan
+  const kernelWifi = useKernelWifi();
+  const asked = useSyncExternalStore(subscribe, currentTab);
+  const tab = kernelWifi ? asked : 'networks';
   return (
     <>
       <PageHeader
         title="Nearby Networks"
-        description="The Wi-Fi around the router: who’s on your channels and which are quietest, and a radar scan of 5 GHz."
+        description={`The Wi-Fi around the router: who’s on your channels and which are quietest${kernelWifi ? ', and a radar scan of 5 GHz' : ''}.`}
       />
       <div className="flex flex-col gap-4">
         <Tabs
           label="Nearby Networks"
           prefix="nearby"
-          items={tabs}
+          items={kernelWifi ? tabs : tabs.slice(0, 1)}
           value={tab}
           onChange={(t) => {
             window.location.hash = tabHref(t);
