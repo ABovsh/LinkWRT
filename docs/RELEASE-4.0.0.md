@@ -46,4 +46,4 @@ Thank you for coming along.
 
 ## Thank you
 
-@donmimo, @stoli412, @MilesTEG1, @MondayDecember, @cook4015, @mikeyjmatthews, and everyone who wrote, tested, and asked.
+@donmimo, @stoli412, @MilesTEG1, @MondayDecember, @mikeyjmatthews, cook4015 on Discord, and everyone who wrote, tested, and asked.

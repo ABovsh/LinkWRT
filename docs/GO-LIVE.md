@@ -8,7 +8,7 @@ Every column needs a real run, not a guess. "Pages" is the finished image looked
 
 | Router | Moved in | Image builds | Router and packet tests | VM test | Pages | Upgrade |
 |---|---|---|---|---|---|---|
-| Flint 4 (`gl-be14000`) | yes | yes | yes | | yes | |
+| Flint 4 (`gl-be14000`) | yes | yes | yes | yes | yes | yes, from MilkFlint4 3.2.13 |
 | Flint 2 (`gl-mt6000`) | yes | | | | | |
 | Beryl AX (`gl-mt3000`) | yes | | | | | |
 | Beryl 7 (`gl-mt3600be`) | yes | | | | | |
