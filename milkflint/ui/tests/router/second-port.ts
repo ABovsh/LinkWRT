@@ -30,6 +30,7 @@ router.sh(`
   ip netns exec second dnsmasq -C /dev/null -p 0 -x /tmp/second.pid -l /tmp/second.leases --dhcp-range=192.168.12.50,192.168.12.90,1h -i eth0
   section=$(uci show network | sed -n "s/^network\\.\\(.*\\)\\.name='br-lan'$/\\1/p")
   uci add_list network.$section.ports=lan3
+  uci set network.wan.force_link=0 # as with an automatic address: no cable, no line
   uci commit network
   ubus call network reload
 `);
@@ -80,9 +81,12 @@ test('nothing on the second line can start a connection to the home network', ()
 
 test('the main cable is out: the second line takes over at once, and gives back', async () => {
   router.sh('ip -n internet link set eth0 down');
-  await until('the second line is used', isSecond, 30);
-  assert.equal(modemPage(), 'signal of the modem');
-  router.sh('ip -n internet link set eth0 up');
+  try {
+    await until('the second line is used', isSecond, 30);
+    assert.equal(modemPage(), 'signal of the modem');
+  } finally {
+    router.sh('ip -n internet link set eth0 up');
+  }
   await until('the main line is used again', isMain, 120);
 });
 
