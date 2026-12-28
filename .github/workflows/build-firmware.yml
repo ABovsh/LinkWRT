@@ -267,31 +267,38 @@ jobs:
           for mod in fs uci ubus resolv rtnl nl80211 socket math struct uloop log debug digest io zlib; do
             touch "${uc_stubs}/${mod}.so"
           done
-          for uc in \
-            lib/netifd/main.uc \
-            lib/netifd/proto.uc \
-            lib/netifd/proto-ucode.uc \
-            lib/netifd/utils.uc \
-            lib/netifd/wireless.uc \
-            lib/netifd/wireless-device.uc \
-            lib/netifd/wireless-macaddr.uc \
-            lib/wifi/mac80211.uc \
-            usr/bin/iwinfo \
-            usr/share/ucode/iwinfo.uc \
-            usr/share/ucode/wifi/ap.uc \
-            usr/share/ucode/wifi/common.uc \
-            usr/share/ucode/wifi/hostapd.uc \
-            usr/share/ucode/wifi/iface.uc \
-            usr/share/ucode/wifi/netifd.uc \
-            usr/share/ucode/wifi/supplicant.uc \
-            usr/share/ucode/wifi/utils.uc \
-            usr/share/ucode/wifi/validate.uc \
-            usr/share/hostap/common.uc \
-            usr/share/hostap/wifi-detect.uc \
-            usr/share/hostap/wdev.uc \
-            usr/share/hostap/hostapd.uc \
-            usr/share/hostap/wpa_supplicant.uc \
-            lib/netifd/wireless/mac80211.sh; do
+          scripts=(
+            lib/netifd/main.uc
+            lib/netifd/proto.uc
+            lib/netifd/proto-ucode.uc
+            lib/netifd/utils.uc
+          )
+          # the rest comes with a radio
+          if [ -n "$(python3 -c 'import json, os; print(*json.load(open("targets/" + os.environ["LINKWRT_BOARD"] + "/router.json"))["wifi"])')" ]; then
+            scripts+=(
+              lib/netifd/wireless.uc
+              lib/netifd/wireless-device.uc
+              lib/netifd/wireless-macaddr.uc
+              lib/wifi/mac80211.uc
+              usr/bin/iwinfo
+              usr/share/ucode/iwinfo.uc
+              usr/share/ucode/wifi/ap.uc
+              usr/share/ucode/wifi/common.uc
+              usr/share/ucode/wifi/hostapd.uc
+              usr/share/ucode/wifi/iface.uc
+              usr/share/ucode/wifi/netifd.uc
+              usr/share/ucode/wifi/supplicant.uc
+              usr/share/ucode/wifi/utils.uc
+              usr/share/ucode/wifi/validate.uc
+              usr/share/hostap/common.uc
+              usr/share/hostap/wifi-detect.uc
+              usr/share/hostap/wdev.uc
+              usr/share/hostap/hostapd.uc
+              usr/share/hostap/wpa_supplicant.uc
+              lib/netifd/wireless/mac80211.sh
+            )
+          fi
+          for uc in "${scripts[@]}"; do
             f="${rootfs}/${uc}"
             test -f "$f"
             check_f="$f"
