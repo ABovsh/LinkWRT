@@ -46,7 +46,7 @@ export function Logo({ className, ...props }: ComponentProps<'svg'>): ReactEleme
           <rect {...CYAN} className="stroke-brand-cyan" />
         </g>
       </g>
-      <circle r="7.5" className="fill-[#f92672]" />
+      <circle r="7.5" className="fill-destructive" />
     </svg>
   );
 }
