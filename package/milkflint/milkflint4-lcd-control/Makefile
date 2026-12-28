@@ -32,6 +32,8 @@ define Package/milkflint4-lcd-control/install
 	$(INSTALL_DIR) $(1)/usr/share/milkflint/lcd/fonts
 	$(INSTALL_DATA) ./files/languages.json $(1)/usr/share/milkflint/lcd/
 	$(INSTALL_DATA) ./files/fonts/* $(1)/usr/share/milkflint/lcd/fonts/
+	# the picture while the router starts
+	$(INSTALL_DATA) ./files/logo.png $(1)/usr/share/milkflint/lcd/
 endef
 
 $(eval $(call BuildPackage,milkflint4-lcd-control))

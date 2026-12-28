@@ -1,0 +1,27 @@
+The start picture is LinkWRT's: the logo of milkflint4-lcd-control, on its own background.
+
+--- a/ucode/boot.uc
++++ b/ucode/boot.uc
+@@ -7,10 +7,9 @@
+ import { W, H } from 'lvgl.theme';
+ import { centre } from 'lvgl.layout';
+ 
+-/* White, not the panel's black: the splash stands in for firmware that has not
+-   started, and the theme belongs to the application. */
+-const BG = 0xffffff;
+-const DOT = 0x00ace2;
++/* The background of the picture in milkflint4-lcd-control, and the cyan of its link. */
++const BG = 0x080c10;
++const DOT = 0x66d9ef;
+ 
+ const DOT_COUNT = 3;
+ const DOT_SPACING = 20;
+--- a/ucode/lib/assets.uc
++++ b/ucode/lib/assets.uc
+@@ -39,4 +39,5 @@
+ export const IMAGE_WX_PARTLY_NIGHT = mark('icon_wx_partly_night');
+ 
+ /* RGB565, not coverage: the logo is the one mark that carries its own colour. */
+-export const IMAGE_LOGO = lv.image_load(ICON_DIR + '/openwrt_logo.png');
++export const IMAGE_LOGO = lv.image_load('/usr/share/milkflint/lcd/logo.png') ??
++	lv.image_load(ICON_DIR + '/openwrt_logo.png');
