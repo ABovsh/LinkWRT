@@ -285,7 +285,9 @@ async function packages() {
     check(
       `${id} installs what it needs`,
       there,
-      sh("cat /tmp/milkui-need; df /; true"),
+      sh(
+        "cat /tmp/milkui-need; df /; ip route; cat /tmp/resolv.conf.d/resolv.conf.auto; nslookup downloads.openwrt.org; logread | tail -n 25; true",
+      ),
     );
     if (service) {
       // it was told to stop, and a big program needs a moment to end

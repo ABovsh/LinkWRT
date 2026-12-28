@@ -375,7 +375,12 @@ return {
 				writefile(NEED_STATE + '.page', page);
 				const off = what.off ? ` && { /etc/init.d/${what.off} stop; /etc/init.d/${what.off} disable; true; }` : '';
 				const log = NEED_STATE + '.log';
-				system(`(apk --wait 60 update >${log} 2>&1; if apk --wait 60 add ${join(' ', what.packages)} >${log} 2>&1${off}; then echo ok >${NEED_STATE}; else tail -c 800 ${log} >${NEED_STATE}; fi; rm -f ${log}) </dev/null >/dev/null 2>&1 & echo $! > ${NEED_STATE}.pid`);
+				// the internet can be away for a moment, for example after a save of a network page: three tries
+				const add = `apk --wait 60 update >${log} 2>&1; apk --wait 60 add ${join(' ', what.packages)} >${log} 2>&1`;
+				const away = `grep -qE 'wget: exited|unexpected end of file|temporary error|no such package' ${log}`;
+				const tries = `r=1; for wait in 10 20 0; do ${add}; r=$?; [ $r = 0 ] && break; ${away} || break; sleep $wait; done; [ $r = 0 ]`;
+				const failed = `{ ! ${away} || echo 'Your router could not download the packages from OpenWrt. Check that its internet works, then try again.'; tail -c 700 ${log}; } >${NEED_STATE}`;
+				system(`(if ${tries}${off}; then echo ok >${NEED_STATE}; else ${failed}; fi; rm -f ${log}) </dev/null >/dev/null 2>&1 & echo $! > ${NEED_STATE}.pid`);
 				return need_status();
 			}
 		},
