@@ -8,6 +8,14 @@ OUT=/tmp/milkflint-cloudflared-install.log
 echo $$ > "$PID"
 ( umask 077; : > "$OUT" )
 trap 'rm -f "$PID"' EXIT
+# GlinetMilkUI brings a script of its own: GL.iNet's firmware has opkg, and no cloudflared
+get=/usr/libexec/milkflint/cloudflared-get
+if [ -x "$get" ]; then
+	"$get" > "$OUT" 2>&1 || exit 1
+	rm -f "$OUT"
+	[ "$1" = --no-restart ] || /etc/init.d/milkflint-cloudflared restart
+	exit 0
+fi
 # one unreachable feed fails the update, and the others can still have the package
 # packages-restore can be at work, and apk does one thing at a time
 apk --wait 300 update > "$OUT" 2>&1

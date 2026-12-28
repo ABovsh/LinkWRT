@@ -26,6 +26,8 @@ if [ -n "${OPENWRT:-}" ]; then
 	python3 "$here/../milkui/build.py" --older-ucode "$root/plugins" "$root/libexec"
 fi
 chmod -R a+rX "$root"
+# GlinetMilkUI's own install of cloudflared: cloudflared.sh writes it, and that folder is read-only
+printf '#!/bin/sh\n[ ! -x /tmp/cloudflared-get ] || exec /tmp/cloudflared-get "$@"\n' >"$root/libexec/cloudflared-get"
 chmod a+x "$root"/libexec/*
 
 # OPENWRT=25.12.0 for another version of OpenWrt: MilkUI also runs on the older ones

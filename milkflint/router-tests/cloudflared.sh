@@ -98,5 +98,21 @@ expect "removing the token turns the tunnel off" false "$(ask enabled set_token 
 expect "the file is gone" no "$([ -e "$file" ] && echo yes || echo no)"
 expect "the choice is saved as off" 0 "$(uci -q get milkflint.cloudflared.enabled)"
 
+# GL.iNet's firmware: a script of GlinetMilkUI gets the program
+rm -f /usr/bin/cloudflared
+expect "no old version on our own firmware" '' "$(ask old_version status)"
+get=/tmp/cloudflared-get
+printf '#!/bin/sh\n[ "$1" != version ] || { echo 1.2.3; exit; }\necho noise; echo "ERROR: no signature"; exit 1\n' >$get
+chmod 755 $get
+expect "the older version is named" 1.2.3 "$(ask old_version status)"
+/usr/libexec/milkflint/cloudflared-install
+expect "a failed install says why" 'ERROR: no signature' "$(ask install_error status)"
+printf '#!/bin/sh\n: >/usr/bin/cloudflared; chmod 755 /usr/bin/cloudflared\n' >$get
+: >/tmp/init-calls
+/usr/libexec/milkflint/cloudflared-install
+expect "its install works" true "$(ask installed status)"
+expect "and starts the tunnel" restart "$(xargs </tmp/init-calls)"
+rm -f $get
+
 rm -f /usr/bin/cloudflared /etc/init.d/milkflint-cloudflared
 exit "$failed"

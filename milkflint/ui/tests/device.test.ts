@@ -57,9 +57,10 @@ test('a package is missing only when the router says so', () => {
   assert.equal(fits({ package: 'burrow' }, { ...bare, packages: {} }), true);
 });
 
-test('without apk there is no page that installs an image or a package', () => {
+test('without apk there is no page for an OpenWrt image or LuCI, and the tunnel has its own install', () => {
   const old = pages({ ...bare, quirks: ['no-apk'] });
-  assert.ok(!old.includes('upgrade') && !old.includes('cloudflared') && old.includes('packages'));
+  assert.ok(!old.includes('upgrade') && !old.includes('luci-access') && old.includes('packages'));
+  assert.ok(old.includes('cloudflared'));
   assert.ok(old.includes('backup-reset'));
   assert.ok(pages(bare).includes('upgrade'));
 });
