@@ -4,7 +4,7 @@
 
 **Milk grew up, and it has a new name: LinkWRT.**
 
-What began as a playful name on firmware for one router is now one project for five. So we changed the name and the look to something more professional, at home on any shelf and in any office. What we did not change is the reason people use it: **a router should be easy.** The same pages, the same clear words, and the same way back when something goes wrong.
+What began as a playful name on firmware for one router is now one project for five. So we changed the name and the look to something more professional, at home on any shelf and in any office. What we did not change is the reason people use it: **a router should be easy, but professional.** The same pages, the same clear words, and the same way back when something goes wrong.
 
 One home, one version, and every fix on every router. And if you love the milk, Monokai milk is still there, one click away. 🥛
 

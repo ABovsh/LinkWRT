@@ -155,7 +155,7 @@ What a router can do depends on the router: a Brume 2 has no Wi-Fi, and only the
 
 **Milk grew up.** What began as a playful name on firmware for one router is now one project for five. It deserves a name that says what it does, and that you can put on any shelf, at home or at work: **LinkWRT**, the link between you and your network.
 
-The look is more professional. The idea is the same as on day one: **a router should be easy.** Clear words, sensible defaults, and a way back when something goes wrong.
+The look is more professional. The idea is the same as on day one: **a router should be easy, but professional.** Clear words, sensible defaults, and a way back when something goes wrong.
 
 | What changes | What stays |
 |---|---|
