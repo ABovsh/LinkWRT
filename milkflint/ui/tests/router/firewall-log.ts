@@ -11,7 +11,9 @@ import { startRouter, until } from './router.ts';
 
 const router = await startRouter();
 // as MilkUI's first start does
-router.sh('uci set milkflint.firewalllog=firewalllog; uci set milkflint.firewalllog.enabled=0; uci set milkflint.geoip=geoip; uci set milkflint.geoip.auto=0; uci commit milkflint');
+router.sh(
+  'uci set milkflint.firewalllog=firewalllog; uci set milkflint.firewalllog.enabled=0; uci set milkflint.geoip=geoip; uci set milkflint.geoip.auto=0; uci commit milkflint',
+);
 router.sh('touch /usr/share/milkflint/addon; /etc/init.d/rpcd reload; sleep 2; mkdir -p /usr/share/nftables.d/chain-post');
 
 const chain = (name: string): string => router.sh(`nft list chain inet fw4 ${name}`);
