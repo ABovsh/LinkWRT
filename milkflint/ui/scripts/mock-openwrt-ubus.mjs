@@ -1849,6 +1849,7 @@ function milkflintStub(object, method, params = {}) {
           { netdev: 'wwan0', proto: 'qmi', control: '/dev/cdc-wdm0', maker: 'Quectel', product: 'EG25-G', usb_id: '2c7c:0125' },
         ],
         iphone: false,
+        pairing: 'off',
         dialers: { qmi: true, mbim: true },
       };
     case 'milkflint.mwan3 service':
