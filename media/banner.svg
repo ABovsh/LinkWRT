@@ -1,0 +1,218 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" width="1200" height="440">
+  <defs>
+    <!-- Subtle Monokai dark background gradient -->
+    <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2A2326"/>
+      <stop offset="50%" stop-color="#1E1F22"/>
+      <stop offset="100%" stop-color="#181A1C"/>
+    </linearGradient>
+
+    <!-- Subtle background dot pattern -->
+    <pattern id="dot-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="1" fill="#3B3D42" opacity="0.55"/>
+    </pattern>
+
+    <!-- Router body gradient -->
+    <linearGradient id="router-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#3E4045"/>
+      <stop offset="100%" stop-color="#2C2E33"/>
+    </linearGradient>
+
+    <!-- Soft glow for packet pulses -->
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <style>
+    /* Mascot / Link Logo idle float */
+    .link-logo {
+      transform-origin: 145px 125px;
+      animation: float-link 3.6s ease-in-out infinite;
+    }
+    @keyframes float-link {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50%      { transform: translateY(-9px) rotate(1.5deg); }
+    }
+
+    /* Center packet ping pulse */
+    .packet-ring {
+      transform-origin: 145px 125px;
+      animation: ping-ring 2s ease-out infinite;
+    }
+    @keyframes ping-ring {
+      0%   { transform: scale(0.7); opacity: 0.95; }
+      75%  { transform: scale(2.1); opacity: 0; }
+      100% { transform: scale(0.7); opacity: 0; }
+    }
+
+    /* Wi-Fi wave sequential blink */
+    .wifi-1 { animation: wifi-pulse 2.4s ease-in-out infinite 0s; }
+    .wifi-2 { animation: wifi-pulse 2.4s ease-in-out infinite 0.3s; }
+    .wifi-3 { animation: wifi-pulse 2.4s ease-in-out infinite 0.6s; }
+    @keyframes wifi-pulse {
+      0%, 100% { opacity: 0.35; }
+      50%      { opacity: 1; }
+    }
+
+    /* Dotted arc flow */
+    .arc-flow {
+      animation: dash-move 18s linear infinite;
+    }
+    @keyframes dash-move {
+      to { stroke-dashoffset: -120; }
+    }
+
+    /* Status pill subtle pulse */
+    .status-dot {
+      animation: blink-dot 2.2s ease-in-out infinite;
+    }
+    @keyframes blink-dot {
+      0%, 100% { opacity: 1; }
+      50%      { opacity: 0.4; }
+    }
+  </style>
+
+  <!-- Background -->
+  <rect width="1200" height="440" rx="20" fill="url(#bg-grad)"/>
+  <rect width="1200" height="440" rx="20" fill="url(#dot-grid)"/>
+
+  <!-- Rolling Monokai Bottom Waves -->
+  <path d="M0,382 Q150,365 300,385 T600,382 T900,388 T1200,378 L1200,440 L0,440 Z" fill="#4B4D52" opacity="0.65"/>
+  <path d="M0,398 Q180,418 360,398 T720,402 T1080,395 L1200,398 L1200,420 Q1200,440 1180,440 L20,440 Q0,440 0,420 Z" fill="#272822"/>
+  <path d="M0,398 Q180,418 360,398 T720,402 T1080,395 L1200,398" fill="none" stroke="#66D9EF" stroke-width="3" opacity="0.85"/>
+
+  <!-- Left: Animated Monokai Chain-Link Logo -->
+  <g class="link-logo">
+    <g transform="translate(145, 125) rotate(-42)">
+      <!-- Green Link (bottom-left) -->
+      <rect x="-58" y="-22" width="76" height="44" rx="22"
+            fill="none" stroke="#272822" stroke-width="22"/>
+      <rect x="-58" y="-22" width="76" height="44" rx="22"
+            fill="none" stroke="#A6E22E" stroke-width="12"/>
+
+      <!-- Cyan Link (top-right) -->
+      <rect x="-18" y="-22" width="76" height="44" rx="22"
+            fill="none" stroke="#272822" stroke-width="22"/>
+      <rect x="-18" y="-22" width="76" height="44" rx="22"
+            fill="none" stroke="#66D9EF" stroke-width="12"/>
+
+      <!-- Re-draw small top segment of green link for true interlocking weave -->
+      <path d="M -4,-22 L -4,-22 A 22,22 0 0 1 18,0"
+            fill="none" stroke="#272822" stroke-width="22" stroke-linecap="round"/>
+      <path d="M -4,-22 L -4,-22 A 22,22 0 0 1 18,0"
+            fill="none" stroke="#A6E22E" stroke-width="12" stroke-linecap="round"/>
+    </g>
+
+    <!-- Center Monokai Pink & Yellow Packet Pulse -->
+    <circle class="packet-ring" cx="145" cy="125" r="11"
+            fill="none" stroke="#F92672" stroke-width="3.5" filter="url(#glow)"/>
+    <circle cx="145" cy="125" r="7" fill="#F92672"/>
+    <circle cx="145" cy="125" r="4" fill="#E6DB74"/>
+  </g>
+
+  <!-- Title & Pills (Left) -->
+  <text x="230" y="135" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+        font-size="60" font-weight="800" fill="#F8F8F2" letter-spacing="-1">
+    Link<tspan fill="#66D9EF">WRT</tspan>
+  </text>
+  <text x="233" y="168" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif"
+        font-size="18" fill="#A5A8AF" letter-spacing="0.3">
+    Upstream OpenWrt · LinkUI · Monokai Edition
+  </text>
+
+  <!-- Status Pills -->
+  <g transform="translate(80, 255)">
+    <rect x="0" y="0" width="168" height="40" rx="20" fill="#463D2B" stroke="#E6DB74" stroke-width="1.5"/>
+    <circle class="status-dot" cx="22" cy="20" r="5" fill="#E6DB74"/>
+    <text x="36" y="25" font-family="ui-monospace, monospace" font-size="14" font-weight="600" fill="#E6DB74">v4.0.0 Live</text>
+
+    <rect x="180" y="0" width="112" height="40" rx="20" fill="#2A3439" stroke="#66D9EF" stroke-width="1.2"/>
+    <text x="236" y="25" text-anchor="middle" font-family="ui-monospace, monospace" font-size="13" fill="#66D9EF">6 Targets</text>
+
+    <rect x="304" y="0" width="112" height="40" rx="20" fill="#2C352B" stroke="#A6E22E" stroke-width="1.2"/>
+    <text x="360" y="25" text-anchor="middle" font-family="ui-monospace, monospace" font-size="13" fill="#A6E22E">LinkUI</text>
+
+    <rect x="428" y="0" width="112" height="40" rx="20" fill="#352B36" stroke="#AE81FF" stroke-width="1.2"/>
+    <text x="484" y="25" text-anchor="middle" font-family="ui-monospace, monospace" font-size="13" fill="#AE81FF">Kernel 6.18</text>
+  </g>
+
+  <!-- Right Side: Dotted Yellow Packet Arc -->
+  <path class="arc-flow" d="M 710,145 Q 940,5 1175,135"
+        fill="none" stroke="#E6DB74" stroke-width="2.5" stroke-dasharray="4 10" opacity="0.65"/>
+  <circle cx="775" cy="96" r="3" fill="#E6DB74"/>
+  <circle cx="910" cy="48" r="2.5" fill="#E6DB74"/>
+  <circle cx="1055" cy="64" r="3" fill="#E6DB74"/>
+  <circle cx="1145" cy="108" r="2.5" fill="#E6DB74"/>
+
+  <!-- Router Antennas -->
+  <rect x="835" y="102" width="14" height="72" rx="7" fill="#3E4045" stroke="#5A5D64" stroke-width="2"/>
+  <rect x="1031" y="102" width="14" height="72" rx="7" fill="#3E4045" stroke="#5A5D64" stroke-width="2"/>
+
+  <!-- Animated Cyan Wi-Fi Waves -->
+  <g fill="none" stroke="#66D9EF" stroke-width="4.5" stroke-linecap="round">
+    <path class="wifi-1" d="M 918,148 A 28,28 0 0 1 962,148"/>
+    <path class="wifi-2" d="M 902,134 A 48,48 0 0 1 978,134"/>
+    <path class="wifi-3" d="M 885,120 A 68,68 0 0 1 995,120"/>
+  </g>
+
+  <!-- Router Chassis -->
+  <rect x="815" y="165" width="250" height="78" rx="18" fill="url(#router-grad)" stroke="#5A5D64" stroke-width="2.5"/>
+
+  <!-- Router Ports -->
+  <rect x="842" y="191" width="32" height="22" rx="4" fill="#1E1F22" stroke="#66D9EF" stroke-width="2.2"/>
+  <rect x="851" y="206" width="14" height="6" rx="1" fill="#66D9EF"/>
+
+  <rect x="902" y="191" width="32" height="22" rx="4" fill="#1E1F22" stroke="#A6E22E" stroke-width="2.2"/>
+  <rect x="911" y="206" width="14" height="6" rx="1" fill="#A6E22E"/>
+
+  <rect x="962" y="194" width="34" height="16" rx="3" fill="#1E1F22" stroke="#AE81FF" stroke-width="2.2"/>
+
+  <!-- Router Power/Status LED -->
+  <circle class="status-dot" cx="1024" cy="202" r="5" fill="#66D9EF" filter="url(#glow)"/>
+
+  <!-- Curved Link Cables & Packet Dots to Devices -->
+  <path d="M 858,243 Q 825,275 790,308" fill="none" stroke="#5A5D64" stroke-width="2.2"/>
+  <circle cx="842" cy="260" r="3" fill="#66D9EF"/>
+  <circle cx="816" cy="284" r="3" fill="#66D9EF"/>
+
+  <path d="M 940,243 L 940,308" fill="none" stroke="#5A5D64" stroke-width="2.2"/>
+  <circle cx="940" cy="262" r="3" fill="#F8F8F2"/>
+  <circle cx="940" cy="286" r="3" fill="#F8F8F2"/>
+
+  <path d="M 1022,243 Q 1055,275 1090,308" fill="none" stroke="#5A5D64" stroke-width="2.2"/>
+  <circle cx="1038" cy="260" r="3" fill="#66D9EF"/>
+  <circle cx="1064" cy="284" r="3" fill="#66D9EF"/>
+
+  <!-- Left Client Device (Pink Sparkline) -->
+  <g transform="translate(768, 308)">
+    <rect width="42" height="58" rx="7" fill="#2C2E33" stroke="#5A5D64" stroke-width="2"/>
+    <rect x="6" y="7" width="30" height="28" rx="3" fill="#462A34"/>
+    <polyline points="10,27 16,17 21,24 26,15 32,27" fill="none" stroke="#F92672" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+    <line x1="9" y1="42" x2="28" y2="42" stroke="#5A5D64" stroke-width="2" stroke-linecap="round"/>
+    <line x1="9" y1="48" x2="22" y2="48" stroke="#5A5D64" stroke-width="2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Center Client Device (Laptop Dashboard) -->
+  <g transform="translate(888, 308)">
+    <rect x="8" y="0" width="88" height="50" rx="6" fill="#2C2E33" stroke="#5A5D64" stroke-width="2"/>
+    <rect x="15" y="7" width="24" height="36" rx="2" fill="#3B3D42"/>
+    <rect x="44" y="7" width="44" height="16" rx="2" fill="#463D2B"/>
+    <rect x="44" y="27" width="20" height="16" rx="2" fill="#E6DB74" opacity="0.85"/>
+    <rect x="68" y="27" width="20" height="16" rx="2" fill="#4B4D52"/>
+    <path d="M 0,50 L 104,50 L 98,58 L 6,58 Z" fill="#3E4045" stroke="#5A5D64" stroke-width="1.5"/>
+  </g>
+
+  <!-- Right Client Device (Green Sparkline) -->
+  <g transform="translate(1070, 308)">
+    <rect width="42" height="58" rx="7" fill="#2C2E33" stroke="#5A5D64" stroke-width="2"/>
+    <rect x="6" y="7" width="30" height="28" rx="3" fill="#2B3A29"/>
+    <polyline points="10,27 16,18 21,25 26,15 32,27" fill="none" stroke="#A6E22E" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+    <line x1="9" y1="42" x2="28" y2="42" stroke="#5A5D64" stroke-width="2" stroke-linecap="round"/>
+    <line x1="9" y1="48" x2="22" y2="48" stroke="#5A5D64" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>
