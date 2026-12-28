@@ -231,10 +231,11 @@ async function trial() {
   await go("dns");
   await cache.click();
   await page.getByRole("button", { name: "Try it" }).click();
-  await page.getByText("You are trying your change").waitFor();
+  // on the screen: it is also in the line for screen readers
+  await page.locator("p", { hasText: "You are trying your change" }).waitFor();
   check("a change on trial is in force", await until(() => file() !== before));
   await page.reload();
-  await page.getByText("You are trying your change").waitFor();
+  await page.locator("p", { hasText: "You are trying your change" }).waitFor();
   await wait(3000);
   check(
     "a page that opens does not keep it",
@@ -247,13 +248,13 @@ async function trial() {
     ),
   );
   await page.getByRole("button", { name: "Undo now" }).click();
-  await page.getByText("Your last change was undone").waitFor();
+  await page.locator("p", { hasText: "Your last change was undone" }).waitFor();
   check("without a yes, all is as it was", file() === before);
   await cache.click();
   await page.getByRole("button", { name: "Try it" }).click();
   await page.getByRole("button", { name: "Keep it" }).click();
   await page
-    .getByText("You are trying your change")
+    .locator("p", { hasText: "You are trying your change" })
     .waitFor({ state: "hidden" });
   const after = JSON.parse(sh("ubus call milkui.undo status"));
   check(
