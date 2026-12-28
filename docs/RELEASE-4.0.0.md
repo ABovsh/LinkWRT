@@ -49,4 +49,6 @@ Thank you for coming along.
 
 ## Thank you
 
+**A special thanks to @simonsolts.** He built USB Sharing, repaired Content Filtering, and wrote the tests that send real packets through the firewall and the VPN, and the guide that helps new people to join in. All of it is in LinkWRT. Simon, I look forward to working with you more!
+
 @donmimo, @stoli412, @MilesTEG1, @MondayDecember, @mikeyjmatthews, cook4015 on Discord, and everyone who wrote, tested, and asked.
