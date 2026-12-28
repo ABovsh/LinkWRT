@@ -5,13 +5,15 @@
 // the router, and, as set, the internet through home, the home network, the
 // router's settings and each other. Off keeps every part (LuCI shows them
 // turned off) and closes the port; Remove deletes them.
+import { type Disguise, DISGUISE_FIELDS, disguiseConf, disguiseError, isDisguised } from '@/lib/api/amneziawg';
 import { intToIp, ipToInt } from '@/lib/api/network';
 import { type Owned, reconcile, type Wanted } from '@/lib/api/owned';
 import type { Section } from '@/lib/api/uci';
 import { formatConf, isKey, joinEndpoint } from '@/lib/api/wireguard';
+import { splitAddresses } from '../dns/device-dns';
 import { addIntercept, interceptSection } from '../dns/intercept';
 import { overlaps } from '../wifi-guest/model';
-import { PEER_TYPE, SERVER, SERVER_FIREWALL, SERVER_META } from './sections';
+import { AWG_PEER_TYPE, PEER_DNS, PEER_TYPE, SERVER, SERVER_FIREWALL, SERVER_META } from './sections';
 
 export const DEFAULT_PORT = '51820';
 /** A new tunnel's network: the router is x.y.z.1, its devices .2 to .254. */
@@ -32,6 +34,8 @@ export interface PeerForm {
   /** kept on the router for its QR code, as LuCI does; '' for one set up elsewhere with only its public key */
   privateKey: string;
   presharedKey: string;
+  /** its own DNS servers, as typed; '' for the ones of all devices */
+  dns: string;
 }
 
 export interface ServerForm {
@@ -45,6 +49,10 @@ export interface ServerForm {
   port: string;
   /** what devices connect to: a hostname or address, '' for the internet port's own address */
   endpoint: string;
+  /** the devices' DNS servers, as typed; '' for the one at home (see dnsOf) */
+  dns: string;
+  /** AmneziaWG's fields; empty for plain WireGuard */
+  disguise: Disguise;
   /** a forwarding to the internet */
   internet: boolean;
   /** a forwarding to the home network */
@@ -75,6 +83,8 @@ export interface Wan {
 export interface ServerData {
   /** WireGuard is in the image (and the VPN pages' plugin) */
   installed: boolean;
+  /** the firmware has AmneziaWG too */
+  amneziawg: boolean;
   /** network.wg_in exists */
   exists: boolean;
   form: ServerForm;
@@ -84,6 +94,8 @@ export interface ServerData {
   wanZone: string;
   lanZone: string;
   lan: Range | undefined;
+  /** IPv4 DNS servers the DHCP server gives the devices at home; empty for the router */
+  homeDns: string[];
   /** other networks' addresses, so the tunnel isn't put on one */
   taken: (Range & { name: string })[];
   wan: Wan;
@@ -185,6 +197,88 @@ export function reachOf(wan: Wan): Reach {
   return 'public';
 }
 
+// ---- DNS and the disguise ----
+
+const inRange = (ip: number, r: Range | undefined): boolean => r !== undefined && overlaps(ip, 32, r.ip, r.prefix);
+
+/** The home network's DNS servers, when devices of the tunnel can reach every one of them. */
+function homeDnsOf(f: ServerForm, d: ServerData): string[] {
+  const ok = d.homeDns.every((s) => {
+    const ip = ipToInt(s);
+    if (ip === undefined) return false;
+    if (ip === d.lan?.ip) return true;
+    return inRange(ip, d.lan) ? f.lan : !isPrivate(ip) && f.internet;
+  });
+  // the router itself answers at its address in the tunnel
+  return ok ? d.homeDns.map((s) => (ipToInt(s) === d.lan?.ip ? f.address : s)) : [];
+}
+
+/** The DNS servers of a device's config: its own, else those set for all, else those of home, else the router. */
+export function dnsOf(f: ServerForm, d: ServerData, p?: PeerForm): string[] {
+  for (const typed of [p?.dns ?? '', f.dns]) {
+    const servers = splitAddresses(typed);
+    if (servers.length > 0) return servers;
+  }
+  const home = homeDnsOf(f, d);
+  return home.length > 0 ? home : [f.address];
+}
+
+/** Some device is told to use another DNS server than the router. */
+export function usesOtherDns(f: ServerForm, d: ServerData): boolean {
+  const router = [f.address, d.lan === undefined ? '' : intToIp(d.lan.ip)];
+  return [undefined, ...f.peers].some((p) => dnsOf(f, d, p).some((s) => !router.includes(s)));
+}
+
+function dnsError(typed: string, f: ServerForm, d: ServerData): string | undefined {
+  const servers = splitAddresses(typed);
+  if (servers.length === 0) return undefined;
+  if (servers.some((s) => ipToInt(s) === undefined && !isIpv6(s))) return 'IP addresses, separated by commas.';
+  // the config gives a device an IPv4 address in the tunnel, and no IPv6 one
+  if (servers.every((s) => ipToInt(s) === undefined)) return 'Add an IPv4 address too: devices have no IPv6 in the tunnel.';
+  const atHome = servers.find((s) => {
+    const ip = ipToInt(s);
+    return ip !== undefined && ip !== d.lan?.ip && inRange(ip, d.lan);
+  });
+  if (atHome !== undefined && !f.lan) return `${atHome} is in your home network, which devices can’t reach: turn that on.`;
+  return undefined;
+}
+
+/** The fields of the disguise that can be changed here; others, set in LuCI, are kept. */
+export const DISGUISE_EDIT = DISGUISE_FIELDS.filter((x) => /^(Jc|Jmin|Jmax|S[12]|H[1-4])$/.test(x.name));
+
+/** Values for a new disguise. The packets of two servers don't look alike, so every router makes its own. */
+export function newDisguise(): Disguise {
+  const rnd = new Uint32Array(1);
+  const pick = (lo: number, hi: number): number => {
+    crypto.getRandomValues(rnd);
+    return lo + ((rnd[0] ?? 0) % (hi - lo + 1));
+  };
+  const s1 = pick(15, 150);
+  let s2 = pick(15, 150);
+  // or the two kinds of handshake packet have one length
+  while (s1 + 56 === s2) s2 = pick(15, 150);
+  // 1 to 4 are WireGuard's own
+  const h = new Set<number>();
+  while (h.size < 4) h.add(pick(5, 2147483647));
+  const [h1, h2, h3, h4] = [...h];
+  const values = { jc: pick(4, 8), jmin: 40, jmax: 70, s1, s2, h1, h2, h3, h4 };
+  return Object.fromEntries(Object.entries(values).map(([k, v]) => [`awg_${k}`, String(v)]));
+}
+
+/** Why the disguise can't be used, in plain words. */
+function serverDisguiseError(f: ServerForm, d: ServerData): string | undefined {
+  if (!isDisguised(f.disguise)) return undefined;
+  if (!d.amneziawg) return 'This firmware doesn’t have AmneziaWG: turn the disguise off.';
+  const wrong = disguiseError(f.disguise);
+  if (wrong !== undefined) return wrong.replace(/^Its /, '');
+  const n = (option: string): number => Number(f.disguise[`awg_${option}`] ?? 0);
+  // a packet stays under the 1280 bytes that every network takes
+  if (n('jmax') > 1280) return 'Jmax is 1280 at most.';
+  if (n('s1') > 1132 || n('s2') > 1132) return 'S1 and S2 are 1132 at most.';
+  if (n('s1') + 56 === n('s2')) return 'S2 can’t be S1 + 56: two kinds of packet would have one length.';
+  return undefined;
+}
+
 // ---- checks ----
 
 const HOSTNAME = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/i;
@@ -228,6 +322,10 @@ export function validate(f: ServerForm, d: ServerData): Errors {
   const endpoint = f.endpoint.trim();
   if (endpoint !== '' && ipToInt(endpoint) === undefined && !isIpv6(endpoint) && !HOSTNAME.test(endpoint))
     e['endpoint'] = 'A hostname (home.example.com) or an address.';
+  const dns = dnsError(f.dns, f, d);
+  if (dns !== undefined) e['dns'] = dns;
+  const disguise = serverDisguiseError(f, d);
+  if (disguise !== undefined) e['disguise'] = disguise;
   const names = new Set<string>();
   const ips = new Set<number>();
   for (const p of f.peers) {
@@ -249,16 +347,48 @@ export function validate(f: ServerForm, d: ServerData): Errors {
     if (pip !== undefined) ips.add(pip);
     if (!isKey(p.publicKey)) e[`${at}-key`] = 'Its public key isn’t a WireGuard key.';
     if (p.presharedKey !== '' && !isKey(p.presharedKey)) e[`${at}-psk`] = 'A WireGuard key, or empty.';
+    const own = dnsError(p.dns, f, d);
+    if (own !== undefined) e[`${at}-dns`] = own;
   }
   return e;
 }
 
 // ---- the sections ----
 
+/** What was typed as uci keeps it: an empty list is no option at all. */
+const typedList = (typed: string): string[] | undefined => {
+  const servers = splitAddresses(typed);
+  return servers.length > 0 ? servers : undefined;
+};
+
+const isPeer = (s: Section): boolean => s['.type'] === PEER_TYPE || s['.type'] === AWG_PEER_TYPE;
+
+/**
+ * Each device's section name. A section can't change its type, so with the
+ * disguise turned on or off a device moves to a new section.
+ */
+function peerNames(f: ServerForm, d: ServerData, type: string): Map<string, string> {
+  const there = new Map(d.present.network.map((s) => [s['.name'], s['.type']]));
+  const taken = new Set([...there.keys(), ...f.peers.map((p) => p.section)]);
+  const names = new Map<string, string>();
+  for (const p of f.peers) {
+    let name = p.section;
+    const now = there.get(name);
+    if (now !== undefined && now !== type) {
+      let n = 1;
+      while (taken.has(`${SERVER}_device${String(n)}`)) n++;
+      name = `${SERVER}_device${String(n)}`;
+      taken.add(name);
+    }
+    names.set(p.section, name);
+  }
+  return names;
+}
+
 function owned(d: ServerData): Owned[] {
   return [
     { config: 'network', name: SERVER },
-    ...d.present.network.filter((s) => s['.type'] === PEER_TYPE).map((s) => ({ config: 'network', name: s['.name'] })),
+    ...d.present.network.filter(isPeer).map((s) => ({ config: 'network', name: s['.name'] })),
     ...SERVER_FIREWALL.map((name) => ({ config: 'firewall', name })),
     { config: 'firewall', name: interceptSection(SERVER) },
     { config: 'milkflint', name: SERVER_META },
@@ -270,23 +400,27 @@ export function wanted(f: ServerForm, d: ServerData): Wanted[] {
   const on = f.enabled;
   // fw4's default is on: unset rather than '1', as LuCI does
   const enabled = on ? undefined : '0';
+  const disguised = isDisguised(f.disguise);
+  const peerType = disguised ? AWG_PEER_TYPE : PEER_TYPE;
+  const names = peerNames(f, d, peerType);
   const w: Wanted[] = [
     {
       config: 'network',
       type: 'interface',
       name: SERVER,
       values: {
-        proto: 'wireguard',
+        proto: disguised ? 'amneziawg' : 'wireguard',
         private_key: f.privateKey,
         listen_port: f.port,
         addresses: [`${f.address}/${String(f.prefix)}`, ...f.extraAddresses],
         disabled: on ? undefined : '1',
+        ...Object.fromEntries(DISGUISE_FIELDS.map((x) => [x.option, f.disguise[x.option]])),
       },
     },
     ...f.peers.map((p): Wanted => ({
       config: 'network',
-      type: PEER_TYPE,
-      name: p.section,
+      type: peerType,
+      name: names.get(p.section) ?? p.section,
       values: {
         description: p.name.trim() === '' ? undefined : p.name.trim(),
         public_key: p.publicKey,
@@ -294,6 +428,7 @@ export function wanted(f: ServerForm, d: ServerData): Wanted[] {
         preshared_key: p.presharedKey === '' ? undefined : p.presharedKey,
         allowed_ips: [`${p.ip}/32`, ...p.otherIps],
         disabled: p.enabled ? undefined : '1',
+        [PEER_DNS]: typedList(p.dns),
       },
     })),
     {
@@ -341,7 +476,8 @@ export function wanted(f: ServerForm, d: ServerData): Wanted[] {
       w.push({ config: 'firewall', type: add.type, name: interceptSection(SERVER), values: { ...add.values, enabled } });
   }
   const endpoint = f.endpoint.trim();
-  if (endpoint !== '') w.push({ config: 'milkflint', type: 'remote_access', name: SERVER_META, values: { endpoint } });
+  if (endpoint !== '' || typedList(f.dns) !== undefined)
+    w.push({ config: 'milkflint', type: 'remote_access', name: SERVER_META, values: { endpoint, dns: typedList(f.dns) } });
   return w;
 }
 
@@ -369,6 +505,7 @@ export interface Line {
 /** What the settings set up, one line per part, for "What this sets up". */
 export function describe(f: ServerForm, d: ServerData): Line[] {
   if (!f.enabled) return [{ ok: false, text: 'Off: no port is open on the internet side, and no device can connect.' }];
+  const dns = dnsOf(f, d);
   return [
     {
       ok: true,
@@ -380,6 +517,9 @@ export function describe(f: ServerForm, d: ServerData): Line[] {
         ? 'Devices that send all their traffic home use the internet through your connection.'
         : 'Devices can’t use the internet through home.',
     },
+    ...(isDisguised(f.disguise)
+      ? [{ ok: true, text: 'Its packets are disguised, for networks that block VPNs. Devices need the AmneziaWG app.' }]
+      : []),
     { ok: f.lan, text: f.lan ? 'Devices can reach your home network.' : 'Devices can’t reach your home network.' },
     {
       ok: f.admin,
@@ -388,9 +528,11 @@ export function describe(f: ServerForm, d: ServerData): Line[] {
     { ok: f.between, text: f.between ? 'Devices can reach each other.' : 'Devices can’t reach each other.' },
     {
       ok: true,
-      text: d.dnsIntercept
-        ? 'Devices ask this router for names (DNS), so the DNS page’s settings cover them, even ones set to use their own DNS.'
-        : 'Devices ask this router for names (DNS), so the DNS page’s settings cover them.',
+      text: !dns.includes(f.address)
+        ? `Devices ask ${dns.join(' and ')} for names (DNS).`
+        : d.dnsIntercept
+          ? 'Devices ask this router for names (DNS), so the DNS page’s settings cover them, even ones set to use their own DNS.'
+          : 'Devices ask this router for names (DNS), so the DNS page’s settings cover them.',
     },
   ];
 }
@@ -408,6 +550,17 @@ export function summary(before: ServerForm | undefined, after: ServerForm): stri
   if (before !== undefined && before.address !== after.address && before.peers.length > 0) {
     out.push(`Moved the tunnel to ${subnetOf(after.address, after.prefix)}: every device needs its config again.`);
   }
+  const turned = before !== undefined && isDisguised(before.disguise) !== isDisguised(after.disguise);
+  if (turned || (before === undefined && isDisguised(after.disguise)))
+    out.push(
+      isDisguised(after.disguise)
+        ? 'Turned the disguise on: every device needs the AmneziaWG app and its config again.'
+        : 'Turned the disguise off: every device needs the WireGuard app and its config again.',
+    );
+  else if (before !== undefined && JSON.stringify(disguiseConf(before.disguise)) !== JSON.stringify(disguiseConf(after.disguise)))
+    out.push('Changed the disguise: every device needs its config again.');
+  if (before !== undefined && before.dns !== after.dns && after.peers.length > 0)
+    out.push('Changed the DNS server: a device uses it once it has its config again.');
   const flag = (key: 'internet' | 'lan' | 'admin' | 'between', yes: string, no: string): void => {
     if (before !== undefined && before[key] !== after[key]) out.push(after[key] ? yes : no);
   };
@@ -422,8 +575,11 @@ export function summary(before: ServerForm | undefined, after: ServerForm): stri
   for (const p of after.peers) {
     const old = before?.peers.find((x) => x.section === p.section);
     if (old === undefined) out.push(`Added ${peerLabel(p)}: show its QR code to connect it.`);
-    else if (old.enabled !== p.enabled)
-      out.push(p.enabled ? `${peerLabel(p)} can connect again.` : `Paused ${peerLabel(p)}: it can’t connect.`);
+    else {
+      if (old.enabled !== p.enabled)
+        out.push(p.enabled ? `${peerLabel(p)} can connect again.` : `Paused ${peerLabel(p)}: it can’t connect.`);
+      if (old.dns !== p.dns) out.push(`Changed the DNS server of ${peerLabel(p)}: it uses it once it has its config again.`);
+    }
   }
   for (const p of before?.peers ?? [])
     if (!after.peers.some((x) => x.section === p.section)) out.push(`Removed ${peerLabel(p)}: its key no longer works.`);
@@ -446,14 +602,23 @@ export function endpointHost(f: ServerForm, d: ServerData): string | undefined {
 export function peerConfig(p: PeerForm, f: ServerForm, d: ServerData, everything: boolean): string | undefined {
   const host = endpointHost(f, d);
   if (p.privateKey === '' || d.publicKey === undefined || host === undefined) return undefined;
+  const dns = dnsOf(f, d, p);
   const home = [
     subnetOf(f.address, f.prefix),
     ...(d.lan === undefined ? [] : [`${intToIp(d.lan.ip - (d.lan.ip % 2 ** (32 - d.lan.prefix)))}/${String(d.lan.prefix)}`]),
+    // a DNS server on another network of this router
+    ...dns.flatMap((s) => {
+      const ip = ipToInt(s);
+      const known =
+        ip === undefined || !isPrivate(ip) || inRange(ip, d.lan) || subnetOf(s, f.prefix) === subnetOf(f.address, f.prefix);
+      return known ? [] : [`${s}/32`];
+    }),
   ];
   return formatConf({
     privateKey: p.privateKey,
     address: `${p.ip}/32`,
-    dns: [f.address],
+    dns,
+    disguise: disguiseConf(f.disguise),
     peerPublicKey: d.publicKey,
     presharedKey: p.presharedKey,
     endpoint: joinEndpoint(host, f.port),

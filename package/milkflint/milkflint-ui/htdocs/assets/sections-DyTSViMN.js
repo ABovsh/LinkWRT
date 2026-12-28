@@ -1,0 +1,1 @@
+var e=`wg_in`,t=`wireguard_${e}`,n=`amneziawg_${e}`,r=`milkflint_dns`,i=[e,`${e}_port`,`${e}_dns`,`${e}_wan`,`${e}_lan`],a=`remote_access`;export{i as a,e as i,r as n,a as o,t as r,n as t};

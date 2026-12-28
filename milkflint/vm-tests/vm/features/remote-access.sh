@@ -1,4 +1,7 @@
-# A phone outside that comes home through WireGuard (remote-access/model.ts, wanted).
+# A phone outside that comes home through WireGuard with the disguise, AmneziaWG
+# (remote-access/model.ts, wanted). Send Through a VPN tests plain WireGuard.
+# The same values on both sides, or no packet gets an answer.
+DISGUISE='jc 5 jmin 40 jmax 70 s1 33 s2 121 h1 1106457265 h2 249455488 h3 1209847463 h4 1646644382'
 on() {
 	umask 077
 	server=$(wg genkey) phone=$(wg genkey)
@@ -7,16 +10,19 @@ on() {
 		set milkflint.vmtest.home_public='$(echo "$server" | wg pubkey)'
 		set milkflint.remote_access=remote_access
 		set milkflint.remote_access.endpoint='203.0.113.1'
+		add_list milkflint.remote_access.dns='192.168.1.80'
 		commit milkflint
 		set network.wg_in=interface
-		set network.wg_in.proto='wireguard'
+		set network.wg_in.proto='amneziawg'
 		set network.wg_in.private_key='$server'
 		set network.wg_in.listen_port='51830'
 		add_list network.wg_in.addresses='10.78.0.1/24'
-		set network.wg_in_vm=wireguard_wg_in
+		set network.wg_in_vm=amneziawg_wg_in
 		set network.wg_in_vm.description='Phone'
 		set network.wg_in_vm.public_key='$(echo "$phone" | wg pubkey)'
 		add_list network.wg_in_vm.allowed_ips='10.78.0.2/32'
+		add_list network.wg_in_vm.milkflint_dns='9.9.9.9'
+		$(set -- $DISGUISE; while [ $# -gt 0 ]; do echo "set network.wg_in.awg_$1='$2'"; shift 2; done)
 		commit network
 		set firewall.wg_in=zone
 		set firewall.wg_in.name='wg_in'
@@ -50,8 +56,8 @@ phone() { ip netns exec isp "$@"; }
 check() {
 	if ! ip -n isp link show wgphone >/dev/null 2>&1; then
 		(umask 077; uci get milkflint.vmtest.phone_key >/tmp/isp/phone)
-		ip -n isp link add wgphone type wireguard
-		phone wg set wgphone private-key /tmp/isp/phone peer "$(uci get milkflint.vmtest.home_public)" \
+		ip -n isp link add wgphone type amneziawg
+		phone awg set wgphone private-key /tmp/isp/phone $DISGUISE peer "$(uci get milkflint.vmtest.home_public)" \
 			endpoint 203.0.113.1:51830 allowed-ips 10.78.0.0/24,192.168.1.0/24
 		ip -n isp addr add 10.78.0.2/24 dev wgphone
 		ip -n isp link set wgphone up
@@ -59,5 +65,7 @@ check() {
 	fi
 	want "a phone outside reaches a device at home" "phone ping -c 1 -W 2 $HOME_IP"
 	want "and the DNS of the router" "phone nslookup phone.example 10.78.0.1 | grep -q $WEB"
+	want "in packets that do not look like WireGuard's" '[ "$(awg show wg_in h1)" = 1106457265 ]'
+	want "with the DNS servers for its config" '[ "$(uci get milkflint.remote_access.dns) $(uci get network.wg_in_vm.milkflint_dns)" = "192.168.1.80 9.9.9.9" ]'
 	never "but not the router's page" 'phone curl -s -m 4 http://10.78.0.1/'
 }

@@ -34,6 +34,7 @@ import { Switch } from '@/components/ui/switch';
 import { useApply } from '@/hooks/use-apply';
 import { useLoad } from '@/hooks/use-load';
 import { usePoll } from '@/hooks/use-poll';
+import { isDisguised } from '@/lib/api/amneziawg';
 import { getWgStatus, isConnected, newKeys, renewInterface, type WgInterface, type WgPeer } from '@/lib/api/wireguard';
 import { formatDuration } from '@/lib/format';
 import { href } from '@/lib/router';
@@ -43,10 +44,13 @@ import { loadServer } from './api';
 import {
   confFileName,
   describe,
+  DISGUISE_EDIT,
+  dnsOf,
   drift,
   endpointHost,
   type Errors,
   moveTo,
+  newDisguise,
   newPeerSection,
   nextPeerIp,
   type PeerForm,
@@ -59,10 +63,11 @@ import {
   subnetOf,
   summary,
   toChanges,
+  usesOtherDns,
   validate,
 } from './model';
 import { CheckItem, Cell, NoWireGuard, Traffic } from './parts';
-import { PEER_TYPE, SERVER } from './sections';
+import { AWG_PEER_TYPE, PEER_TYPE, SERVER } from './sections';
 import { explain } from '@/components/explain';
 
 type Tone = 'connected' | 'seen' | 'never' | 'paused' | 'off';
@@ -253,8 +258,10 @@ function DeviceConfig({ peer, form, data }: { peer: PeerForm; form: ServerForm; 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        In the WireGuard app (App Store, Google Play, wireguard.com for computers): add a tunnel, then scan this code or import
-        the file. It holds the device’s own key, so keep it to that device.
+        {isDisguised(form.disguise)
+          ? 'In the AmneziaWG app (App Store, Google Play, amnezia.org for computers), not the WireGuard app: add a tunnel, then scan this code or import the file.'
+          : 'In the WireGuard app (App Store, Google Play, wireguard.com for computers): add a tunnel, then scan this code or import the file.'}{' '}
+        It holds the device’s own key, so keep it to that device.
       </p>
       <Field
         id="conf-everything"
@@ -435,6 +442,25 @@ function DeviceSheet({
               className="font-mono"
               onChange={(e) => {
                 onChange({ ...peer, presharedKey: e.target.value.trim() });
+              }}
+            />
+          </Field>
+          <Field
+            id={`${at}-dns`}
+            label="DNS server"
+            hint="Only for this device. Leave it empty for the one under Settings."
+            error={errors[`${at}-dns`]}
+          >
+            <Input
+              id={`${at}-dns`}
+              value={peer.dns}
+              placeholder={dnsOf(form, data).join(', ')}
+              spellCheck={false}
+              autoComplete="off"
+              aria-invalid={errors[`${at}-dns`] !== undefined}
+              className="font-mono"
+              onChange={(e) => {
+                onChange({ ...peer, dns: e.target.value });
               }}
             />
           </Field>
@@ -675,6 +701,11 @@ export function RemoteAccessPage(): ReactElement {
   const dirty = edit !== undefined && JSON.stringify(edit) !== JSON.stringify(saved);
   const invalid = Object.keys(errors).length > 0;
   const fix = data === undefined || dirty ? [] : drift(data);
+  const disguised = form !== undefined && isDisguised(form.disguise);
+  const homeDns =
+    form !== undefined && data !== undefined && dnsOf({ ...form, dns: '' }, data).some((s) => s !== form.address)
+      ? 'the DNS server your devices use at home, from the DNS page'
+      : 'this router, so the DNS page’s settings cover them';
   const running = status?.interfaces.find((i) => i.name === SERVER);
   // the router's clock, which the handshakes are on
   const now = status?.now ?? 0;
@@ -706,7 +737,9 @@ export function RemoteAccessPage(): ReactElement {
     renew.current =
       f.enabled &&
       changes.some(
-        (c) => c.config === 'network' && ('section' in c ? peers.has(c.section) : c.op === 'add' && c.type === PEER_TYPE),
+        (c) =>
+          c.config === 'network' &&
+          ('section' in c ? peers.has(c.section) : c.op === 'add' && (c.type === PEER_TYPE || c.type === AWG_PEER_TYPE)),
       );
     await apply(changes, { note: applied.join(' ') });
   };
@@ -725,6 +758,7 @@ export function RemoteAccessPage(): ReactElement {
       publicKey: keys.publicKey,
       privateKey: keys.privateKey,
       presharedKey: keys.presharedKey,
+      dns: '',
     };
     // a first device turns it on: that's what it's for
     setEdit({ ...form, enabled: form.enabled || (!data.exists && form.peers.length === 0), peers: [...form.peers, peer] });
@@ -905,10 +939,74 @@ export function RemoteAccessPage(): ReactElement {
                           />
                         </Field>
                       ))}
+                      <Field
+                        id="dns"
+                        label="DNS server"
+                        {...explain(
+                          `The server devices ask for names. Empty: ${homeDns}. It goes into each device’s config (its file and QR code), so a device needs its config again after a change. One device can have its own: open it under Devices.`,
+                          ['milkflint.remote_access.dns'],
+                        )}
+                        error={errors['dns']}
+                      >
+                        <div className="flex flex-col gap-2">
+                          <Input
+                            id="dns"
+                            value={form.dns}
+                            placeholder={dnsOf({ ...form, dns: '' }, data).join(', ')}
+                            spellCheck={false}
+                            autoComplete="off"
+                            className="font-mono"
+                            aria-invalid={errors['dns'] !== undefined}
+                            onChange={(e) => {
+                              set('dns', e.target.value);
+                            }}
+                          />
+                          {data.dnsIntercept && usesOtherDns(form, data) && (
+                            <Note tone="warning" icon={<TriangleAlertIcon />}>
+                              The DNS page catches devices with their own DNS, so the router answers instead of this server. Turn
+                              that off on the{' '}
+                              <a href={href('dns')} className="font-medium link underline-offset-4">
+                                DNS page
+                              </a>
+                              .
+                            </Note>
+                          )}
+                        </div>
+                      </Field>
+                      <Field
+                        id="disguise"
+                        label="Disguise (AmneziaWG)"
+                        {...explain(
+                          'Hides that this is a VPN, for networks that block WireGuard: some hotels, workplaces, and countries. Leave it off unless a network blocks you. The AmneziaWG app is free for phones and computers.',
+                          [`network.${SERVER}.proto`],
+                        )}
+                        error={errors['disguise']}
+                      >
+                        <div className="flex flex-col gap-2">
+                          <Switch
+                            id="disguise"
+                            checked={disguised}
+                            disabled={!data.amneziawg && !disguised}
+                            onCheckedChange={(v) => {
+                              // back to the values as saved, so devices that have them keep working
+                              set('disguise', v ? (isDisguised(saved.disguise) ? saved.disguise : newDisguise()) : {});
+                            }}
+                          />
+                          {!data.amneziawg && !disguised && (
+                            <p className="text-sm text-muted-foreground">This firmware doesn’t have AmneziaWG.</p>
+                          )}
+                          {disguised && (
+                            <Note tone="warning" icon={<TriangleAlertIcon />}>
+                              Devices must use the AmneziaWG app, or a router that has it. The standard WireGuard app can’t
+                              connect while this is on.
+                            </Note>
+                          )}
+                        </div>
+                      </Field>
                     </div>
                     <MoreSettings
                       summary={
-                        errors['port'] !== undefined || errors['address'] !== undefined
+                        errors['port'] !== undefined || errors['address'] !== undefined || errors['disguise'] !== undefined
                           ? 'Something to fix here'
                           : `UDP ${form.port}, tunnel ${subnetOf(form.address, form.prefix)}`
                       }
@@ -959,6 +1057,41 @@ export function RemoteAccessPage(): ReactElement {
                           }}
                         />
                       </Field>
+                      {disguised && (
+                        <Field
+                          id="disguise-Jc"
+                          label="Values of the disguise"
+                          hint="Made for this router. Change them only to match a server or a device that has its own."
+                          why={
+                            <>
+                              Jc, Jmin, and Jmax are the empty packets before a connection. S1 and S2 make its first packets
+                              longer. H1 to H4 replace WireGuard’s packet numbers. S and H have to be the same on both sides, so
+                              every device needs its config again after a change. They’re the options{' '}
+                              <span className="font-mono">awg_…</span> on interface {SERVER}.
+                            </>
+                          }
+                          error={errors['disguise']}
+                        >
+                          <div className="grid grid-cols-2 gap-3 @min-[40rem]:grid-cols-3">
+                            {DISGUISE_EDIT.map((x) => (
+                              <label key={x.option} className="flex flex-col gap-1 text-xs text-muted-foreground">
+                                {x.name}
+                                <Input
+                                  id={`disguise-${x.name}`}
+                                  value={form.disguise[x.option] ?? ''}
+                                  spellCheck={false}
+                                  autoComplete="off"
+                                  className="tabular"
+                                  aria-invalid={errors['disguise'] !== undefined}
+                                  onChange={(e) => {
+                                    set('disguise', { ...form.disguise, [x.option]: e.target.value.trim() });
+                                  }}
+                                />
+                              </label>
+                            ))}
+                          </div>
+                        </Field>
+                      )}
                     </MoreSettings>
                   </CardContent>
                 </Card>

@@ -8,6 +8,7 @@ import {
   drift,
   freeAddress,
   moveTo,
+  newDisguise,
   newPeerSection,
   nextPeerIp,
   peerConfig,
@@ -21,6 +22,8 @@ import {
   validate,
   wanted,
 } from '../src/features/remote-access/model.ts';
+import { disguiseError } from '../src/lib/api/amneziawg.ts';
+import { parseConf } from '../src/lib/api/wireguard.ts';
 import { ipToInt } from '../src/lib/api/network.ts';
 import type { Wanted } from '../src/lib/api/owned.ts';
 import { applied, presentOf, section } from './uci-fixture.ts';
@@ -37,6 +40,7 @@ const peer = (over: Partial<PeerForm> = {}): PeerForm => ({
   publicKey: KEY,
   privateKey: OTHER,
   presharedKey: '',
+  dns: '',
   ...over,
 });
 
@@ -47,6 +51,8 @@ const form = (over: Partial<ServerForm> = {}): ServerForm => ({
   extraAddresses: [],
   port: '51820',
   endpoint: '',
+  dns: '',
+  disguise: {},
   internet: true,
   lan: true,
   admin: false,
@@ -58,6 +64,8 @@ const form = (over: Partial<ServerForm> = {}): ServerForm => ({
 
 const data = (f: ServerForm = form(), over: Partial<ServerData> = {}): ServerData => ({
   installed: true,
+  amneziawg: true,
+  homeDns: [],
   exists: false,
   form: f,
   publicKey: OTHER,
@@ -320,4 +328,112 @@ test('names and subnets', () => {
   assert.equal(confFileName(peer({ name: 'Tom’s phone (new one!)' })), 'Tom-s-phone-new.conf');
   assert.equal(confFileName(peer({ name: '', ip: '10.0.0.2' })), 'Device-10.0.0.2.conf');
   assert.equal(confFileName(peer({ name: '💥' })), 'home.conf');
+});
+
+const dnsIn = (f: ServerForm, d: ServerData, p = peer(), everything = true): string =>
+  /^DNS = (.*)$/m.exec(peerConfig(p, f, d, everything) ?? '')?.[1] ?? '';
+
+test('a device’s DNS server: its own, the one set for all, the one of home, or the router', () => {
+  const home = data(form(), { homeDns: ['192.168.1.80'] });
+  assert.equal(dnsIn(form(), data()), '10.42.17.1');
+  assert.equal(dnsIn(form(), home), '192.168.1.80');
+  assert.equal(dnsIn(form({ dns: '9.9.9.9 149.112.112.112' }), home), '9.9.9.9, 149.112.112.112');
+  assert.equal(dnsIn(form({ dns: '9.9.9.9' }), home, peer({ dns: '1.1.1.1' })), '1.1.1.1');
+  // one that devices can't reach is no use to them
+  assert.equal(dnsIn(form({ lan: false }), home), '10.42.17.1');
+  assert.equal(dnsIn(form(), data(form(), { homeDns: ['10.64.0.9'] })), '10.42.17.1');
+  assert.equal(dnsIn(form({ internet: false }), data(form(), { homeDns: ['9.9.9.9'] })), '10.42.17.1');
+  // the router at home is the router here
+  assert.equal(dnsIn(form(), data(form(), { homeDns: ['192.168.1.1', '192.168.1.80'] })), '10.42.17.1, 192.168.1.80');
+});
+
+test('a DNS server on another network of the router goes through the tunnel too', () => {
+  const only = peerConfig(peer(), form({ dns: '10.64.0.9, 9.9.9.9, 192.168.1.80' }), data(), false) ?? '';
+  assert.match(only, /AllowedIPs = 10\.42\.17\.0\/24, 192\.168\.1\.0\/24, 10\.64\.0\.9\/32$/m);
+});
+
+test('DNS servers are addresses that devices can reach', () => {
+  const error = (over: Partial<ServerForm>): string | undefined => validate(form(over), data(form(over)))['dns'];
+  for (const dns of ['', '192.168.1.80', '9.9.9.9, 2620:fe::fe', '192.168.1.1']) assert.equal(error({ dns }), undefined, dns);
+  assert.notEqual(error({ dns: 'dns.example.com' }), undefined);
+  assert.notEqual(error({ dns: '9.9.9.9\nPostUp=x' }), undefined);
+  assert.match(error({ dns: '2620:fe::fe' }) ?? '', /IPv4/);
+  assert.match(error({ dns: '192.168.1.80', lan: false }) ?? '', /home network/);
+  assert.equal(error({ dns: '192.168.1.1', lan: false }), undefined, 'the router itself answers DNS');
+  const p = [peer({ dns: 'x' })];
+  assert.notEqual(validate(form({ peers: p }), data(form({ peers: p })))['peer-wg_in_device1-dns'], undefined);
+});
+
+test('a new disguise works, and is another one each time', () => {
+  const seen = new Set<string>();
+  for (let i = 0; i < 200; i++) {
+    const disguise = newDisguise();
+    assert.equal(disguiseError(disguise), undefined);
+    assert.equal(validate(form({ disguise }), data(form({ disguise })))['disguise'], undefined, JSON.stringify(disguise));
+    seen.add(JSON.stringify(disguise));
+  }
+  assert.ok(seen.size > 190);
+});
+
+test('a disguise that can’t work is refused', () => {
+  const good = newDisguise();
+  const error = (over: Record<string, string>, d: Partial<ServerData> = {}): string | undefined => {
+    const f = form({ disguise: { ...good, ...over } });
+    return validate(f, data(f, d))['disguise'];
+  };
+  assert.match(error({}, { amneziawg: false }) ?? '', /doesn’t have/);
+  assert.match(error({ awg_s1: '20', awg_s2: '76' }) ?? '', /S1 \+ 56/);
+  assert.match(error({ awg_h1: '9', awg_h2: '9' }) ?? '', /different/);
+  assert.match(error({ awg_jmax: '1400' }) ?? '', /1280/);
+  assert.match(error({ awg_jmin: '80', awg_jmax: '70' }) ?? '', /larger/);
+  assert.notEqual(error({ awg_jc: 'x' }), undefined);
+});
+
+test('with a disguise: its protocol, its type of device, and the same values in the config', () => {
+  const disguise = newDisguise();
+  const f = form({ disguise });
+  const w = wanted(f, data(f));
+  assert.equal(get(w, 'wg_in', 'network').values['proto'], 'amneziawg');
+  assert.equal(get(w, 'wg_in', 'network').values['awg_h1'], disguise['awg_h1']);
+  assert.equal(get(w, 'wg_in_device1').type, 'amneziawg_wg_in');
+  const read = parseConf(peerConfig(peer(), f, data(f), true) ?? '');
+  assert.ok(!('error' in read));
+  assert.deepEqual(read.disguise, disguise);
+  // plain WireGuard gets none of it
+  assert.doesNotMatch(peerConfig(peer(), form(), data(), true) ?? '', /^(Jc|S1|H1)/m);
+});
+
+test('the disguise turned on and off moves every device, and leaves nothing behind', () => {
+  const peers = [peer({ dns: '9.9.9.9' }), peer({ section: 'cfg0abc', name: 'Laptop', ip: '10.42.17.3', publicKey: OTHER })];
+  const plain = form({ peers });
+  const before = onRouter(plain);
+  const config = (p: ServerData['present']): Record<string, ServerData['present']['network']> => ({ ...p });
+  const on = form({ peers, disguise: newDisguise() });
+  const changes = toChanges(on, data(on, { present: before }));
+  // uci can't change the type of a section, so no change may put a device in one of the other type
+  for (const c of changes) if (c.op === 'set') assert.equal(c.section, 'wg_in');
+  const then = applied(config(before), changes);
+  const devices = (n: typeof then): string[] =>
+    (n['network'] ?? []).filter((s) => s['.name'] !== 'wg_in').map((s) => `${s['.type']} ${String(s['description'])}`);
+  assert.deepEqual(devices(then), ['amneziawg_wg_in Phone', 'amneziawg_wg_in Laptop']);
+  assert.equal(new Set(then['network']?.map((s) => s['.name'])).size, 3, 'each has a name of its own');
+  assert.deepEqual(then['network']?.find((s) => s['description'] === 'Phone')?.['milkflint_dns'], ['9.9.9.9']);
+  // and back, from what the page reads then
+  const moved = (then['network'] ?? []).filter((s) => s['.name'] !== 'wg_in').map((s) => s['.name']);
+  const back = form({ peers: peers.map((p, i) => ({ ...p, section: moved[i] ?? '' })) });
+  const present = { network: then['network'] ?? [], firewall: then['firewall'] ?? [], milkflint: then['milkflint'] ?? [] };
+  assert.deepEqual(toChanges({ ...back, disguise: on.disguise }, data(on, { present })), [], 'the next save changes nothing');
+  const after = applied(config(present), toChanges(back, data(back, { present })));
+  assert.deepEqual(devices(after), ['wireguard_wg_in Phone', 'wireguard_wg_in Laptop']);
+  assert.ok(!Object.keys(after['network']?.find((s) => s['.name'] === 'wg_in') ?? {}).some((k) => k.startsWith('awg_')));
+});
+
+test('DNS servers are kept, and gone when cleared', () => {
+  const f = form({ dns: ' 192.168.1.80,9.9.9.9 ' });
+  const present = onRouter(f);
+  assert.deepEqual(present.milkflint[0]?.['dns'], ['192.168.1.80', '9.9.9.9']);
+  assert.deepEqual(toChanges(f, data(f, { present })), []);
+  assert.deepEqual(toChanges(form(), data(form(), { present })), [
+    { op: 'delete', config: 'milkflint', section: 'remote_access' },
+  ]);
 });

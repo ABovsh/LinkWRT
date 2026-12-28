@@ -62,6 +62,14 @@ export function disguiseOf(section: Section | undefined): Disguise {
   );
 }
 
+/** The lines of a .conf's [Interface] for it. */
+export function disguiseConf(d: Disguise): string[] {
+  return DISGUISE_FIELDS.flatMap((f) => {
+    const v = d[f.option];
+    return v === undefined || v === '' ? [] : [`${f.name} = ${v}`];
+  });
+}
+
 const bounds = (v: string): [number, number] => {
   const [lo = '0', hi = lo] = v.split('-');
   return [Number(lo), Number(hi)];

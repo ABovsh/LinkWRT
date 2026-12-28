@@ -2,13 +2,15 @@
 // interface, its peers and its firewall sections, LinkWRT's for the
 // address devices use, and from the router itself the server's public key,
 // the internet port's addresses and the UDP ports in use.
+import { disguiseOf } from '@/lib/api/amneziawg';
 import { getInterfaces, ipToInt, type NetworkInterface, prefixLength } from '@/lib/api/network';
 import { bool, getConfig, list, type Section, str } from '@/lib/api/uci';
 import { getWgStatus, publicKeyOf, udpPortsInUse, type WgStatus } from '@/lib/api/wireguard';
+import { homeDhcp, readDeviceDns, splitAddresses } from '../dns/device-dns';
 import { interceptOn } from '../dns/intercept';
 import { lanZone, parseFirewall, wanZone } from '../firewall/model';
 import { DEFAULT_PORT, freeAddress, type PeerForm, PREFIX, type Range, type ServerData, subnetOf } from './model';
-import { PEER_TYPE, SERVER, SERVER_META } from './sections';
+import { AWG_PEER_TYPE, PEER_DNS, PEER_TYPE, SERVER, SERVER_META } from './sections';
 
 function inSubnet(ip: string, subnet: string): boolean {
   const [base = '', bits = '32'] = subnet.split('/');
@@ -32,21 +34,24 @@ function peerOf(s: Section, subnet: string): PeerForm {
     publicKey: str(s, 'public_key') ?? '',
     privateKey: str(s, 'private_key') ?? '',
     presharedKey: str(s, 'preshared_key') ?? '',
+    dns: list(s, PEER_DNS).join(', '),
   };
 }
 
 export async function loadServer(): Promise<ServerData> {
   const noStatus: WgStatus = { installed: false, now: Date.now() / 1000, interfaces: [] };
-  const [network, firewall, milkflint, interfaces, status, ports] = await Promise.all([
+  const [network, firewall, milkflint, dhcp, interfaces, status, ports] = await Promise.all([
     getConfig('network'),
     getConfig('firewall'),
     getConfig('milkflint').catch((): Section[] => []),
+    getConfig('dhcp').catch((): Section[] => []),
     getInterfaces().catch((): NetworkInterface[] => []),
     getWgStatus().catch(() => noStatus),
     udpPortsInUse().catch((): number[] => []),
   ]);
   const cfg = parseFirewall(firewall);
   const iface = network.find((s) => s['.type'] === 'interface' && s['.name'] === SERVER);
+  const disguised = str(iface, 'proto') === 'amneziawg';
   const zone = firewall.find((s) => s['.type'] === 'zone' && s['.name'] === SERVER);
   const meta = milkflint.find((s) => s['.name'] === SERVER_META);
   const on = iface !== undefined && !bool(iface, 'disabled');
@@ -85,6 +90,7 @@ export async function loadServer(): Promise<ServerData> {
   const [address = '', bits] = (v4 ?? '').split('/');
   const data: ServerData = {
     installed: status.installed,
+    amneziawg: status.amneziawg === true,
     exists: iface !== undefined,
     form: {
       enabled: on,
@@ -93,6 +99,8 @@ export async function loadServer(): Promise<ServerData> {
       extraAddresses: addresses.filter((a) => a !== v4),
       port,
       endpoint: str(meta, 'endpoint') ?? '',
+      dns: list(meta, 'dns').join(', '),
+      disguise: disguised ? disguiseOf(iface) : {},
       // a new server starts with both ways out
       internet: iface === undefined || has(`${SERVER}_wan`),
       lan: iface === undefined || has(`${SERVER}_lan`),
@@ -106,6 +114,7 @@ export async function loadServer(): Promise<ServerData> {
     wanZone: wanName,
     lanZone: lanZone(cfg)?.name ?? 'lan',
     lan,
+    homeDns: splitAddresses(readDeviceDns(homeDhcp(dhcp)).ipv4),
     taken,
     wan: {
       ipv4: wanIf?.['ipv4-address']?.[0]?.address,
@@ -130,6 +139,6 @@ export async function loadServer(): Promise<ServerData> {
   };
   if (data.form.address === '') data.form.address = freeAddress(data);
   const subnet = subnetOf(data.form.address, data.form.prefix);
-  data.form.peers = network.filter((s) => s['.type'] === PEER_TYPE).map((s) => peerOf(s, subnet));
+  data.form.peers = network.filter((s) => s['.type'] === (disguised ? AWG_PEER_TYPE : PEER_TYPE)).map((s) => peerOf(s, subnet));
   return data;
 }

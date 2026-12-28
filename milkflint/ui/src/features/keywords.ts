@@ -27,7 +27,7 @@ export const keywords: Partial<Readonly<Record<FeatureId, string>>> = {
   ipv6: 'ipv6 slaac dhcpv6 prefix delegation ula',
   'network-devices': 'interfaces devices mac address macaddr clone override mtu vlan 802.1q bridge ports stp promisc',
   'static-routes': 'static routes routing gateway cidr table metric onlink',
-  'remote-access': 'wireguard vpn server preshared key psk phone laptop away from home',
+  'remote-access': 'wireguard vpn server preshared key psk phone laptop away from home dns amneziawg obfuscation disguise',
   'vpn-client': 'wireguard amneziawg amnezia vpn client provider privacy disguise censorship blocked',
   'weekly-report': 'weekly report week summary usage outages downtime blocked threats history',
   'network-quality': 'ping jitter loss latency monitor quality',

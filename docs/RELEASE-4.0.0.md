@@ -19,6 +19,8 @@ Thank you for coming along.
 - **The login page of a hotel**: on Internet over Wi-Fi, the router sees that the network wants a login and leads you to it.
 - **A milk background for the touchscreen**, to pick. (Mikey)
 - **A LAN port as a second internet line** that takes over by itself, on Internet. (cook4015)
+- **WireGuard server: the DNS server that your devices use**, for all of them or for one. Without a choice they get the one that your devices use at home. It is in the file and in the QR code. (MilesTEG1)
+- **WireGuard server: Disguise (AmneziaWG)**, for networks that block VPNs. Off until you turn it on; devices then need the AmneziaWG app. (MilesTEG1)
 - **OVH and No-IP** in Dynamic DNS. (MilesTEG1)
 - **The name of a backup** says which router it is from, and when: `LinkWRT-backup-GL-BE14000-Attic-2026-01-05.tar.gz`. (MilesTEG1)
 

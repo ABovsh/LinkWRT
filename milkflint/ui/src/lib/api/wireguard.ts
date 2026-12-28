@@ -227,11 +227,13 @@ export function parseConf(text: string): WgConf | { error: string } {
   return conf;
 }
 
-/** A config for a phone or laptop's WireGuard app. */
+/** A config for a phone or laptop's WireGuard app, or with a disguise for its AmneziaWG app. */
 export function formatConf(c: {
   privateKey: string;
   address: string;
   dns: string[];
+  /** lines of its disguise (disguiseConf) */
+  disguise?: readonly string[];
   peerPublicKey: string;
   presharedKey: string;
   endpoint: string;
@@ -243,6 +245,7 @@ export function formatConf(c: {
     `PrivateKey = ${c.privateKey}`,
     `Address = ${c.address}`,
     ...(c.dns.length > 0 ? [`DNS = ${c.dns.join(', ')}`] : []),
+    ...(c.disguise ?? []),
     '',
     '[Peer]',
     `PublicKey = ${c.peerPublicKey}`,
