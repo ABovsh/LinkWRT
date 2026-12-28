@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
-"""Make the MilkUI package from the source of MilkFlint4.
+"""Make the LinkUI package from the source of LinkWRT.
 
     python3 milkflint/milkui/build.py [--apk PATH-OF-APK] [--out FOLDER] [--review]
         [--key PRIVATE-KEY [--source ADDRESS]]
 
 There is one source: the interface (milkflint/ui) and its router side
 (package/milkflint/milkflint-ui). This copies both, leaves out what is only for
-the firmware or a Flint, gives everything the name MilkUI, builds it, and packs
-an apk that fits every processor. Nothing in the tree changes. --review writes
+the firmware or a Flint, gives everything the name LinkUI, builds it, and packs
+an apk that fits every processor. LinkUI was MilkUI: the package, its folders and its
+settings are still called milkui, so that a router that has MilkUI just updates. Nothing in the tree changes. --review writes
 the checksums in reviewed.txt again, after you looked at what changed.
 
 With --key the folder is a whole source: the signed package, the signed list, and
 install.sh. A router trusts it by the public half of the key, which is in both.
 
-It stops when something of the Flint is left in the result.
+It stops when something of the firmware or the Flint is left in the result.
 """
 
 from __future__ import annotations
@@ -37,12 +38,13 @@ SOURCE = ROOT / "package/milkflint/milkflint-ui/files"
 VERSION = (HERE / "version").read_text().strip()
 
 ALPINE = "alpine:3.23"
-# where routers get MilkUI, and the key they know it by
-ADDRESS = "https://raw.githubusercontent.com/REFFIXX/MilkUI/apk"
+# where routers get LinkUI, and the key they know it by
+ADDRESS = "https://raw.githubusercontent.com/REFFIXX/LinkUI/apk"
 PUBLIC_KEY = HERE / "milkui.pem"
 # In this order. The files that describe each router keep its real name.
 WORDS = [
-    ("REFFIXX/MilkFlint4", "REFFIXX/MilkUI"), ("flint4-home", "router-home"), ("Milkflint", "Milkui"),
+    # what people read, and then what a router with MilkUI has in its settings already
+    ("LinkWRT", "LinkUI"), ("flint4-home", "router-home"), ("Milkflint", "Milkui"),
     ("MilkFlint4", "MilkUI"), ("milkflint4", "milkui"), ("MILKFLINT4", "MILKUI"),
     ("MilkFlint", "MilkUI"), ("milkflint", "milkui"), ("MILKFLINT", "MILKUI"),
     ("Flint 4", "Router"), ("GL-BE14000", "this router"), ("MT7988A", "a router"),
@@ -55,7 +57,9 @@ DEPENDS = """luci-base rpcd rpcd-mod-file rpcd-mod-iwinfo rpcd-mod-luci rpcd-mod
     uhttpd uhttpd-mod-ubus uhttpd-mod-ucode ucode ucode-mod-fs ucode-mod-uci ucode-mod-ubus ucode-mod-uloop
     ucode-mod-io ucode-mod-resolv ucode-mod-nl80211 ucode-mod-socket ucode-mod-rtnl""".split()
 # What must not be in the result: a name, an image or a link of the firmware.
-LEFTOVERS = re.compile(rb"milk-?flint|flint ?4|be14000|MT7988", re.I)
+LEFTOVERS = re.compile(rb"milk-?flint|linkwrt|flint ?4|be14000|MT7988", re.I)
+# How the pages and the updater tell an image of LinkWRT from others: they need its name.
+ITS_FILES = (rb"wanted = `linkwrt-${", rb"/^(?:linkwrt|milk(?:flint|beryl|brume))/i", rb"/linkwrt|milk(?:flint|beryl|brume)/")
 MODULES = {"fs", "uci", "ubus", "uloop", "io", "resolv", "nl80211", "socket", "rtnl"}
 
 
@@ -188,13 +192,13 @@ def lay_out(work: Path, dist: Path, address: str, public_key: str) -> Path:
     for_older_ucode([root / "usr", root / "www/cgi-bin"], "/usr/libexec/milkui")
     put(own / "luci-closed.uc", root / "usr/share/milkui/luci-closed.uc")
     put(own / "first-start", root / "etc/uci-defaults/90-milkui", 0o755)
-    # the source, and what gets MilkUI again after an upgrade of OpenWrt took the package away
+    # the source, and what gets LinkUI again after an upgrade of OpenWrt took the package away
     put(own / "back", root / "etc/init.d/milkui-back", 0o755)
     for name, text in (("etc/apk/keys/milkui.pem", public_key), ("etc/apk/repositories.d/milkui.list", f"{address}/packages.adb\n")):
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         (root / name).write_text(text)
     with open(root / "lib/upgrade/keep.d/milkui", "a") as keep:
-        keep.write("# So that MilkUI comes back after an upgrade of OpenWrt.\n/etc/init.d/milkui-back\n/etc/rc.d/S99milkui-back\n/etc/apk/keys/milkui.pem\n/etc/apk/repositories.d/milkui.list\n")
+        keep.write("# So that LinkUI comes back after an upgrade of OpenWrt.\n/etc/init.d/milkui-back\n/etc/rc.d/S99milkui-back\n/etc/apk/keys/milkui.pem\n/etc/apk/repositories.d/milkui.list\n")
     return root
 
 
@@ -212,6 +216,8 @@ def problems(root: Path) -> list[str]:
             around = data[max(0, found.start() - 30) : found.end() + 30].decode("utf8", "replace").replace("\n", " ")
             # the program of another package, and how an image of GL.iNet is told from one of OpenWrt
             if data[found.start() : found.end() + 6] == b"flint4-geoip" or b"(?:gl-)?be14000-" in data[found.start() - 9 : found.end() + 1]:
+                continue
+            if any(its in data[max(0, found.start() - 12) : found.end() + 32] for its in ITS_FILES):
                 continue
             out.append(f"{name}: …{around}…")
         for module in re.findall(rb"^import .* from '([a-z0-9]+)';", data, re.M):
@@ -234,7 +240,7 @@ def problems(root: Path) -> list[str]:
 
 def inspect(root: Path) -> None:
     if found := problems(root):
-        fail(f"{len(found)} things that MilkUI must not have:\n  " + "\n  ".join(found[:40]))
+        fail(f"{len(found)} things that LinkUI must not have:\n  " + "\n  ".join(found[:40]))
 
 
 def apk_command(apk: str, command: list[str], folders: dict[Path, str]) -> None:
@@ -290,7 +296,7 @@ def pack(work: Path, root: Path, apk: str, out: Path, version: str) -> Path:
     command = [apk, "mkpkg", "--files", str(root), "--output", str(package)]
     for key, value in {
         "name": "milkui", "version": version, "arch": "noarch", "license": "MIT", "origin": "milkui",
-        "description": "MilkUI: a web interface for OpenWrt", "url": "https://github.com/REFFIXX/MilkUI",
+        "description": "LinkUI: a web interface for OpenWrt", "url": "https://github.com/REFFIXX/LinkUI",
         "depends": " ".join(DEPENDS),
     }.items():
         command += ["--info", f"{key}:{value}"]
@@ -319,7 +325,7 @@ def age(package: str) -> tuple[int, ...]:
     """To sort milkui-0.1.0_beta3-r1.apk and others, oldest first. Not by a date: each release signs them all again."""
     found = re.fullmatch(r"milkui-(\d+)\.(\d+)\.(\d+)(?:_(alpha|beta|rc)(\d+))?-r(\d+)\.apk", package)
     if not found:
-        fail(f"{package} is no version of MilkUI")
+        fail(f"{package} is no version of LinkUI")
     major, minor, patch, stage, number, build = found.groups()
     return (int(major), int(minor), int(patch), ["alpha", "beta", "rc", None].index(stage), int(number or 0), int(build))
 
@@ -336,7 +342,7 @@ def self_test() -> None:
             fail(f"{script.name} ignores TERM")
     with tempfile.TemporaryDirectory() as folder:
         for name, text, bad in (
-            ("www/x.js", "see github.com/REFFIXX/MilkFlint4", True), ("www/x.js", "The Flint 4 has", True), ("www/x.js", "MilkUI", False),
+            ("www/x.js", "see github.com/REFFIXX/MilkFlint4", True), ("www/x.js", "LinkWRT restarts", True), ("www/x.js", "x=/linkwrt|milk(?:flint|beryl|brume)/.test(n)", False), ("www/x.js", "get linkwrt-4.0.0", True), ("www/x.js", "The Flint 4 has", True), ("www/x.js", "LinkUI", False),
             ("usr/libexec/milkui/x", "import { connect } from 'uclient';", True), ("usr/libexec/milkui/x", "import { open } from 'fs';", False),
             ("etc/uci-defaults/91-x", "exit 0", True), ("www/cgi-bin/luci", "", True), ("etc/profile.d/x", "#!/bin/sh", True),
             ("usr/share/milkui/luci-closed.uc", "global.handle_request = 1;", True), ("usr/share/milkui/luci-closed.uc", "{%\nglobal.handle_request = 1;", False),
@@ -375,7 +381,7 @@ def main() -> None:
         if options.key:
             public_key = subprocess.run(["openssl", "ec", "-in", options.key, "-pubout"], check=True, capture_output=True, text=True).stdout
             if options.source == ADDRESS and public_key != PUBLIC_KEY.read_text():
-                fail("this is not the key that routers know MilkUI by")
+                fail("this is not the key that routers know LinkUI by")
         root = lay_out(work, build_ui(work), options.source, public_key)
         inspect(root)
         size = sum(p.stat().st_size for p in root.rglob("*") if p.is_file())

@@ -1,4 +1,4 @@
-// Opens every page of MilkUI in a browser, and saves on some: node pages.mjs WEB-PORT SLOWNESS
+// Opens every page of LinkUI in a browser, and saves on some: node pages.mjs WEB-PORT SLOWNESS
 // KIND (run.py). With SHOTS=FOLDER it keeps a picture of each page.
 import { execSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync } from "node:fs";
@@ -650,9 +650,9 @@ async function router() {
   );
   await page.getByText("opens LuCI").first().waitFor();
   await page.getByRole("combobox", { name: "Start page" }).click();
-  await page.getByRole("option", { name: "MilkUI" }).click();
+  await page.getByRole("option", { name: "LinkUI" }).click();
   check(
-    "and MilkUI again",
+    "and LinkUI again",
     await until(() =>
       sh("uci -q get uhttpd.main.index_page").startsWith("milkui.html"),
     ),

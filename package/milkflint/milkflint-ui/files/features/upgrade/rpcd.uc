@@ -86,7 +86,7 @@ function get_image(url, sum, size) {
 // The newest release of this firmware, and its image for this router. Nothing in the answer is
 // trusted: the file has to be one of our own releases, by its address and its name.
 function newest_firmware() {
-	// glinet,gl-be14000 -> gl-be14000, as in the name of our file
+	// glinet,gl-mt6000 -> gl-mt6000, as in the name of our file
 	const board = match(trim(readfile('/tmp/sysinfo/board_name') ?? ''), /^glinet,(gl-[a-z0-9-]+)$/s)?.[1] ?? '';
 	const running = match(readfile('/etc/openwrt_release') ?? '', /DISTRIB_RELEASE=.([0-9.]+(-beta[0-9]+)?)/)?.[1] ?? '';
 	let answer = null;

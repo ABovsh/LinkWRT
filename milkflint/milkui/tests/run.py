@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install MilkUI on a plain OpenWrt and see that it is a good guest.
+"""Install LinkUI on a plain OpenWrt and see that it is a good guest.
 
     python3 run.py APK [NEXT-APK] [--machine x86|squash|oldest|mips|arm] [--part guest|owner|pages|wifi|radios|ap] [--images FOLDER]
     python3 run.py SOURCE-FOLDER --part install [--machine x86|mips|arm]
@@ -14,7 +14,7 @@ the overlay that most routers have (squash), a small MIPS router, or an ARM one.
   radios  the same on a router with three radios, one for each band
   ap      the same on a simple access point: one network, no DHCP, no firewall
   install the line of the README, with a source of build.py --key: the question, each reason to say
-          no, an update, a wrong key, an upgrade of OpenWrt (x86) after which MilkUI comes back
+          no, an update, a wrong key, an upgrade of OpenWrt (x86) after which LinkUI comes back
 """
 
 from __future__ import annotations
@@ -275,7 +275,7 @@ class Router:
         return out
 
     def state(self) -> dict[str, str]:
-        """All that belongs to the owner, as text for each subject. rc.button/BTN_0 is MilkUI's: OpenWrt has no such file."""
+        """All that belongs to the owner, as text for each subject. rc.button/BTN_0 is LinkUI's: OpenWrt has no such file."""
         out = self.sh(
             r"""
             for f in /etc/config/*; do n=${f##*/}; [ $n = milkui ] || { echo "@@config $n"; uci export $n; }; done
@@ -300,7 +300,7 @@ class Router:
 
 
 def same(text: str, before: dict[str, str], now: dict[str, str], ours: bool) -> None:
-    """ours: MilkUI is there, so the web server may have its start page and programs of it run."""
+    """ours: LinkUI is there, so the web server may have its start page and programs of it run."""
     problems = []
     for name in sorted({*before, *now}):
         a, b = before.get(name, ""), now.get(name, "")
@@ -321,12 +321,12 @@ def start_pages(router: Router, mode: str, when: str) -> None:
     page = router.web("/milkui/")
     check(f"{when}: /milkui/ opens", page[0] == 200 and "<script" in page[2], str(page)[:200])
     if mode == "milkui":
-        check(f"{when}: the router's address opens MilkUI", status == 200 and "milkui" in text, text[:300])
+        check(f"{when}: the router's address opens LinkUI", status == 200 and "milkui" in text, text[:300])
         if router.machine == "oldest":
             # its web server does not start with the uhttpd-mod-ucode of today (start-page)
             check(f"{when}: LuCI stays open on this old version", luci[0] in (200, 403) and "luci" in luci[2].lower(), str(luci)[:200])
         else:
-            check(f"{when}: LuCI leads to MilkUI", luci[0] == 303 and luci[1] == "/milkui/", str(luci)[:200])
+            check(f"{when}: LuCI leads to LinkUI", luci[0] == 303 and luci[1] == "/milkui/", str(luci)[:200])
     else:
         check(f"{when}: the router's address opens LuCI", status == 200 and "cgi-bin/luci" in text, text[:300])
         check(f"{when}: LuCI opens", luci[0] in (200, 403) and "luci" in luci[2].lower(), str(luci)[:200])
@@ -348,7 +348,7 @@ def guest(router: Router, apk: Path, following: Path | None, owner: bool) -> Non
         router.restart()
     before = router.state()
     out = router.install(apk)
-    if not check("MilkUI installs", "status 0" in out and "rror" not in out, out[-1500:]):
+    if not check("LinkUI installs", "status 0" in out and "rror" not in out, out[-1500:]):
         return
     start_pages(router, "milkui", "installed")
     others = router.sh("sed 's/$//' /lib/apk/packages/milkui.list | while read -r f; do case $f in /etc/uci-defaults/*) continue;; esac; [ -e \"$f\" ] || echo \"$f is not there\"; [ ! -e \"$f\" ] || [ \"$(stat -c %u:%g \"$f\" 2>/dev/null || ls -ln \"$f\" | awk '{print $3\":\"$4}')\" = 0:0 ] || echo \"$f is not of root\"; done")
@@ -357,12 +357,12 @@ def guest(router: Router, apk: Path, following: Path | None, owner: bool) -> Non
     same("the install changes nothing of the router", before, router.state(), True)
     router.restart()
     start_pages(router, "milkui", "after a restart")
-    same("a restart with MilkUI changes nothing of the router", before, router.state(), True)
+    same("a restart with LinkUI changes nothing of the router", before, router.state(), True)
 
     answer = ubus(router, "milkui.luci enable", {"minutes": 60})
     status = router.web("/cgi-bin/luci/")
     check("LuCI Access opens LuCI", answer.get("enabled") is True and status[0] in (200, 403) and "luci" in status[2].lower(), f"{answer} {status}"[:300])
-    check("and the start page stays MilkUI", "milkui" in router.web("/")[2])
+    check("and the start page stays LinkUI", "milkui" in router.web("/")[2])
     ubus(router, "milkui.luci disable", {})
     start_pages(router, "milkui", "LuCI Access off again")
 
@@ -379,20 +379,20 @@ def guest(router: Router, apk: Path, following: Path | None, owner: bool) -> Non
         start_pages(router, "luci", "after an update")
         same("an update changes nothing of the router", before, router.state(), True)
     ubus(router, "milkui.luci set_start", {"start": "milkui"})
-    start_pages(router, "milkui", "MilkUI again")
+    start_pages(router, "milkui", "LinkUI again")
 
     # an OpenWrt upgrade keeps /etc and takes the package away
     router.sh("mkdir /tmp/away; mv /www/milkui.html /usr/share/milkui/luci-closed.uc /tmp/away; /etc/init.d/uhttpd restart; sleep 2")
     text, luci = router.web("/")[2], router.web("/cgi-bin/luci/")
-    check("when an OpenWrt upgrade takes MilkUI away, LuCI is there", "cgi-bin/luci" in text and luci[0] in (200, 403), f"{text[:200]} {luci[:2]}")
+    check("when an OpenWrt upgrade takes LinkUI away, LuCI is there", "cgi-bin/luci" in text and luci[0] in (200, 403), f"{text[:200]} {luci[:2]}")
     router.sh("mv /tmp/away/milkui.html /www/; mv /tmp/away/luci-closed.uc /usr/share/milkui/; /etc/init.d/uhttpd restart")
 
     out = router.sh("apk del milkui 2>&1; echo status $?", seconds=60)
     time.sleep(5 * router.slow)
-    check("MilkUI can be removed", "status 0" in out and "rror" not in out, out[-800:])
+    check("LinkUI can be removed", "status 0" in out and "rror" not in out, out[-800:])
     same("the removal leaves the router as it was", before, router.state(), False)
     left = router.sh("find / -xdev \\( -name '*milkui*' -o -path /etc/rc.button/BTN_0 \\) ! -path '/proc/*' ! -path '/etc/config/*' ! -path '/etc/milkui*' ! -path '/overlay/*' ! -path '/tmp/*' 2>/dev/null; ps w | grep '[m]ilkui' | grep -v ' ash -c '")
-    check("and nothing of MilkUI but its settings", left == "", left)
+    check("and nothing of LinkUI but its settings", left == "", left)
     status, _, text = router.web("/")
     check("and LuCI is the start page", "cgi-bin/luci" in text and router.web("/cgi-bin/luci/")[0] in (200, 403), text[:200])
     router.restart()
@@ -406,14 +406,14 @@ def pages(router: Router, apk: Path, kind: str) -> None:
         router.restart()
     before = router.state()
     out = router.install(apk)
-    if not check("MilkUI installs", "status 0" in out, out[-1500:]):
+    if not check("LinkUI installs", "status 0" in out, out[-1500:]):
         return
     same("the install changes nothing of the router", before, router.state(), True)
     run = subprocess.run(["node", HERE / "pages.mjs", str(router.web_port), str(router.slow), kind], env={**os.environ, "PASSWORD": PASSWORD, "SSH": f"ssh -q -p {router.ssh_port} -i {router.key} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@127.0.0.1"})
     check("the pages", run.returncode == 0)
     if kind != "pages":
         return
-    # the page tests of the firmware, with MilkUI's names: one test for both
+    # the page tests of the firmware, with LinkUI's names: one test for both
     sys.path.insert(0, str(HERE.parent))
     import build  # noqa: PLC0415
 
@@ -564,7 +564,7 @@ def install(router: Router, folder: Path, images: Path) -> None:
                     break
             except subprocess.TimeoutExpired:
                 continue
-        check("the upgrade took MilkUI away", gone)
+        check("the upgrade took LinkUI away", gone)
         text, luci = router.web("/")[2], router.web("/cgi-bin/luci/")
         check("until it is back, LuCI is there", "cgi-bin/luci" in text and luci[0] in (200, 403), f"{text[:200]} {luci[:2]}")
         time.sleep(15)
@@ -574,7 +574,7 @@ def install(router: Router, folder: Path, images: Path) -> None:
             if router.sh("cat /usr/share/milkui/addon 2>/dev/null") == newest:
                 break
         else:
-            check("MilkUI comes back by itself", False, router.sh("ps w | grep -i milkui; cat /tmp/milkui-back.log; logread | grep -v dropbear | tail -20"))
+            check("LinkUI comes back by itself", False, router.sh("ps w | grep -i milkui; cat /tmp/milkui-back.log; logread | grep -v dropbear | tail -20"))
         time.sleep(6)
         start_pages(router, "milkui", "back after the upgrade")
         check("with its settings", router.sh("uci -q get milkui.mine.kept") == "1", router.sh("cat /etc/config/milkui"))
@@ -583,14 +583,14 @@ def install(router: Router, folder: Path, images: Path) -> None:
 
 
 def live(router: Router) -> None:
-    """What people get now: the line of the README in REFFIXX/MilkUI, from the internet."""
-    readme = urllib.request.urlopen("https://raw.githubusercontent.com/REFFIXX/MilkUI/main/README.md", timeout=30).read().decode()
+    """What people get now: the line of the README in REFFIXX/LinkUI, from the internet."""
+    readme = urllib.request.urlopen("https://raw.githubusercontent.com/REFFIXX/LinkUI/main/README.md", timeout=30).read().decode()
     line = re.search(r"^sh -c .*install\.sh.*$", readme, re.M)
     if not check("the README has the line to install", line is not None):
         return
     before = router.state()
     out = router.sh(f"{line[0]} sh replace </dev/null 2>&1; echo status $?", seconds=170)
-    check("the line installs MilkUI", "status 0" in out, out[-900:])
+    check("the line installs LinkUI", "status 0" in out, out[-900:])
     start_pages(router, "milkui", "from the internet")
     print("   " + router.sh("apk list -I milkui"))
     check("removed", "status 0" in router.sh("apk del milkui >/dev/null 2>&1; echo status $?"))

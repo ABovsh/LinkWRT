@@ -1,6 +1,6 @@
-# The plain OpenWrt that MilkUI is tested on: its name here, the sha256 of the download, where it is
+# The plain OpenWrt that LinkUI is tested on: its name here, the sha256 of the download, where it is
 # from. For a newer OpenWrt, change all lines together (sha256sums is in the same folder there).
-# Only oldest.img stays: the first OpenWrt that MilkUI says it runs on, with an older ucode.
+# Only oldest.img stays: the first OpenWrt that LinkUI says it runs on, with an older ucode.
 x86.img  968ef1e1c9aaa312048a13f175c9fe98de758b304fffa08cb9e61e182fca4821  https://downloads.openwrt.org/releases/25.12.7/targets/x86/64/openwrt-25.12.7-x86-64-generic-ext4-combined.img.gz
 mips.img  04d97404f0e1ac28d913c717919fa212bf82b26232bbac0b5c11034f9d0e5d16  https://downloads.openwrt.org/releases/25.12.7/targets/malta/le/openwrt-25.12.7-malta-le-rootfs-ext4.img.gz
 mips.kernel  d7e4f95c8b4c29ef07816ae3642028219c2ba3b021ab47be7b475645e062f6e6  https://downloads.openwrt.org/releases/25.12.7/targets/malta/le/openwrt-25.12.7-malta-le-vmlinux.elf

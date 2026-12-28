@@ -10,7 +10,7 @@ CLOSED='/cgi-bin/luci=/usr/share/milkflint/luci-closed.uc'
 LUCI='/cgi-bin/luci=/usr/share/ucode/luci/uhttpd.uc'
 
 # An older OpenWrt gets uhttpd-mod-ucode newer than its web server, and with the two together the
-# web server does not start: no MilkUI and no LuCI. So the script is tried first, on a port that
+# web server does not start: no LinkUI and no LuCI. So the script is tried first, on a port that
 # only this router reaches. When it does not answer, LuCI stays open.
 answers() {
 	# the first start of an image: no network yet, and an image has the two of one kind

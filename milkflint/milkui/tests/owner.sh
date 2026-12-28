@@ -1,4 +1,4 @@
-# A router whose owner has set things up before MilkUI came (run.py, part "owner").
+# A router whose owner has set things up before LinkUI came (run.py, part "owner").
 apk update >/dev/null 2>&1
 apk add banip nlbwmon miniupnpd-nftables sqm-scripts >/tmp/apk.log 2>&1 || { tail -n 5 /tmp/apk.log; exit 1; }
 uci set banip.global.ban_enabled=1
