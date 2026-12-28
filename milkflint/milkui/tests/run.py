@@ -102,6 +102,29 @@ class Router:
         shutil.copyfile(images / f"{machine}.img", self.disk)
         self.kernel = images / f"{machine}.kernel"
         self.process = None
+        self.key_presses, self.console_text = b"\n", ""
+
+    def keep_awake(self) -> None:
+        """An emulated ARM machine with nothing to do can stop: no line in its log for nine minutes, and at
+        the first key on the console it goes on. So a key is pressed there every few seconds."""
+        process = self.process
+        while process.poll() is None:
+            try:
+                with socket.socket(socket.AF_UNIX) as con:
+                    con.connect(str(self.console))
+                    con.settimeout(3)
+                    while True:
+                        try:
+                            # what it prints has to be read, or the console fills up
+                            if not (text := con.recv(65536)):
+                                break
+                            self.console_text = (self.console_text + text.decode("utf8", "replace"))[-4000:]
+                        except TimeoutError:
+                            con.sendall(self.key_presses)
+                            self.key_presses = b"\n"
+            except OSError:
+                pass
+            time.sleep(1)
 
     def start(self) -> None:
         nic = "pcnet" if self.machine == "mips" else "virtio-net-pci"
@@ -180,15 +203,14 @@ class Router:
             time.sleep(0.6)
         if not until("DONE", 60 * self.slow):
             raise SystemExit("The first settings were not taken:\n" + seen[-1500:])
+        con.close()
+        threading.Thread(target=self.keep_awake, daemon=True).start()
         try:
             self.wait()
         except SystemExit as gone:
-            seen = ""
-            con.sendall(b"ip -br addr; uci show network; logread | tail -n 25; echo EN''D\n")
-            until("END", 20)
-            raise SystemExit(f"{gone}. Its console:\n{seen[-4000:]}") from None
-        finally:
-            con.close()
+            self.key_presses = b"ip addr; uci show network; logread | tail -n 25\n"
+            time.sleep(5 * self.slow)
+            raise SystemExit(f"{gone}. Its console:\n{self.console_text}") from None
 
     def sh(self, command: str, data: bytes | None = None, seconds: int = 100) -> str:
         run = subprocess.run(
