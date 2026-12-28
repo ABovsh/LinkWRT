@@ -80,7 +80,9 @@ test('Back to LAN leaves nothing behind', () => {
   assert.deepEqual([...list(named(back.network, 'br'), 'ports')].sort(), ['lan1', 'lan2']);
   assert.equal(named(back.network, SECOND), undefined);
   assert.deepEqual(back.firewall, before.firewall);
-  assert.deepEqual(back.mwan3, before.mwan3);
+  // Multi-WAN still runs: without a last resort it would refuse all IPv6 (issue 151)
+  const mwan3 = before.mwan3.map((s) => (s['.name'] === 'balanced' ? { ...s, last_resort: 'default' } : s));
+  assert.deepEqual(back.mwan3, mwan3);
   assert.deepEqual(removeSecondPortChanges(back), []);
 });
 
