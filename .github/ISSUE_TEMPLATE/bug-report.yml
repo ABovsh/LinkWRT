@@ -1,0 +1,83 @@
+name: Bug report
+description: Something in MilkFlint4 does not work on a Flint 4 (GL-BE14000)
+type: Bug
+labels:
+  - bug
+  - "board:triage"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write one report for each problem. The [contribution guide](https://github.com/REFFIXX/MilkFlint4/blob/main/CONTRIBUTING.md#report-a-bug) shows an example of a useful report.
+
+        **This report is public.** Remove passwords, keys, tokens, Wi-Fi names, and public IP addresses.
+  - type: input
+    id: versions
+    attributes:
+      label: MilkFlint4 version
+      description: See System → About This Router.
+      placeholder: "3.2.11"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install this version?
+      options:
+        - Upgrade, with Keep settings on
+        - Upgrade or first install, with Keep settings off
+        - I built the image myself
+        - I do not know
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Write each click and each value. Include the settings that are different from the defaults.
+      placeholder: |
+        1. Open the page ...
+        2. Set ... to ...
+        3. Save
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened?
+      description: Copy the exact error text. Tell us if it occurs each time or only sometimes.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: changes
+    attributes:
+      label: Did it work before? What changed?
+      description: For example, the last version that worked, a new setting, or a package that you added.
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Logs, report, and screenshots
+      description: >-
+        For network problems, attach the file from Speed & Latency → Network Diagnostics → Download redacted report.
+        For other problems, copy the related lines from System → Logs. Read them before you post.
+  - type: textarea
+    id: diffconfig
+    attributes:
+      label: Build configuration for self-built images
+      description: If you built the image yourself, include the output of ./scripts/diffconfig.sh.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send
+      options:
+        - label: I searched the open and closed issues.
+          required: true
+        - label: I removed private data from the text, the files, and the screenshots.
+          required: true

@@ -1,0 +1,29 @@
+{
+  "devices": ["glinet_gl-be14000"],
+  "ports": ["sfp", "wan", "lan2", "lan3", "lan4", "lan5", "lan6", "lan7", "lan8", "lan9"],
+  "wan": "wan",
+  "wifi": ["2g", "5g", "6g"],
+  "mlo": true,
+  "screen": true,
+  "fan_steps": true,
+  "hardware": [
+    "glinet-panel-ui",
+    "kmod-backlight-pwm",
+    "kmod-drm-panel-mipi-dbi",
+    "kmod-hwmon-pwmfan",
+    "kmod-i2c-gpio",
+    "kmod-input-touchscreen-hynitron-cst3530",
+    "kmod-mt7996-233-firmware",
+    "kmod-mt7996-firmware",
+    "kmod-mt7996-firmware-common",
+    "kmod-mt7996e",
+    "kmod-phy-realtek",
+    "kmod-sfp",
+    "milkflint4-lcd-control",
+    "mipi-dbi-glinet-gl-be14000",
+    "mt7988-wo-firmware",
+    "rtl8261c-firmware",
+    "rtl826x-firmware",
+    "udhcpsnoop"
+  ]
+}
