@@ -288,7 +288,7 @@ def pack(work: Path, root: Path, apk: str, out: Path, version: str) -> Path:
         "pre-deinstall": start + "/usr/libexec/milkui/start-page remove\n/usr/libexec/milkui/firewall-log-rules remove\nrm -f /etc/sysctl.d/99-milkui-tuning.conf\ndefault_prerm\n",
         "post-deinstall": "#!/bin/sh\nrm -rf /tmp/milkui /root/milkui-* /usr/share/milkui/geoip\nrmdir /usr/share/milkui 2>/dev/null\n"
         # the timer of LuCI Access, and the two lines that fw4 took in from /usr/share/nftables.d
-        "kill $(pgrep -f 'milkui[.]luci[.]until') 2>/dev/null\nnft list ruleset 2>/dev/null | grep -q MilkUI && /etc/init.d/firewall reload >/dev/null 2>&1\n"
+        "kill $(pgrep -f 'milkui[.]luci[.]until') 2>/dev/null\nnft list ruleset 2>/dev/null | grep -qE 'LinkUI|MilkUI' && /etc/init.d/firewall reload >/dev/null 2>&1\n"
         "(sleep 2; /etc/init.d/uhttpd restart; killall -HUP rpcd) >/dev/null 2>&1 &\n",
     }
     out.mkdir(parents=True, exist_ok=True)

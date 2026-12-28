@@ -306,7 +306,7 @@ def same(text: str, before: dict[str, str], now: dict[str, str], ours: bool) -> 
         a, b = before.get(name, ""), now.get(name, "")
         if ours and name in ("config uhttpd", "firewall"):
             b = b.replace("'milkui.html ", "'")
-            b = "\n".join(line for line in b.splitlines() if "milkui" not in line.lower() and not (USUAL in line and USUAL not in a))
+            b = "\n".join(line for line in b.splitlines() if "milkui" not in line.lower() and '"LinkUI: ' not in line and not (USUAL in line and USUAL not in a))
         if a.split("\n") != b.split("\n"):
             lines = [d for d in difflib.unified_diff(a.splitlines(), b.splitlines(), lineterm="", n=0) if not d.startswith(("---", "+++", "@@"))]
             lines = [d for d in lines if len(d) > 1]
@@ -467,9 +467,10 @@ def install(router: Router, folder: Path, images: Path) -> None:
     before = router.state()
 
     def refuses(text: str, change: str, back: str, words: str, how: str = f"{run} sh replace") -> None:
-        router.sh(change)
+        # ssh with no command opens a shell, and that can wait for ever
+        router.sh(change or ":")
         out = router.sh(f"{how} </dev/null; echo status $?", seconds=90)
-        router.sh(back)
+        router.sh(back or ":")
         left = router.sh("ls /etc/apk/keys/milkui.pem /etc/apk/repositories.d/milkui.list /www/milkui.html /etc/config/milkui 2>/dev/null")
         check(f"it says no: {text}", words in out and "status 1" in out and left == "", f"{out[-500:]} {left}")
 
