@@ -11,6 +11,7 @@ import { bool, type Change, list, type Section, str } from '@/lib/api/uci';
 import { addIntercept, interceptSection } from '../dns/intercept';
 import { keyError } from '../wifi/security';
 import { defaultGuestLabel, type GuestId, guestBridge, isIotNetwork } from './guest';
+import type { Places } from './places';
 
 /** Where a new guest network's addresses start. */
 export const ADDRESSES = [
@@ -160,6 +161,8 @@ export interface GuestData {
   network?: readonly Section[];
   /** The DNS page catches devices that use their own DNS: each guest network gets its redirect too. */
   dnsIntercept: boolean;
+  /** Only with MediaTek's own driver: what it has left for more networks. */
+  places?: Places;
 }
 
 /**
@@ -332,6 +335,18 @@ export function validate(f: NetForm, net: NetData, d: GuestData, others: readonl
       e[`${id}-${r.name}-bssid`] = 'Enter a unicast address like 02:11:22:33:44:55, or leave it blank.';
   }
   return e;
+}
+
+/** The networks that find no place in the driver any more, in the order of the page, by the radio that is full. */
+export function noPlace(forms: readonly NetForm[], d: GuestData): Partial<Record<GuestId, Radio>> {
+  const full: Partial<Record<GuestId, Radio>> = {};
+  for (const r of d.places === undefined ? [] : d.radios) {
+    const more = forms.filter(
+      (f) => f.enabled && f.bands[r.name] === true && d.nets.find((n) => n.id === f.id)?.aps[r.name] === undefined,
+    );
+    for (const f of more.slice(d.places?.[r.name]?.length ?? 0)) full[f.id] ??= r;
+  }
+  return full;
 }
 
 function encryptionOf(c: Creds): string {

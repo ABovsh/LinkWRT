@@ -59,7 +59,7 @@ test('a package is missing only when the router says so', () => {
 
 test('without apk there is no page that installs an image or a package', () => {
   const old = pages({ ...bare, quirks: ['no-apk'] });
-  assert.ok(!old.includes('upgrade') && !old.includes('packages'));
+  assert.ok(!old.includes('upgrade') && !old.includes('cloudflared') && old.includes('packages'));
   assert.ok(old.includes('backup-reset'));
   assert.ok(pages(bare).includes('upgrade'));
 });

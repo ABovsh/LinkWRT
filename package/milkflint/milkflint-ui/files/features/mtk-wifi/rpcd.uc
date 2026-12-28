@@ -3,7 +3,7 @@
 // router only. GL.iNet's firmware for the Flint 2 has this driver; OpenWrt's own images do not.
 'use strict';
 
-import { chmod, mkdir, readfile, rename, stat, unlink, writefile } from 'fs';
+import { chmod, lsdir, mkdir, readfile, rename, stat, unlink, writefile } from 'fs';
 
 const FOLDER = '/etc/wireless/mediatek/';
 // what the driver runs with: each band as it was before the first change since the start
@@ -66,7 +66,7 @@ function status() {
 			standard: parse(readfile('/rom' + files[i]))
 		});
 	}
-	return { bands };
+	return { bands, names: sort(filter(lsdir('/sys/class/net') ?? [], (n) => match(n, /^rax?[0-9]+$/s))) };
 }
 
 function set(band, wanted) {

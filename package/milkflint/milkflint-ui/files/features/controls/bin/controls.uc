@@ -140,7 +140,9 @@ export function set_lights(on) {
 		c.set('system', name, 'leds_off', '1');
 	if (!c.commit('system'))
 		return false;
-	system(`/etc/init.d/led ${on ? 'turnon' : 'turnoff'} >/dev/null 2>&1`);
+	// on GL.iNet's firmware OpenWrt's own is too old for this
+	const service = access('/etc/init.d/milkflint-led') ? 'milkflint-led' : 'led';
+	system(`/etc/init.d/${service} ${on ? 'turnon' : 'turnoff'} >/dev/null 2>&1`);
 	return true;
 };
 

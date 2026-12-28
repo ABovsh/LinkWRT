@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { bcryptHash } from '@/lib/bcrypt';
 import { sharedCall } from '@/lib/shared-call';
 import { call } from '@/lib/ubus';
 
@@ -189,7 +190,9 @@ export type SetupChoice = { routerLogin: true } | { routerLogin: false; user: st
 export async function setupAdGuard(choice: SetupChoice): Promise<void> {
   await act(
     'setup',
-    choice.routerLogin ? { router_login: true } : { router_login: false, user: choice.user, password: choice.password },
+    choice.routerLogin
+      ? { router_login: true }
+      : { router_login: false, user: choice.user, hash: await bcryptHash(choice.password) },
   );
 }
 
@@ -204,7 +207,7 @@ export async function setFallback(on: boolean): Promise<void> {
 
 /** Sets a separate AdGuard Home user name and password (turns router login off). */
 export async function setCredentials(user: string, password: string): Promise<void> {
-  await act('credentials', { user, password });
+  await act('credentials', { user, hash: await bcryptHash(password) });
   await logoutAdGuard();
 }
 

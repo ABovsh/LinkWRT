@@ -1,3 +1,4 @@
+import { loadScript } from '@/lib/script';
 import { loginBurrowAccount, type BurrowLoginResponse } from './api';
 
 interface ProtonProofs {
@@ -25,21 +26,6 @@ declare global {
 }
 
 let cryptoLoad: Promise<ProtonSrpLibrary> | undefined;
-
-function loadScript(path: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = new URL(`${import.meta.env.BASE_URL}${path}`, window.location.origin).href;
-    script.onload = () => {
-      resolve();
-    };
-    script.onerror = () => {
-      script.remove();
-      reject(new Error('Could not load Proton SRP support.'));
-    };
-    document.head.append(script);
-  });
-}
 
 async function loadCrypto(): Promise<ProtonSrpLibrary> {
   if (window.ProtonSRP !== undefined) return window.ProtonSRP;

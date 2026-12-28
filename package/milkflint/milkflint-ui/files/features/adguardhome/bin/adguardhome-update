@@ -150,7 +150,7 @@ if (action == 'install' && status.error == null) {
 		if (status.ok && before != null && vcmp(status.installed, before) < 0 && readfile(agh.CONFIG) != null) {
 			const why = [];
 			// stopped first: stopping, it may write them again
-			system('/etc/init.d/adguardhome stop');
+			system(`/etc/init.d/${agh.SERVICE} stop`);
 			const text = readfile(agh.CONFIG);
 			const fixed = agh.settings_for_installed(text, why);
 			if (fixed != null && fixed != text) {
@@ -170,7 +170,7 @@ if (action == 'install' && status.error == null) {
 				status.log = substr(trim(`${status.log}\n${join('\n', why)}`), -2000);
 		}
 		if (agh.cmd('uci -q get adguardhome.config.enabled') == '1')
-			system('/etc/init.d/adguardhome restart');
+			system(`/etc/init.d/${agh.SERVICE} restart`);
 		system(`rm -f ${PAUSE}`);
 	}
 }

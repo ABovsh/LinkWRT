@@ -4,7 +4,7 @@
 		"read": {
 			"ubus": {
 				"mwan3": [ "status" ],
-				"milkflint.mwan3": [ "service" ]
+				"milkflint.mwan3": [ "service", "status" ]
 			},
 			"uci": [ "mwan3" ]
 		},

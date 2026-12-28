@@ -145,6 +145,11 @@ export function useWifi(): boolean {
   return fits({ wifi: true }, useDevice());
 }
 
+/** False with opkg, the package manager of an OpenWrt before 25.12, as in GL.iNet's own firmware. */
+export function useApk(): boolean {
+  return fits({ apk: true }, useDevice());
+}
+
 /** False with a Wi-Fi driver of a maker's own: it counts power in percent, and has no Multi-Link or radar report. */
 export function useKernelWifi(): boolean {
   return fits({ mac80211: true }, useDevice());

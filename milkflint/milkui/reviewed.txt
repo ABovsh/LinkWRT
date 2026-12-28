@@ -3,7 +3,7 @@
 # when the file changed since: then look whether it is right on a router that is not ours.
 #
 # feature/file          sha256 (first 12)   in MilkUI
-adguardhome/init                                               318863ac5829  its owner's until the page is saved (milkflint.theirs); else only while it is on
+adguardhome/init                                               9874fb15c73c  its owner's until the page is saved (milkflint.theirs); else only while it is on
 adguardhome/uci-defaults                                       1c79254cd0ab  not packed; first-start sets the two values
 adguardhome/nftables.d/chain-pre/input/30-milkflint-adguardhome.nft bee9c3aa54b9  only lets in what our own redirect sent there
 airtime/init                                                   c14f7ee2f107  idles until a band is turned on

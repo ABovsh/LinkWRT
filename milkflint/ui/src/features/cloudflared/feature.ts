@@ -11,6 +11,8 @@ export const feature = {
   group: 'vpn',
   order: 50,
   routerOnly: true,
+  // GL.iNet's package lists do not have it, or only a version that this page does not know
+  needs: { apk: true },
   page: lazyPage(
     () => import('./page'),
     (m) => m.CloudflaredPage,

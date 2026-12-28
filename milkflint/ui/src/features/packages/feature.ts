@@ -5,11 +5,10 @@ import type { Feature } from '../types';
 export const feature = {
   id: 'packages',
   title: 'Software & Packages',
-  description: 'Search, install, and remove non-core apk packages safely. Pinned core packages stay locked.',
+  description: 'Search, install, and remove non-core packages safely. Pinned core packages stay locked.',
   icon: PackageIcon,
   group: 'advanced',
   order: 25,
-  needs: { apk: true },
   page: lazyPage(
     () => import('./page'),
     (m) => m.PackagesPage,

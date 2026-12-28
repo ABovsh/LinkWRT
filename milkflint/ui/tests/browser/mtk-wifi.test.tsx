@@ -8,6 +8,7 @@ import { MtkWifiPage } from '@/features/mtk-wifi/page';
 
 const values = { ofdma: 1, mu_mimo: 1, beamforming: 1, twt: 1, spatial_reuse: 1, dtim: 1, beacon: 100, rts: 2347 };
 const state = (): api.MtkStatus => ({
+  names: ['ra0', 'rax0'],
   bands: (['2g', '5g'] as const).map((band) => ({
     band,
     values: { ...values },

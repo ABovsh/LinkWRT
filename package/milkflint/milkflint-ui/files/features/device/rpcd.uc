@@ -57,6 +57,9 @@ function devices() {
 		// any other device is listed too: a port of the board can be one
 		const card = physical && !usb;
 		out[name] = { dsa, physical: card, max: dsa || card ? fastest(name) : null };
+		// an older kernel says it at the other end: the line from the processor to the switch
+		if (access(`${path}/dsa`))
+			conduits[name] = true;
 		if (dsa)
 			for (let lower in glob(`${path}/lower_*`))
 				conduits[substr(basename(lower), 6)] = true;

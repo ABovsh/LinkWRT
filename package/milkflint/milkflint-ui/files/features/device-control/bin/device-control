@@ -173,7 +173,9 @@ if (readfile(dc.LOADED) == null)
 	writefile(dc.LOADED, `${dc.offset(time())}\n`);
 uloop.init();
 timer = uloop.timer(0, tick);
-uloop.signal('SIGHUP', () => { timer.set(0); });
-uloop.signal('SIGTERM', () => { uloop.end(); });
-uloop.signal('SIGINT', () => { uloop.end(); });
+// an older OpenWrt has no signals in uloop, and there the ones of ucode end its wait too
+const on_signal = uloop.signal ?? signal;
+on_signal('SIGHUP', () => { timer.set(0); });
+on_signal('SIGTERM', () => { uloop.end(); });
+on_signal('SIGINT', () => { uloop.end(); });
 uloop.run();

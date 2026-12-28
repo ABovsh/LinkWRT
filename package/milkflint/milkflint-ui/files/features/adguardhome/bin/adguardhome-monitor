@@ -559,8 +559,8 @@ function redirect(on) {
 }
 
 function running() {
-	const svc = agh.ubus_call('service', 'list', { name: 'adguardhome' });
-	for (let name, inst in svc?.adguardhome?.instances ?? {})
+	const svc = agh.ubus_call('service', 'list', { name: agh.SERVICE });
+	for (let name, inst in svc?.[agh.SERVICE]?.instances ?? {})
 		if (inst.running)
 			return true;
 	return false;
@@ -590,12 +590,12 @@ function follow_lan_address() {
 	if (!m || +m[2] != agh.WEB_PORT || index(agh.cmd('ip -4 -o addr show') ?? '', ` ${m[1]}/`) >= 0)
 		return;
 	log(`the router's address changed: AdGuard Home's web interface moves to ${want}`);
-	system('/etc/init.d/adguardhome stop');
+	system(`/etc/init.d/${agh.SERVICE} stop`);
 	const fixed = agh.yaml_set(text, 'http.address', want);
 	if (fixed)
 		agh.write_atomic(agh.CONFIG, fixed, 0o600);
 	system(`chown adguardhome:adguardhome ${agh.CONFIG}`);
-	system('/etc/init.d/adguardhome start');
+	system(`/etc/init.d/${agh.SERVICE} start`);
 }
 
 signal('SIGTERM', () => {
@@ -663,7 +663,7 @@ for (;;) {
 					log('starting AdGuard Home again');
 					state.restarts++;
 					stopped_at = time();
-					system('/etc/init.d/adguardhome start');
+					system(`/etc/init.d/${agh.SERVICE} start`);
 				}
 			}
 		}

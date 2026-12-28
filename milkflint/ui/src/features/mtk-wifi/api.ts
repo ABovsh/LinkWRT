@@ -18,7 +18,11 @@ const bandSchema = z.object({
 });
 export type MtkBand = z.output<typeof bandSchema>;
 
-const statusSchema = z.object({ bands: z.array(bandSchema) });
+const statusSchema = z.object({
+  bands: z.array(bandSchema),
+  /** The interfaces that it made for networks: ra0, rax0… */
+  names: z.array(z.string()),
+});
 export type MtkStatus = z.output<typeof statusSchema>;
 
 export const getMtkWifi = (): Promise<MtkStatus> => call('milkflint.mtk-wifi', 'status', {}, statusSchema);
