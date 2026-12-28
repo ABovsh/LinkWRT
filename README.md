@@ -45,7 +45,7 @@
 The `*` is the version. **Each file is for one router only.** Never put the file of one on another.
 
 > [!NOTE]
-> **LinkWRT 4.0.0** is the first release, for all these routers on the same day ([draft of the notes](docs/RELEASE-4.0.0.md)). There is nothing to download here yet. Until then, get your firmware from [MilkFlint4](https://github.com/REFFIXX/MilkFlint4), [MilkFlint2](https://github.com/REFFIXX/MilkFlint2), [MilkBerylAX](https://github.com/REFFIXX/MilkBerylAX), [MilkBeryl7](https://github.com/REFFIXX/MilkBerylBeryl7), or [MilkBrume2](https://github.com/REFFIXX/MilkBrume2).
+> **LinkWRT 4.0.0** is the first release ([what is in it](docs/RELEASE-4.0.0.md)), and it comes for one router after another. Yours is not on [Releases](https://github.com/REFFIXX/LinkWRT/releases) yet? Then get your firmware from [MilkFlint4](https://github.com/REFFIXX/MilkFlint4), [MilkFlint2](https://github.com/REFFIXX/MilkFlint2), [MilkBerylAX](https://github.com/REFFIXX/MilkBerylAX), [MilkBeryl7](https://github.com/REFFIXX/MilkBerylBeryl7), or [MilkBrume2](https://github.com/REFFIXX/MilkBrume2).
 
 **Your router is not here, or you want to keep its firmware?** Then take only the UI: **[LinkUI](https://github.com/REFFIXX/LinkUI)**.
 
@@ -153,13 +153,21 @@ What a router can do depends on the router: a Brume 2 has no Wi-Fi, and only the
 
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-ab9df2?style=flat-square" alt=""> From Milk to Link</h2>
 
-It comes slowly, so that nobody's router breaks on the way.
+**Milk grew up.** What began as a playful name on firmware for one router is now one project for five. It deserves a name that says what it does, and that you can put on any shelf, at home or at work: **LinkWRT**, the link between you and your network.
 
-- [x] A home, a logo, and a theme of its own, dark and light
-- [x] The Flint 4 moved in, with its history and the fixes people asked for
-- [ ] The Flint 2, Beryl AX, Beryl 7, and Brume 2 move in, one at a time
-- [ ] A way over that keeps the settings of a router with Milk firmware
-- [ ] **LinkWRT 4.0.0**, for all of them
+The look is more professional. The idea is the same as on day one: **a router should be easy.** Clear words, sensible defaults, and a way back when something goes wrong.
+
+| What changes | What stays |
+|---|---|
+| The name, the logo, and a calm new theme, dark and light | The same pages, where you know them |
+| One home and one version for every router | Your settings, when you update the same router |
+| Every fix reaches every router | Open source, no account, no cloud |
+
+And if you love the milk? **Monokai milk** is still there, one click away under the themes. 🥛
+
+- [x] A home, a logo, and a theme of its own
+- [x] The Flint 4, Flint 2, Beryl AX, Beryl 7, and Brume 2 share one source, with the fixes people asked for
+- [ ] **LinkWRT 4.0.0**, one router after another
 
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-66d9ef?style=flat-square" alt=""> Built on</h2>
 
