@@ -28,6 +28,6 @@ Every column needs a real run, not a guess. "Pages" is the finished image looked
 
 - [ ] Fixes and wishes promised for the next Milk release are in, also those reported after 3.2.13
 - [ ] `upstream-watch.py` is quiet, the notes thank everyone by name, README and wiki have the new names and pictures
-- [ ] LinkUI has its own release, or its pages say that it comes later
+- [ ] LinkUI has the theme Link (dark and light) as its default, the new logo, and its own name, looked at on OpenWrt and on GL.iNet's firmware. A router that has MilkUI gets there with an update and keeps its settings and its theme
 - [ ] The old repositories get one last release or a clear note that leads to LinkWRT. Their updaters look only at themselves, so without it nobody hears of LinkWRT
 - [ ] The old READMEs lead here, and nothing in the old repositories is deleted
