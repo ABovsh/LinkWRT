@@ -4,7 +4,9 @@
 'use strict';
 
 import { access, glob, lsdir, mkdir, readfile, rename, rmdir, unlink, writefile } from 'fs';
+import { connect } from 'ubus';
 import { cursor } from 'uci';
+import * as old from '/usr/libexec/milkflint/old-firewall.uc';
 
 export const LOG = '/tmp/milkflint-firewall.log';
 const CHAINS = '/usr/share/nftables.d/chain-post';
@@ -82,7 +84,36 @@ function put(files) {
 	return true;
 }
 
+// With iptables (see old-firewall.uc): at the end of the way, where the firewall turns the packet away.
+function old_rules(zone, s) {
+	const at = [], c = cursor(), bus = connect(), l3 = {};
+	for (let i in bus?.call('network.interface', 'dump')?.interface ?? [])
+		l3[i.interface] = i.l3_device;
+	bus?.disconnect();
+	c.foreach('firewall', 'zone', (z) => {
+		if (z.name != zone)
+			return;
+		for (let n in type(z.network) == 'array' ? z.network : split(z.network ?? '', /[ \t]+/))
+			for (let d in [ l3[n], c.get('network', n, 'device') ])
+				if (type(d) == 'string' && match(d, /^[A-Za-z0-9_.-]{1,15}$/s) && !(d in at))
+					push(at, d);
+	});
+	const out = [];
+	for (let d in at)
+		for (let proto in [ 'tcp', 'udp' ]) {
+			const what = `-i ${d} -p ${proto} -m ${proto}${proto == 'tcp' ? ' --tcp-flags FIN,SYN,RST,ACK SYN' : ''}`;
+			// iptables takes 15 ports in one rule
+			for (let i = 0; i < length(PORTS); i += 15)
+				push(out, `${what} -m multiport --dports ${join(',', slice(PORTS, i, i + 15))} -m limit --limit 60/minute --limit-burst 30 -j LOG --log-prefix "INFRA_PORT_BLOCK: " --log-level 6`);
+			if (s.other)
+				push(out, `${what} -m limit --limit 20/minute --limit-burst 10 -j LOG --log-prefix "INFRA_PORT_OTHER: " --log-level 6`);
+		}
+	return out;
+}
+
 export function active() {
+	if (old.OLD)
+		return system('iptables -w 5 -S MF_LOG >/dev/null 2>&1') == 0;
 	return system("nft list table inet fw4 2>/dev/null | grep -q 'INFRA_PORT_BLOCK'") == 0;
 };
 
@@ -90,6 +121,15 @@ export function active() {
 export function apply(remove) {
 	const s = settings();
 	const zone = wan_zone();
+	if (old.OLD) {
+		old.clear('MF_LOG');
+		if (!s.enabled || remove)
+			return '';
+		if (!zone)
+			return 'zone';
+		const rules = old_rules(zone, s);
+		return old.put('filter', 'reject', 'MF_LOG', { '4': rules, '6': s.ipv6 ? rules : [] }) ? '' : 'rules';
+	}
 	const wanted = {};
 	if (s.enabled && !remove) {
 		if (!zone)

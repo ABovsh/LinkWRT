@@ -31,6 +31,7 @@ apply_nft() {
 
 clear_nft() {
 	nft delete table inet $TABLE 2> /dev/null
+	[ -x /sbin/fw4 ] || /usr/libexec/milkflint/old-firewall clear MF_VPN_DNS
 }
 
 dead_check() {

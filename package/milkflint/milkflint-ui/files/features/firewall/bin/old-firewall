@@ -1,0 +1,11 @@
+#!/usr/bin/ucode
+// old-firewall restore: the firewall's include, after each start of fw3.
+// old-firewall clear NAME: the chains of one feature, gone (its init, when it stops).
+'use strict';
+
+import * as old from '/usr/libexec/milkflint/old-firewall.uc';
+
+if (old.OLD && ARGV[0] == 'restore')
+	old.restore();
+else if (old.OLD && ARGV[0] == 'clear')
+	old.clear(ARGV[1] ?? '');

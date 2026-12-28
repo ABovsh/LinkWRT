@@ -1,0 +1,3 @@
+# Read by fw3 itself (the firewall's include milkflint_chains).
+[ -x /usr/libexec/milkflint/old-firewall ] && /usr/libexec/milkflint/old-firewall restore
+true

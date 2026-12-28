@@ -52,11 +52,16 @@ vpn_args() {
 	' 2> /dev/null
 }
 
+clear_redirect() {
+	nft delete table inet $TABLE 2> /dev/null
+	[ -x /sbin/fw4 ] || /usr/libexec/milkflint/old-firewall clear MF_ADGUARD
+}
+
 start_service() {
 	# MilkUI: AdGuard Home was here first, and nobody saved its page yet
 	[ "$(uci -q get milkflint.theirs.adguardhome)" != 1 ] || return 0
 	if ! wanted; then
-		nft delete table inet $TABLE 2> /dev/null
+		clear_redirect
 		rm -f /var/run/milkflint/adguardhome.json
 		# an access point: another router answers DNS, so it isn't needed
 		[ "$(uci -q get milkflint.mode.mode)" != ap ] || /etc/init.d/adguardhome stop 2> /dev/null
@@ -92,7 +97,7 @@ start_service() {
 }
 
 service_stopped() {
-	nft delete table inet $TABLE 2> /dev/null
+	clear_redirect
 	wanted || rm -f /var/run/milkflint/adguardhome.json
 	return 0
 }

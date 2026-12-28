@@ -13,7 +13,9 @@
 'use strict';
 
 import { chmod, mkdir, open, popen, readfile, rename, unlink, writefile } from 'fs';
+import { connect } from 'ubus';
 import { cursor } from 'uci';
+import * as old from '/usr/libexec/milkflint/old-firewall.uc';
 
 export const STATE = '/etc/milkflint/device-control.json';
 // daily traffic minutes, separate from pause state so a bad write cannot clear pauses
@@ -137,6 +139,8 @@ function element(mac, until, now) {
 // Whether fw4's ruleset has the two sets (Device control is set up, and the
 // router isn't between a firewall stop and start).
 export function sets_ready() {
+	if (old.OLD)
+		return cursor().get('firewall', 'devctl_pause') == 'rule';
 	return system(`nft list set inet fw4 ${PAUSED} >/dev/null 2>&1`) == 0;
 };
 
@@ -151,9 +155,15 @@ export function nft(text) {
 	return system(`nft -f ${f} 2>/dev/null`) == 0;
 };
 
+// With fw3 (see old-firewall.uc): its sets hold no IPv6 devices, so it leaves our rules out, and a
+// table of our own keeps the devices off that are off now. The service writes it again at each edge.
+let old_table;
+
 // The sets made to hold exactly STATE, with each member's time left by the
 // clock now. One nftables transaction: all of it or none.
 export function fill(st, now) {
+	if (old.OLD)
+		return nft(old_table(st, now));
 	let text = `flush set inet fw4 ${PAUSED}\nflush set inet fw4 ${EXTRA}\n`;
 	for (let mac, until in st.paused)
 		text += `add element inet fw4 ${PAUSED} { ${element(mac, until, now)} }\n`;
@@ -165,6 +175,8 @@ export function fill(st, now) {
 // One device's members set as `st` has them now (taken out of either set
 // where it isn't).
 export function put(st, macs, now) {
+	if (old.OLD)
+		return fill(st, now);
 	let text = '';
 	for (let mac in macs) {
 		text += `destroy element inet fw4 ${PAUSED} { ${mac} }\ndestroy element inet fw4 ${EXTRA} { ${mac} }\n`;
@@ -357,6 +369,49 @@ export function blocked(mac, rules, st, t, off) {
 		if ((mac in r.macs) && !(r.exempt && extra) && blocks(r, l.day, l.sec))
 			return true;
 	return false;
+};
+
+// The devices of the zones that are not the internet's. Anything else counts as the internet, so a
+// new way out is closed for them too.
+export function inside_devices(c, dump) {
+	const wan = internet_zones(c), l3 = {}, out = {};
+	for (let i in dump?.interface ?? [])
+		if (i.l3_device || i.device)
+			l3[i.interface] = i.l3_device ?? i.device;
+	c.foreach('firewall', 'zone', (z) => {
+		if (wan[z.name] || z.enabled == '0')
+			return;
+		for (let d in as_list(z.device))
+			out[d] = true;
+		for (let n in as_list(z.network))
+			for (let d in [ l3[n], c.get('network', n, 'device'), c.get('network', n, 'type') == 'bridge' ? `br-${n}` : null ])
+				if (d)
+					out[d] = true;
+	});
+	return sort(filter(keys(out), (d) => match(d, /^[A-Za-z0-9_.-]{1,15}$/s)));
+};
+
+export function table_text(macs, inside) {
+	return 'table inet milkflint_devctl\ndelete table inet milkflint_devctl\n' + (!length(macs) ? '' :
+		'table inet milkflint_devctl {\n' +
+		`\tset off {\n\t\ttype ether_addr\n\t\telements = { ${join(', ', macs)} }\n\t}\n` +
+		`\tset inside {\n\t\ttype ifname\n\t\telements = { ${join(', ', map([ 'lo', ...inside ], (d) => `"${d}"`))} }\n\t}\n` +
+		'\tchain forward {\n\t\ttype filter hook forward priority -10; policy accept;\n' +
+		'\t\toifname != @inside ether saddr @off counter reject\n\t}\n}\n');
+};
+
+old_table = function(st, now) {
+	const c = cursor(), bus = connect(), off = offset(now), macs = {};
+	const rules = device_rules(c);
+	for (let r in rules)
+		for (let m in r.macs)
+			macs[m] = true;
+	for (let m in st.paused)
+		macs[m] = true;
+	const text = table_text(sort(filter(keys(macs), (m) => is_mac(m) && blocked(m, rules, st, now, off))),
+		inside_devices(c, bus?.call('network.interface', 'dump')));
+	bus?.disconnect();
+	return text;
 };
 
 // The next moment after `now` anything could change for these rules and

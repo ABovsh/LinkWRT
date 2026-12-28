@@ -3,7 +3,7 @@
 # when the file changed since: then look whether it is right on a router that is not ours.
 #
 # feature/file          sha256 (first 12)   in MilkUI
-adguardhome/init                                               7a0b937efe9a  its owner's until the page is saved (milkflint.theirs); else only while it is on
+adguardhome/init                                               318863ac5829  its owner's until the page is saved (milkflint.theirs); else only while it is on
 adguardhome/uci-defaults                                       1c79254cd0ab  not packed; first-start sets the two values
 adguardhome/nftables.d/chain-pre/input/30-milkflint-adguardhome.nft bee9c3aa54b9  only lets in what our own redirect sent there
 airtime/init                                                   c14f7ee2f107  idles until a band is turned on
@@ -57,7 +57,7 @@ upnp/uci-defaults                                              71ebb47cb87b  not
 usb-share/uci-defaults                                         341843393125  not packed; it stops Samba
 usb-share/preinit                                              fd29c67261aa  not packed; a folder can be the owner's
 usb-share/hotplug.d/block/20-milkflint-usb-share               7d9d069b31ca  does nothing without a share of the page
-vpn/init                                                       c4762f247417  only its own wg_out rules
+vpn/init                                                       6986fe48db3b  only its own wg_out rules
 vpn/uci-defaults                                               ac4f5b030d59  not packed
 vpn/hotplug.d/iface/35-milkflint-vpn                           078aacfe50f8  only while the VPN of the page is on
 vpn/nftables.d/chain-pre/input/35-milkflint-vpn-dns.nft        2f3be8a81126  only lets in what our own redirect sent there

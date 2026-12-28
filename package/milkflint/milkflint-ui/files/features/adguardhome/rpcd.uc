@@ -203,7 +203,7 @@ function pause(on) {
 	mkdir('/var/run/milkflint', 0o755);
 	if (on) {
 		agh.write_atomic(PAUSE, `${time() + 180}`, 0o644);
-		system('nft delete table inet milkflint_adguardhome 2>/dev/null');
+		agh.clear_redirect();
 		// Clear any prior "active" state at once so callers don't read a stale
 		// state before the monitor's next 500 ms tick.
 		const cur = agh.read_state() ?? {};

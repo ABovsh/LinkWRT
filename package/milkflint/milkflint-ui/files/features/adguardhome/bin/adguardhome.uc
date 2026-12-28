@@ -22,6 +22,7 @@ import { readfile, writefile, rename, open, access, mkdir, unlink, stat, popen }
 import * as socket from 'socket';
 import { connect } from 'ubus';
 import { cursor } from 'uci';
+import * as old from '/usr/libexec/milkflint/old-firewall.uc';
 
 export const CONFIG = '/srv/adguardhome/AdGuardHome.yaml';
 export const KEY = '/etc/milkflint/adguardhome.key';
@@ -820,6 +821,13 @@ export function own_client(name) {
 };
 export const VPN_MARK = '0x10000000';
 export const VPN_MASK = '0xf0000000';
+
+/** Lookups go to dnsmasq again. */
+export function clear_redirect() {
+	system('nft delete table inet milkflint_adguardhome 2>/dev/null');
+	if (old.OLD)
+		old.clear('MF_ADGUARD');
+};
 
 const as_list = (v) => (type(v) == 'array') ? v : (v != null && v != '') ? [ v ] : [];
 
