@@ -6,7 +6,6 @@ import { getInterfaces, getLeases, ipToInt, type NetworkInterface, prefixLength 
 import { bool, getConfig, list, type Section, str } from '@/lib/api/uci';
 import { apBand, getAccessPoints, stationSnr } from '@/lib/api/wireless';
 import { isMloIface } from '@/lib/wifi-iface';
-import { getDevice } from '@/lib/device';
 import { interceptOn } from '../dns/intercept';
 import { type FirewallConfig, lanZone, parseFirewall, wanZone } from '../firewall/model';
 import {
@@ -20,8 +19,6 @@ import {
   isGuestIface,
   isGuestNetwork,
 } from './guest';
-import { getMtkWifi } from '../mtk-wifi/api';
-import { freePlaces, linesOf } from './places';
 import {
   type Access,
   type Creds,
@@ -174,9 +171,7 @@ export async function loadGuest(): Promise<GuestData> {
     ];
   });
 
-  const vendor = (await getDevice().catch(() => undefined))?.quirks.includes('vendor-wifi') === true;
   const data: GuestData = {
-    ...(vendor ? { places: freePlaces(wireless, (await getMtkWifi()).names), lines: linesOf(wireless) } : {}),
     radios,
     nets,
     wanZone: str(wanZone, 'name') ?? 'wan',

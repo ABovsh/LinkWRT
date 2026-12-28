@@ -3,7 +3,6 @@
 
 import { glob, stat } from 'fs';
 import { connect } from 'ubus';
-import * as old from '/usr/libexec/milkflint/old-mwan3.uc';
 
 const INIT = '/etc/init.d/mwan3';
 const OPS = [ 'enable', 'disable', 'start', 'stop', 'restart' ];
@@ -26,9 +25,6 @@ function service_state() {
 		}
 		bus.disconnect();
 	}
-	// an old one is not a service of procd
-	if (installed && !running)
-		running = old.running();
 	return { installed, enabled, running };
 }
 
@@ -38,8 +34,6 @@ function control(req) {
 		return { ok: false, error: 'Invalid mwan3 control action.' };
 	if (stat(INIT) == null)
 		return { ok: false, error: 'mwan3 is not installed on this firmware.' };
-	if (action != 'stop' && action != 'disable')
-		old.mend();
 	let rc = 0;
 	if (action == 'enable') {
 		rc = system([ INIT, 'enable' ]);
@@ -62,10 +56,6 @@ return {
 	'milkflint.mwan3': {
 		service: {
 			call: service_state
-		},
-		// for a page whose "mwan3 status" has no answer
-		status: {
-			call: old.status
 		},
 		control: {
 			args: { action: '' },

@@ -9,7 +9,7 @@ export const feature = {
   icon: RouteIcon,
   group: 'wifi',
   order: 25,
-  needs: { wifi: true, mac80211: true },
+  needs: { wifi: true },
   page: lazyPage(
     () => import('./page'),
     (m) => m.WifiRoamingPage,

@@ -58,7 +58,6 @@ import { feature as upgrade } from './upgrade/feature';
 import { feature as upnp } from './upnp/feature';
 import { feature as usbShare } from './usb-share/feature';
 import { feature as vpnClient } from './vpn-client/feature';
-import { feature as mtkWifi } from './mtk-wifi/feature';
 import { feature as wifiDriver } from './wifi-driver/feature';
 import { feature as wifiGuest } from './wifi-guest/feature';
 import { feature as wifiIot } from './wifi-iot/feature';
@@ -104,7 +103,6 @@ const byId: { readonly [K in FeatureId]: Feature & { id: K } } = {
   'data-statistics': dataStatistics,
   sqm,
   'wifi-driver': wifiDriver,
-  'mtk-wifi': mtkWifi,
   tuning,
   firewall,
   'firewall-log': firewallLog,

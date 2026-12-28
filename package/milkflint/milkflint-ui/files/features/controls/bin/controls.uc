@@ -2,7 +2,7 @@
 // thing on and off: the VPN of Send Through a VPN, guest Wi-Fi, all Wi-Fi of its own, or the lights.
 'use strict';
 
-import { access, lsdir, readfile, writefile } from 'fs';
+import { lsdir, readfile, writefile } from 'fs';
 import { cursor } from 'uci';
 
 const SEEN = '/tmp/milkflint-switch';
@@ -19,9 +19,6 @@ export function lights(sys) {
 
 // A key in the device tree that is a switch with two sides (EV_SW) and gives BTN_0.
 export function has_switch(sys) {
-	// GL.iNet's own firmware has its own page and scripts for it
-	if (access('/etc/gl-switch.d'))
-		return false;
 	const tree = `${sys ?? '/sys'}/firmware/devicetree/base`;
 	for (let keys in lsdir(tree) ?? [])
 		for (let name in (index(keys, 'keys') >= 0 ? lsdir(`${tree}/${keys}`) : null) ?? []) {
@@ -140,9 +137,7 @@ export function set_lights(on) {
 		c.set('system', name, 'leds_off', '1');
 	if (!c.commit('system'))
 		return false;
-	// on GL.iNet's firmware OpenWrt's own is too old for this
-	const service = access('/etc/init.d/milkflint-led') ? 'milkflint-led' : 'led';
-	system(`/etc/init.d/${service} ${on ? 'turnon' : 'turnoff'} >/dev/null 2>&1`);
+	system(`/etc/init.d/led ${on ? 'turnon' : 'turnoff'} >/dev/null 2>&1`);
 	return true;
 };
 

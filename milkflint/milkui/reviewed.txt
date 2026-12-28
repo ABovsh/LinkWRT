@@ -3,7 +3,7 @@
 # when the file changed since: then look whether it is right on a router that is not ours.
 #
 # feature/file          sha256 (first 12)   in MilkUI
-adguardhome/init                                               6f8bdd74b198  its owner's until the page is saved (milkflint.theirs); else only while it is on
+adguardhome/init                                               444f2e3e28cf  its owner's until the page is saved (milkflint.theirs); else only while it is on
 adguardhome/uci-defaults                                       c4b28e43c842  not packed; first-start sets the two values
 adguardhome/nftables.d/chain-pre/input/30-milkflint-adguardhome.nft ed89133b3b5b  only lets in what our own redirect sent there
 airtime/init                                                   4adcffab993a  idles until a band is turned on
@@ -23,7 +23,7 @@ device-control/uci-defaults                                    5e699f0a9286  not
 device-control/hotplug.d/ntp/30-milkflint-device-control       2cf183270331  tells our own service the clock is right
 device-limits/init                                             4f3da85e29e3  does nothing without a limit of the page
 device-limits/hotplug.d/net/95-milkflint-device-limits         e4498d593ed1  does nothing without a limit of the page
-dns/init                                                       55deaa1dae40  follows dnsproxy's own config
+dns/init                                                       f19cfe78a30f  follows dnsproxy's own config
 dns/uci-defaults                                               bcba05f4025f  not packed; it changes DHCP and DNS
 dynamic-dns/uci-defaults                                       4d3ef74f21f8  not packed; the page itself reads what it saved wrong for Cloudflare with IPv6
 firewall-log/init                                              23c0d9c1f5eb  its own log rules and collector only when the page turned them on; the country list by itself only when asked (first-start)
@@ -58,7 +58,7 @@ upnp/uci-defaults                                              71ebb47cb87b  not
 usb-share/uci-defaults                                         341843393125  not packed; it stops Samba
 usb-share/preinit                                              fd29c67261aa  not packed; a folder can be the owner's
 usb-share/hotplug.d/block/20-milkflint-usb-share               2beeb6ff20c4  does nothing without a share of the page
-vpn/init                                                       b649f55e19fc  only its own wg_out rules
+vpn/init                                                       87242330b975  only its own wg_out rules
 vpn/uci-defaults                                               191517c1145d  not packed
 vpn/hotplug.d/iface/35-milkflint-vpn                           b15456433fa0  only while the VPN of the page is on
 vpn/nftables.d/chain-pre/input/35-milkflint-vpn-dns.nft        8b573deadda6  only lets in what our own redirect sent there
@@ -68,4 +68,4 @@ wifi/uci-defaults                                              8a38847a3fa8  not
 wifi/hotplug.d/ieee80211/35-milkflint-muru-flags               44a7be8d4a0e  does nothing without a choice of the page
 wifi-guest/uci-defaults                                        fe41db486290  not packed; it changes networks
 wifi-roaming/uci-defaults                                      625e0c5282d2  not packed; it changes usteer
-wifi-uplink/init                                               7564149443bf  does nothing until the page has joined a network
+wifi-uplink/init                                               15d8e765e73c  does nothing until the page has joined a network

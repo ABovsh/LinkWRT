@@ -38,7 +38,7 @@ import {
   type RadioForm,
   validateNetwork,
 } from './model';
-import { canMultiLink, useDevice, useKernelWifi } from '@/lib/device';
+import { canMultiLink, useDevice } from '@/lib/device';
 import { RadarCard } from './radar';
 import { SaveArea, type SaveConfirm } from '@/components/save-area';
 
@@ -76,7 +76,6 @@ function WifiOffNotice({ forms, onTurnOn }: { forms: readonly RadioForm[]; onTur
 const loadNetworks = (): ReturnType<typeof loadWifi> => loadWifi('networks');
 
 export function WifiPage(): ReactElement {
-  const kernelWifi = useKernelWifi();
   const router = useDevice();
   const { data, error, loading, reload } = useLoad(loadNetworks);
   const live = useWifiLive();
@@ -289,23 +288,19 @@ export function WifiPage(): ReactElement {
               ))}
             </div>
             {/* any two bands can be its links */}
-            {kernelWifi &&
-              mlo !== undefined &&
-              savedMlo !== undefined &&
-              saved.length >= MLO_MIN_LINKS &&
-              canMultiLink(router) && (
-                <MloCard
-                  mlo={mlo}
-                  saved={savedMlo}
-                  bands={forms}
-                  live={live}
-                  errors={mloErrors}
-                  onChange={(key, value) => {
-                    setMloEdit((m) => ({ ...(m ?? savedMlo), [key]: value }));
-                  }}
-                />
-              )}
-            {kernelWifi && <RadarCard id={RADAR_CARD} />}
+            {mlo !== undefined && savedMlo !== undefined && saved.length >= MLO_MIN_LINKS && canMultiLink(router) && (
+              <MloCard
+                mlo={mlo}
+                saved={savedMlo}
+                bands={forms}
+                live={live}
+                errors={mloErrors}
+                onChange={(key, value) => {
+                  setMloEdit((m) => ({ ...(m ?? savedMlo), [key]: value }));
+                }}
+              />
+            )}
+            <RadarCard id={RADAR_CARD} />
           </>
         )}
       </div>

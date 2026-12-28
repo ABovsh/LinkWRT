@@ -29,7 +29,7 @@ function now_ms() {
 }
 
 function alive(pid) {
-	return type(pid) == 'int' && pid > 0 && !!match(readfile(`/proc/${pid}/cmdline`) ?? '', /(wifi|mtk)-scan/);
+	return type(pid) == 'int' && pid > 0 && index(readfile(`/proc/${pid}/cmdline`) ?? '', 'wifi-scan') >= 0;
 }
 
 function running(s) {
@@ -40,16 +40,10 @@ function running(s) {
 	return time() - (s.started ?? 0) < STALE_S;
 }
 
-// The main network of each band with MediaTek's own driver. It has no phy80211, and a scanner of its own.
-function vendor_ifaces() {
-	const m = match(readfile('/etc/wireless/l1profile.dat') ?? '', /INDEX0_main_ifname=([a-z0-9;]+)/);
-	return m ? split(m[1], ';') : [];
-}
-
 function valid_iface(name) {
 	return type(name) == 'string'
 		&& match(name, /^[A-Za-z0-9][A-Za-z0-9._-]{0,14}$/s)
-		&& (readfile(`/sys/class/net/${name}/phy80211/name`) != null || index(vendor_ifaces(), name) >= 0);
+		&& readfile(`/sys/class/net/${name}/phy80211/name`) != null;
 }
 
 return {
@@ -90,7 +84,7 @@ return {
 				mkdir('/tmp/milkflint');
 				writefile(`${STATE}.tmp`, sprintf('%J', { state: 'running', started, started_ms, seq, ifaces: unique }));
 				rename(`${STATE}.tmp`, STATE);
-				const rc = system([ 'start-stop-daemon', '-S', '-b', '-x', `/usr/libexec/milkflint/${index(vendor_ifaces(), unique[0]) >= 0 ? 'mtk-scan' : 'wifi-scan'}`, '--', ...unique ]);
+				const rc = system([ 'start-stop-daemon', '-S', '-b', '-x', '/usr/libexec/milkflint/wifi-scan', '--', ...unique ]);
 				if (rc != 0) {
 					writefile(`${STATE}.tmp`, sprintf('%J', {
 						state: 'failed',

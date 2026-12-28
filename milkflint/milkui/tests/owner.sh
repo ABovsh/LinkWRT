@@ -11,7 +11,7 @@ echo '198.51.100.7' >> /etc/banip/banip.blocklist
 /etc/init.d/banip enable
 /etc/init.d/nlbwmon stop; /etc/init.d/nlbwmon disable
 uci set upnpd.config.enabled=1; uci commit upnpd; /etc/init.d/miniupnpd enable
-# GL.iNet's firmware has a dnsproxy like this: a service that is on, without /etc/config/dnsproxy
+# a dnsproxy of the owner's own: a service that is on, without /etc/config/dnsproxy
 printf '#!/bin/sh /etc/rc.common\nUSE_PROCD=1\nSTART=18\nSTOP=89\nstart_service() { :; }\n' > /etc/init.d/dnsproxy
 chmod +x /etc/init.d/dnsproxy
 /etc/init.d/dnsproxy enable

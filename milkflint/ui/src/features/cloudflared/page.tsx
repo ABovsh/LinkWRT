@@ -27,7 +27,6 @@ const statusSchema = z.object({
   installed: z.boolean(),
   installing: z.boolean(),
   install_error: z.string(),
-  old_version: z.string().optional(),
   enabled: z.boolean(),
   has_token: z.boolean(),
   tunnel: z.string(),
@@ -151,15 +150,6 @@ export function CloudflaredPage(): ReactElement {
                     {data.installing ? <LoaderCircleIcon className="animate-spin" /> : <DownloadIcon />}
                     {data.installing ? 'Installing…' : 'Install cloudflared'}
                   </Button>
-                </AlertDescription>
-              </Alert>
-            )}
-            {data.old_version !== undefined && data.old_version !== '' && (
-              <Alert>
-                <AlertTitle>An older version of the program</AlertTitle>
-                <AlertDescription>
-                  The newest one for this router’s firmware is cloudflared {data.old_version}, from OpenWrt 24.10. Cloudflare
-                  supports a version for one year, so this one can stop working, and it gets no security fixes from them.
                 </AlertDescription>
               </Alert>
             )}

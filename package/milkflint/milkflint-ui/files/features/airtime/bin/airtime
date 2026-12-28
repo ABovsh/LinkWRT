@@ -607,10 +607,8 @@ const bye = () => {
 	save({ t: time(), idle: true, radios: [] });
 	uloop.end();
 };
-// an older OpenWrt has no signals in uloop, and there the ones of ucode end its wait too
-const on_signal = uloop.signal ?? signal;
-on_signal('SIGTERM', bye);
-on_signal('SIGINT', bye);
+uloop.signal('TERM', bye);
+uloop.signal('INT', bye);
 
 uloop.timer(100, tick);
 uloop.run();

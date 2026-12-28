@@ -21,7 +21,6 @@ for dev in $(cat $LIST 2>/dev/null); do
 	done
 done
 : >$LIST
-nft delete table bridge milkflint_limits 2>/dev/null
 [ "$1" = stop ] && exit 0
 
 # RATE in kbit/s: a quarter of a second may go at once: with less, TCP gets only half of
@@ -32,59 +31,8 @@ police() {
 	echo "action police rate ${1}kbit burst $burst mtu 65535 conform-exceed drop/continue"
 }
 
-# GL.iNet's firmware has no "police" for tc. The same limits, in nftables' table of the bridges.
-in_nft() {
-	local bridge name own ips limit mac down up ip out= in=
-	for bridge in /sys/class/net/*/brif; do
-		[ -d "$bridge" ] || continue
-		name=${bridge%/brif}
-		own=$(cat "$name/address")
-		ips=$(ip -4 -o addr show dev "${name##*/}" | sed 's/.* inet \([0-9.]*\).*/\1/')
-		for limit in $limits; do
-			mac=$(uci -q get "milkflint.$limit.mac")
-			down=$(uci -q get "milkflint.$limit.down")
-			up=$(uci -q get "milkflint.$limit.up")
-			case "$mac" in *[!0-9a-fA-F:]* | '') continue ;; esac
-			case "$down$up" in *[!0-9]*) continue ;; esac
-			for ip in $ips; do
-				out="$out
-ether daddr $mac ip saddr $ip ip protocol tcp accept"
-				in="$in
-ether saddr $mac ip daddr $ip ip protocol tcp accept"
-			done
-			[ "${down:-0}" -gt 0 ] && out="$out
-ether saddr $own ether daddr $mac limit rate over $(((down + 7) / 8)) kbytes/second burst $(burst "$down") kbytes counter drop"
-			[ "${up:-0}" -gt 0 ] && in="$in
-ether saddr $mac ether daddr $own limit rate over $(((up + 7) / 8)) kbytes/second burst $(burst "$up") kbytes counter drop"
-		done
-	done
-	# a file: not every router has /dev/stdin
-	cat >$LIST.nft <<-RULES
-	table bridge milkflint_limits {
-	chain to_device {
-	type filter hook output priority 0; policy accept;$out
-	}
-	chain from_device {
-	type filter hook input priority 0; policy accept;$in
-	}
-	}
-	RULES
-	nft -f $LIST.nft
-}
-
-# in kbytes: as in police()
-burst() {
-	local b=$(($1 / 32))
-	[ $b -ge 128 ] || b=128
-	echo $b
-}
-
 limits=$(uci -q show milkflint | sed -n 's/^milkflint\.\(limit_[0-9a-f]*\)=device_limit$/\1/p')
 [ -n "$limits" ] || exit 0
-if [ -x /sbin/fw3 ] && [ ! -x /sbin/fw4 ]; then
-	in_nft
-	exit
-fi
 for bridge in /sys/class/net/*/brif; do
 	[ -d "$bridge" ] || continue
 	name=${bridge%/brif}

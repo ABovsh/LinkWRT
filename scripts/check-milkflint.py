@@ -494,7 +494,7 @@ def undeclared_args(text: str) -> list[str]:
 
 
 def older_ucode_problems(text: str) -> list[str]:
-    """What the ucode of OpenWrt 25.12.0 to 25.12.6 does not take. LinkUI and GL.iNet's op25 run on it."""
+    """What the ucode of OpenWrt 25.12.0 to 25.12.6 does not take. LinkUI runs on it."""
     found = []
     for match in re.finditer(r"^export function (\w+)\s*\(.*?^\}(;?)", text, re.M | re.S):
         if not match[2]:

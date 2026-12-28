@@ -18,7 +18,6 @@ import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { TabPanel, Tabs } from '@/components/ui/tabs';
 import { useLoad } from '@/hooks/use-load';
-import { useApk } from '@/lib/device';
 import { formatBytes } from '@/lib/format';
 import { call } from '@/lib/ubus';
 import { cn, errorMessage } from '@/lib/utils';
@@ -64,7 +63,6 @@ function loadInstalled(): Promise<InstalledPkg[]> {
 
 export function PackagesPage(): ReactElement {
   const { data, error, loading, reload } = useLoad(loadInstalled);
-  const apk = useApk();
   const [tab, setTab] = useState<TabId>('installed');
   const [filter, setFilter] = useState('');
   const [query, setQuery] = useState('');
@@ -190,7 +188,7 @@ export function PackagesPage(): ReactElement {
           </Alert>
         )}
 
-        {apk && <AfterUpgradeCard changed={data} />}
+        <AfterUpgradeCard changed={data} />
 
         <Tabs label="Software" prefix="pkg" items={TABS} value={tab} onChange={setTab} />
 
@@ -301,7 +299,7 @@ export function PackagesPage(): ReactElement {
           <Card>
             <CardHeading
               title="Install a package"
-              description="Search the package lists of your router. Update index first if empty."
+              description="Search configured OpenWrt apk feeds. Update index first if empty."
             />
             <CardContent className="flex flex-col gap-4">
               <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => void runSearch(e)}>
@@ -414,11 +412,8 @@ export function PackagesPage(): ReactElement {
           <DialogHeader>
             <DialogTitle>Remove {confirmRemove}?</DialogTitle>
             <DialogDescription>
-              This runs{' '}
-              <code className="font-mono">
-                {apk ? 'apk del --' : 'opkg remove'} {confirmRemove}
-              </code>
-              . Any service or script depending on it will stop working until reinstalled.
+              This runs <code className="font-mono">apk del -- {confirmRemove}</code>. Any service or script depending on it will
+              stop working until reinstalled.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

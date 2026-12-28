@@ -8,7 +8,6 @@ import { access, popen, readfile, stat, unlink, writefile } from 'fs';
 import { statvfs } from '/usr/libexec/milkflint/disk-space.uc';
 import { cursor } from 'uci';
 import * as kept from '/usr/libexec/milkflint/packages-keep.uc';
-import * as opkg from '/usr/libexec/milkflint/opkg.uc';
 
 const DB = '/lib/apk/db/installed';
 const WORLD = '/etc/apk/world';
@@ -109,20 +108,6 @@ const NEED = {
 	'wireguard': { packages: [ 'kmod-wireguard', 'wireguard-tools' ], mb: 2 },
 };
 const NEED_STATE = '/tmp/milkflint-need';
-// With opkg: other names, and what our pages cannot use in that version
-const NEED_OPKG = { 'upnp': { packages: [ 'miniupnpd' ], mb: 2, off: 'miniupnpd' }, 'adguardhome': null };
-// Their banIP is for the old firewall. GlinetMilkUI brings ours, and a script (`first`) that gets what
-// it needs besides gawk
-const BANIP_FIRST = '/usr/libexec/milkflint/banip-nft';
-NEED_OPKG.banip = stat(BANIP_FIRST) ? { packages: [ 'gawk' ], mb: 2, first: BANIP_FIRST, then: BANIP_THEN } : null;
-
-function what_needs(page) {
-	if (type(page) != 'string' || !exists(NEED, page))
-		return null;
-	return opkg.OPKG && exists(NEED_OPKG, page) ? NEED_OPKG[page] : NEED[page];
-}
-
-let firmware;
 
 function need_busy() {
 	const pid = trim(readfile(NEED_STATE + '.pid') ?? '');
@@ -136,21 +121,11 @@ function need_status() {
 }
 
 function is_protected(name) {
-	if (opkg.OPKG)
-		firmware ??= opkg.of_firmware();
-	return !!PROTECTED[name] || !!firmware?.[name] || (!ADDON && (!!OF_FIRMWARE[name] || match(name, /-wo-firmware$/) != null));
+	return !!PROTECTED[name] || (!ADDON && (!!OF_FIRMWARE[name] || match(name, /-wo-firmware$/) != null));
 }
 
 function sh_quote(s) {
 	return "'" + replace(s, "'", "'\\''") + "'";
-}
-
-// What the command is with the package manager of this router
-function pm(what, name) {
-	const n = name ? ` ${sh_quote(name)}` : '';
-	if (opkg.OPKG)
-		return { update: 'opkg update', add: `opkg install${n}`, del: `opkg --autoremove remove${n}` }[what];
-	return { update: 'apk update', add: `apk add --${n}`, del: `apk del --${n}` }[what];
 }
 
 // Reject leading '-' so apk never interprets package names as CLI options.
@@ -196,12 +171,7 @@ function read_installed() {
 		}
 		cur = {};
 	};
-	if (opkg.OPKG)
-		for (let p in opkg.installed()) {
-			cur = p;
-			flush();
-		}
-	else for (let line in split(text, '\n')) {
+	for (let line in split(text, '\n')) {
 		if (line == '') {
 			flush();
 			continue;
@@ -242,7 +212,7 @@ function search_packages(query) {
 	const installed = {};
 	for (let p in read_installed())
 		installed[p.name] = p;
-	const r = run_apk(opkg.OPKG ? `opkg find ${sh_quote(`*${q}*`)}` : `apk search -v -d -- ${sh_quote(q)}`, 20, true);
+	const r = run_apk(`apk search -v -d -- ${sh_quote(q)}`, 20, true);
 	if (!r.ok && r.output == '')
 		return { error: 'Could not search packages.', results: [] };
 	const out = [];
@@ -252,8 +222,7 @@ function search_packages(query) {
 		if (t == '')
 			continue;
 		// Typical apk search -v -d output: "tcpdump-4.99.5-r1 - Network monitoring..."
-		const o = opkg.OPKG ? opkg.found(t) : null;
-		const m = opkg.OPKG ? (o ? [ t, o.name, o.version, o.description ] : null) : match(t, /^([A-Za-z0-9][A-Za-z0-9._+-]*)-([0-9][A-Za-z0-9._~+-]*)[ \t]+-[ \t]+(.*)$/s);
+		const m = match(t, /^([A-Za-z0-9][A-Za-z0-9._+-]*)-([0-9][A-Za-z0-9._~+-]*)[ \t]+-[ \t]+(.*)$/s);
 		if (!m)
 			continue;
 		const name = m[1];
@@ -302,18 +271,13 @@ function install_file() {
 		return { ok: false, output: 'The file did not arrive. Try again.' };
 	if (size > MAX_FILE)
 		return { ok: false, output: 'That file is too big for a package.' };
-	const file = opkg.OPKG ? opkg.read_file(UPLOAD) : read_file(UPLOAD);
-	if (!file && opkg.OPKG)
-		return { ok: false, output: 'This is not a package for this router. It needs an .ipk file for OpenWrt 21.02; an .apk file is for newer versions.' };
+	const file = read_file(UPLOAD);
 	if (!file)
 		return { ok: false, output: 'This is not a package for this router. It needs an .apk file for OpenWrt 25.12 or later; an .ipk file is for older versions.' };
 	if (is_kmod(file.name))
 		return { ok: false, output: 'Blocked: a kernel module only works with the firmware it was made for.' };
 	if (is_protected(file.name) || read_pins()[file.name] != null)
 		return { ok: false, output: `Blocked: ${file.name} is part of the firmware.` };
-	if (opkg.OPKG)
-		// opkg goes by the end of the name
-		return { ...run_apk(`sh -c 'mv ${UPLOAD} ${UPLOAD}.ipk; opkg install ${UPLOAD}.ipk; r=$?; rm -f ${UPLOAD}.ipk; exit $r'`, 180), name: file.name, version: file.version, copy: false };
 	const r = run_apk(`apk add --allow-untrusted -- ${UPLOAD}`, 180);
 	if (!r.ok)
 		return { ...r, name: file.name };
@@ -374,7 +338,7 @@ return {
 		},
 		update: {
 			call: function() {
-				return run_apk(pm('update'), 60);
+				return run_apk('apk update', 60);
 			}
 		},
 		install: {
@@ -399,7 +363,7 @@ return {
 						ok: false,
 						output: `${name} is pinned to LinkWRT’s built-in version (${pins[name]}).`
 					};
-				return run_apk(pm('add', name), 60);
+				return run_apk(`apk add -- ${sh_quote(name)}`, 60);
 			}
 		},
 		need_status: {
@@ -409,7 +373,7 @@ return {
 			args: { page: '' },
 			call: function(req) {
 				const page = req.args.page;
-				const what = what_needs(page);
+				const what = type(page) == 'string' && exists(NEED, page) ? NEED[page] : null;
 				if (!ADDON || !what)
 					return { ...need_status(), error: 'This page has nothing to install.' };
 				if (need_busy())
@@ -423,12 +387,10 @@ return {
 				const off = (what.off ? ` && { /etc/init.d/${what.off} stop; /etc/init.d/${what.off} disable; true; }` : '') + (what.then ? ` && { ${what.then} >/dev/null 2>&1; true; }` : '');
 				const log = NEED_STATE + '.log';
 				// the internet can be away for a moment, for example after a save of a network page: three tries
-				const names = join(' ', what.packages);
-				const add = opkg.OPKG ? `opkg update >${log} 2>&1; ${what.first ? what.first + ` >${log} 2>&1 && ` : ''}opkg install ${names} >${log} 2>&1` :
-					`apk --wait 60 update >${log} 2>&1; apk --wait 60 add ${names} >${log} 2>&1`;
-				const away = `grep -qE 'wget: exited|unexpected end of file|temporary error|no such package|wget returned|Unknown package' ${log}`;
+				const add = `apk --wait 60 update >${log} 2>&1; apk --wait 60 add ${join(' ', what.packages)} >${log} 2>&1`;
+				const away = `grep -qE 'wget: exited|unexpected end of file|temporary error|no such package' ${log}`;
 				const tries = `r=1; for wait in 10 20 0; do ${add}; r=$?; [ $r = 0 ] && break; ${away} || break; sleep $wait; done; [ $r = 0 ]`;
-				const failed = `{ ! ${away} || echo 'Your router could not download the packages. Check that its internet works, then try again.'; tail -c 700 ${log}; } >${NEED_STATE}`;
+				const failed = `{ ! ${away} || echo 'Your router could not download the packages from OpenWrt. Check that its internet works, then try again.'; tail -c 700 ${log}; } >${NEED_STATE}`;
 				system(`(if ${tries}${off}; then echo ok >${NEED_STATE}; else ${failed}; fi; rm -f ${log}) </dev/null >/dev/null 2>&1 & echo $! > ${NEED_STATE}.pid`);
 				return need_status();
 			}
@@ -458,8 +420,8 @@ return {
 						ok: false,
 						output: `${name} is pinned to LinkWRT’s built-in build and cannot be removed here.`
 					};
-				const r = run_apk(pm('del', name), 60);
-				if (r.ok && !opkg.OPKG)
+				const r = run_apk(`apk del -- ${sh_quote(name)}`, 60);
+				if (r.ok)
 					kept.clean();
 				return r;
 			}

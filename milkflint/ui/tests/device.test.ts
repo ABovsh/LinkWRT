@@ -57,14 +57,6 @@ test('a package is missing only when the router says so', () => {
   assert.equal(fits({ package: 'burrow' }, { ...bare, packages: {} }), true);
 });
 
-test('without apk there is no page for an OpenWrt image or LuCI, and the tunnel has its own install', () => {
-  const old = pages({ ...bare, quirks: ['no-apk'] });
-  assert.ok(!old.includes('upgrade') && !old.includes('luci-access') && old.includes('packages'));
-  assert.ok(old.includes('cloudflared'));
-  assert.ok(old.includes('backup-reset'));
-  assert.ok(pages(bare).includes('upgrade'));
-});
-
 test('a bridge that is off has no numbers, and the other devices still show', async () => {
   const reply = { 'br-iot': { up: false, statistics: {} }, 'br-lan': { up: true, statistics: { rx_bytes: 5, tx_bytes: 7 } } };
   const body = JSON.stringify([{ jsonrpc: '2.0', id: 0, result: [0, reply] }]);
@@ -122,13 +114,6 @@ test('usteer is asked about devices on other access points only on a router with
   } finally {
     fetching.mock.restore();
   }
-});
-
-test('with MediaTek’s own driver the Wi-Fi settings are there, and what needs the kernel’s Wi-Fi is not', () => {
-  const shown = pages({ ...bare, radios: [radio], quirks: ['vendor-wifi'] });
-  for (const id of ['wifi', 'wifi-guest', 'wifi-iot', 'mtk-wifi', 'wifi-scan']) assert.ok(shown.includes(id), id);
-  assert.ok(!pages({ ...bare, radios: [radio] }).includes('mtk-wifi'));
-  for (const id of ['wifi-driver', 'wifi-roaming', 'wifi-health', 'mesh', 'radar-scan']) assert.ok(!shown.includes(id), id);
 });
 
 test('Multi-Link needs two radios of Wi-Fi 7: a Flint 4 has them, a Flint 2 not', () => {

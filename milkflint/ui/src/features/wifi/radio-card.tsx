@@ -10,7 +10,6 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import type { RegRule } from '@/lib/api/wireless';
-import { useKernelWifi } from '@/lib/device';
 import { href } from '@/lib/router';
 import { blockOf, describeBlock, isPsc6g } from './channels';
 import { explain } from '@/components/explain';
@@ -34,15 +33,6 @@ import { Note } from '@/components/note';
 
 type Set = <K extends keyof RadioForm>(key: K, value: RadioForm[K]) => void;
 
-/** The service of MediaTek's own driver knows only these. */
-const VENDOR_CIPHERS: readonly string[] = ['ccmp', 'tkip+ccmp'];
-
-/** The steps of a driver that counts in percent, with one that was set elsewhere. */
-function percents(saved: string): string[] {
-  const steps = ['100', '75', '50', '25', '10'];
-  return saved === '' || steps.includes(saved) ? steps : [...steps, saved].sort((a, b) => Number(b) - Number(a));
-}
-
 export function RadioFields({
   form,
   options,
@@ -57,7 +47,6 @@ export function RadioFields({
   onChange: Set;
   onBand: (band: string) => void;
 }): ReactElement {
-  const kernelWifi = useKernelWifi();
   const choice = options?.choice;
   const id = (field: string): string => `${form.radio}-${field}`;
   const radio = `wireless.${form.radio}`;
@@ -67,8 +56,7 @@ export function RadioFields({
   const channels = (options?.channels ?? []).filter((c) => usable(c, rules) && (form.allowDfs || !dfs.has(c.mhz)));
   const hasCurrent = form.channel === 'auto' || channels.some((c) => String(c.channel) === form.channel);
   const available = modesFor(form.band, options?.htmodes);
-  // MediaTek's own driver keeps no older devices out, and gets empty values for a network without Wi-Fi 4
-  const standards = standardsFor(form.band, available).filter((x) => kernelWifi || (x.requireMode === '' && x.prefix !== 'NOHT'));
+  const standards = standardsFor(form.band, available);
   const standard = standards.find((s) => s.value === `${form.modePrefix}:${form.requireMode}`);
   // Widths the chosen channel may have in the country (on Auto: any channel
   // it may pick); the radio itself offers every width it can do.
@@ -110,9 +98,7 @@ export function RadioFields({
   const savedPower = parsedPower !== undefined && Number.isFinite(parsedPower) ? parsedPower : undefined;
   const overLimit = savedPower !== undefined && limit !== undefined && savedPower > limit;
   // none for Open or a mode set elsewhere: a cipher saved with one stays as it is
-  const ciphers = cipherOptions.filter(
-    (c) => (c.modes as readonly string[]).includes(form.encryption) && (kernelWifi || VENDOR_CIPHERS.includes(c.value)),
-  );
+  const ciphers = cipherOptions.filter((c) => (c.modes as readonly string[]).includes(form.encryption));
   const cipher = form.cipher === '' ? undefined : cipherOption(form.cipher);
   const cipherHint =
     form.cipher === ''
@@ -134,8 +120,7 @@ export function RadioFields({
         ]
           .filter((s) => s !== '')
           .join(' ');
-  // MediaTek's own driver has these two on a page of its own, and does not read what is saved here
-  const beamformingShown = kernelWifi && ['VHT', 'HE', 'EHT'].includes(form.modePrefix);
+  const beamformingShown = ['VHT', 'HE', 'EHT'].includes(form.modePrefix);
   const htmode = form.modePrefix === 'NOHT' ? 'NOHT' : `${form.modePrefix}${form.width}`;
 
   // what the fold holds that isn't as usual, so nothing unusual hides in it
@@ -302,7 +287,7 @@ export function RadioFields({
             </SelectContent>
           </Select>
         </Field>
-        {kernelWifi && form.band === '5g' && (options?.dfs.length ?? 0) > 0 && (
+        {form.band === '5g' && (options?.dfs.length ?? 0) > 0 && (
           <Field
             id={id('dfs')}
             label="Use radar channels (DFS)"
@@ -323,84 +308,54 @@ export function RadioFields({
             />
           </Field>
         )}
-        {kernelWifi ? (
-          <Field
-            id={id('txpower')}
-            label="Transmit power"
-            {...explain(
-              limit === undefined
-                ? 'Maximum allowed lets the radio use the highest power permitted by your country code and hardware. You can also choose a specific value up to 30 dBm (1000 mW). The driver (cfg80211/regdb) and radio calibration still clamp actual output to legal and hardware limits. You are responsible for complying with local regulations; LinkWRT takes no responsibility for radio power settings.'
-                : form.channel === 'auto'
-                  ? `Country limit is up to ${String(limit)} dBm (${String(Math.round(10 ** (limit / 10)))} mW), depending on the channel Auto picks. You can request higher values up to 30 dBm (1000 mW), though cfg80211/regdb and hardware calibration may clamp actual output. You are responsible for local regulatory compliance; LinkWRT takes no responsibility for radio power settings.`
-                  : `Country limit is ${String(limit)} dBm (${String(Math.round(10 ** (limit / 10)))} mW) on channel ${form.channel}. You can request higher values up to 30 dBm (1000 mW), though cfg80211/regdb and hardware calibration may clamp actual output. You are responsible for local regulatory compliance; LinkWRT takes no responsibility for radio power settings.`,
-              [`${radio}.txpower`],
-              { recommended: 'Maximum allowed' },
-            )}
-          >
-            <div className="flex flex-col gap-1.5">
-              <Select
-                value={form.txpower === '' ? 'max' : form.txpower}
-                onValueChange={(v) => {
-                  set('txpower', v === 'max' ? '' : v);
-                }}
-              >
-                <SelectTrigger id={id('txpower')}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="max">Maximum allowed</SelectItem>
-                  {powers.map((d) => (
-                    <SelectItem key={d} value={String(d)}>
-                      {d} dBm ({Math.round(10 ** (d / 10))} mW)
-                      {limit !== undefined && d > limit ? ' · above country limit' : ''}
-                    </SelectItem>
-                  ))}
-                  {form.txpower !== '' && (savedPower === undefined || !powers.includes(savedPower)) && (
-                    <SelectItem value={form.txpower}>
-                      {form.txpower} dBm
-                      {savedPower !== undefined ? ` (${String(Math.round(10 ** (savedPower / 10)))} mW)` : ''}
-                      {overLimit ? ' · above country limit' : ''}
-                    </SelectItem>
-                  )}
-                </SelectContent>
-              </Select>
-              {overLimit && (
-                <p className="text-xs text-warning">
-                  Above the {limit} dBm country limit. Actual output may still be clamped by the driver and hardware calibration.
-                  You are responsible for complying with local regulations; LinkWRT assumes no liability for radio power settings.
-                </p>
-              )}
-            </div>
-          </Field>
-        ) : (
-          <Field
-            id={id('txpower')}
-            label="Transmit power"
-            {...explain(
-              'How much of its full power the radio uses. Less keeps the network closer to home. The driver keeps the limit of your country.',
-              [`${radio}.txpower`],
-              { recommended: '100%' },
-            )}
-          >
+        <Field
+          id={id('txpower')}
+          label="Transmit power"
+          {...explain(
+            limit === undefined
+              ? 'Maximum allowed lets the radio use the highest power permitted by your country code and hardware. You can also choose a specific value up to 30 dBm (1000 mW). The driver (cfg80211/regdb) and radio calibration still clamp actual output to legal and hardware limits. You are responsible for complying with local regulations; MilkFlint4 takes no responsibility for radio power settings.'
+              : form.channel === 'auto'
+                ? `Country limit is up to ${String(limit)} dBm (${String(Math.round(10 ** (limit / 10)))} mW), depending on the channel Auto picks. You can request higher values up to 30 dBm (1000 mW), though cfg80211/regdb and hardware calibration may clamp actual output. You are responsible for local regulatory compliance; MilkFlint4 takes no responsibility for radio power settings.`
+                : `Country limit is ${String(limit)} dBm (${String(Math.round(10 ** (limit / 10)))} mW) on channel ${form.channel}. You can request higher values up to 30 dBm (1000 mW), though cfg80211/regdb and hardware calibration may clamp actual output. You are responsible for local regulatory compliance; MilkFlint4 takes no responsibility for radio power settings.`,
+            [`${radio}.txpower`],
+            { recommended: 'Maximum allowed' },
+          )}
+        >
+          <div className="flex flex-col gap-1.5">
             <Select
-              value={form.txpower === '' ? '100' : form.txpower}
+              value={form.txpower === '' ? 'max' : form.txpower}
               onValueChange={(v) => {
-                set('txpower', v);
+                set('txpower', v === 'max' ? '' : v);
               }}
             >
               <SelectTrigger id={id('txpower')}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {percents(form.txpower).map((p) => (
-                  <SelectItem key={p} value={p}>
-                    {p}%
+                <SelectItem value="max">Maximum allowed</SelectItem>
+                {powers.map((d) => (
+                  <SelectItem key={d} value={String(d)}>
+                    {d} dBm ({Math.round(10 ** (d / 10))} mW)
+                    {limit !== undefined && d > limit ? ' · above country limit' : ''}
                   </SelectItem>
                 ))}
+                {form.txpower !== '' && (savedPower === undefined || !powers.includes(savedPower)) && (
+                  <SelectItem value={form.txpower}>
+                    {form.txpower} dBm
+                    {savedPower !== undefined ? ` (${String(Math.round(10 ** (savedPower / 10)))} mW)` : ''}
+                    {overLimit ? ' · above country limit' : ''}
+                  </SelectItem>
+                )}
               </SelectContent>
             </Select>
-          </Field>
-        )}
+            {overLimit && (
+              <p className="text-xs text-warning">
+                Above the {limit} dBm country limit. Actual output may still be clamped by the driver and hardware calibration.
+                You are responsible for complying with local regulations; LinkWRT assumes no liability for radio power settings.
+              </p>
+            )}
+          </div>
+        </Field>
         {(iface !== undefined || beamformingShown) && (
           <MoreSettings
             summary={changed === '' ? undefined : changed}
@@ -537,9 +492,9 @@ export function RadioFields({
       </div>
       {/* the card's foot: where the rest of the radio's settings are */}
       <p className="col-span-full self-end border-t pt-4 text-sm text-muted-foreground">
-        {kernelWifi ? 'Airtime, wake schedules and more:' : 'OFDMA, beamforming, wake times and more:'}{' '}
-        <a href={href(kernelWifi ? 'wifi-driver' : 'mtk-wifi')} className="font-medium link">
-          {kernelWifi ? 'Wi-Fi Driver' : 'MediaTek Wi-Fi'}
+        Airtime, wake schedules and more:{' '}
+        <a href={href('wifi-driver')} className="font-medium link">
+          Wi-Fi Driver
         </a>
       </p>
     </>

@@ -11,8 +11,6 @@ const INIT = '/etc/init.d/milkflint-cloudflared';
 const TOKEN = '/etc/milkflint/cloudflared.token';
 const READY = 'http://127.0.0.1:20250/ready';
 const INSTALL_PID = '/var/run/milkflint-cloudflared-install.pid';
-// only in GlinetMilkUI (cloudflared-install)
-const GET = '/usr/libexec/milkflint/cloudflared-get';
 const INSTALL_OUT = '/tmp/milkflint-cloudflared-install.log';
 
 function sh(cmd) {
@@ -117,8 +115,6 @@ function status() {
 	return {
 		installed: installed(),
 		installing: busy,
-		// a version that Cloudflare no longer supports, or ""
-		old_version: access(GET, 'x') == true ? trim(sh(`${GET} version`)) : '',
 		install_error: busy || installed() ? '' : install_error(),
 		enabled: on,
 		has_token: token != '',

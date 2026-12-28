@@ -7,18 +7,16 @@
 // table of their own, and the kernel lets their devices run out: nothing stays when this script dies.
 'use strict';
 
-import { access, mkdir, popen, readfile, rename, unlink, writefile } from 'fs';
+import { access, mkdir, popen, readfile, rename, writefile } from 'fs';
 import { query } from 'resolv';
 import * as socket from 'socket';
 import { connect } from 'ubus';
 import { cursor } from 'uci';
 import { zone_devices } from '/usr/libexec/milkflint/vpn-dns.uc';
-import * as old from '/usr/libexec/milkflint/old-firewall.uc';
 
 const TABLE = 'milkflint_login';
 const DIR = '/var/run/milkflint';
 const STATE = `${DIR}/wifi-login.json`;
-const OLD_END = `${DIR}/wifi-login.until`;
 export const LOGIN_S = 600;
 // answers "success" to everybody, and is there for exactly this question
 export const PROBE = { host: 'detectportal.firefox.com', path: '/success.txt', body: 'success' };
@@ -162,8 +160,6 @@ export function saved() {
 
 /** How long the lookups still go to that network, in seconds; 0 when they do not. */
 export function open_s() {
-	if (old.OLD)
-		return max(0, +(readfile(OLD_END) ?? 0) - clock(true)[0]);
 	const p = popen(`nft -j list set inet ${TABLE} home 2>/dev/null`);
 	const out = p?.read('all') ?? '';
 	p?.close();
@@ -177,39 +173,11 @@ export function open_s() {
 };
 
 export function close_login() {
-	if (old.OLD) {
-		unlink(OLD_END);
-		return old.clear('MF_LOGIN');
-	}
 	system(`nft delete table inet ${TABLE} 2>/dev/null`);
 };
 
-// With iptables (see old-firewall.uc). A rule there has no end of its own, so a program waits for it.
-function open_old(home, dns) {
-	const names = filter(home, (d) => match(d, /^[A-Za-z0-9_.-]{1,15}$/s));
-	if (!length(names) || !ipv4(dns))
-		return false;
-	const to = [], no = [];
-	for (let d in names)
-		for (let proto in [ 'udp', 'tcp' ]) {
-			push(to, `-i ${d} -p ${proto} -m ${proto} --dport 53 -j DNAT --to-destination ${dns}`);
-			push(no, `-i ${d} -p ${proto} -m ${proto} --dport 53 -j DROP`);
-		}
-	mkdir(DIR, 0o755);
-	const end = clock(true)[0] + LOGIN_S;
-	if (!old.put('nat', 'PREROUTING', 'MF_LOGIN', { '4': to, '6': [] }) || !old.put('mangle', 'PREROUTING', 'MF_LOGIN', { '4': [], '6': no })) {
-		old.clear('MF_LOGIN');
-		return false;
-	}
-	writefile(OLD_END, `${end}\n`);
-	system(`( sleep ${LOGIN_S}; [ "$(cat ${OLD_END} 2>/dev/null)" != ${end} ] || { rm -f ${OLD_END}; /usr/libexec/milkflint/old-firewall clear MF_LOGIN; } ) >/dev/null 2>&1 </dev/null &`);
-	return true;
-}
-
 export function open_login() {
 	const l = line();
-	if (old.OLD)
-		return l ? open_old(zone_devices(cursor()).home, l.dns[0]) : false;
 	const text = l ? ruleset(zone_devices(cursor()).home, l.dns[0]) : null;
 	if (!text || !access('/usr/sbin/nft', 'x'))
 		return false;

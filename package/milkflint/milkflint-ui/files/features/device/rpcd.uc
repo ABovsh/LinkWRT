@@ -3,7 +3,6 @@
 'use strict';
 
 import { access, basename, glob, open, readfile, readlink, stat } from 'fs';
-import { cursor } from 'uci';
 import { statvfs } from '/usr/libexec/milkflint/disk-space.uc';
 import * as controls from '/usr/libexec/milkflint/controls.uc';
 import { describe } from '/usr/libexec/milkflint/device-describe.uc';
@@ -57,9 +56,6 @@ function devices() {
 		// any other device is listed too: a port of the board can be one
 		const card = physical && !usb;
 		out[name] = { dsa, physical: card, max: dsa || card ? fastest(name) : null };
-		// an older kernel says it at the other end: the line from the processor to the switch
-		if (access(`${path}/dsa`))
-			conduits[name] = true;
 		if (dsa)
 			for (let lower in glob(`${path}/lower_*`))
 				conduits[substr(basename(lower), 6)] = true;
@@ -67,12 +63,6 @@ function devices() {
 	for (let name in conduits)
 		if (out[name])
 			out[name].conduit = true;
-	return out;
-}
-
-function wireless() {
-	const out = [];
-	cursor().foreach('wireless', 'wifi-device', (s) => { push(out, s); });
 	return out;
 }
 
@@ -146,13 +136,11 @@ return {
 					board,
 					own: match(id, /^[A-Za-z0-9,._+-]+$/s) ? parse(`${OWN}/${id}.json`) : null,
 					devices: devices(),
-					wireless: wireless(),
 					memory: memory(),
 					storage: storage(),
 					sensors: sensors(),
 					usb: length(glob('/sys/bus/usb/devices/usb*')) > 0,
 					wpad: wpad(),
-					apk: access('/usr/bin/apk') == true,
 					packages: installed(slice(want, 0, 100))
 				});
 			}

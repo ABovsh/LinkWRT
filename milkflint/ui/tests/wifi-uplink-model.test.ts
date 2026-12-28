@@ -182,22 +182,3 @@ test('a modem that is called wwan keeps its name and its settings', () => {
   assert.deepEqual(left.network, c.network);
   assert.deepEqual(left.firewall, c.firewall);
 });
-
-test('with MediaTek’s driver it takes the client interface of that radio, also when it moves to the other one', () => {
-  const c: UplinkConfigs = {
-    ...start(),
-    vendorWifi: true,
-    wireless: [
-      section('wifi-device', 'mt798611', { type: 'mtk', band: '2g' }),
-      section('wifi-device', 'mt798612', { type: 'mtk', band: '5g' }),
-      section('wifi-iface', 'wifi2g', { device: 'mt798611', mode: 'ap', network: 'lan', ssid: 'Home', ifname: 'ra0' }),
-      section('wifi-iface', 'wifi5g', { device: 'mt798612', mode: 'ap', network: 'lan', ssid: 'Home', ifname: 'rax0' }),
-    ],
-  };
-  const five = { ...join(c, { ...phone, radio: 'mt798612' }), vendorWifi: true };
-  assert.equal(five.wireless.find((s) => s['mode'] === 'sta')?.['ifname'], 'apclix0');
-  const two = join(five, { ...phone, radio: 'mt798611' });
-  assert.equal(two.wireless.find((s) => s['mode'] === 'sta')?.['ifname'], 'apcli0');
-  assert.equal(two.wireless.filter((s) => s['mode'] === 'sta').length, 1);
-  assert.equal(uplinkChanges(c, { ...phone, radio: 'radio9' }).ok, false);
-});

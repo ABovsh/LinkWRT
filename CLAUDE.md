@@ -5,7 +5,7 @@ One repository for the firmware of all our routers. Build notes: @AGENTS.md
 ## Where you may write
 - Push, tag, release, and `gh api` writes: only `REFFIXX/LinkWRT` and `REFFIXX/LinkUI`.
 - Read-only: MilkFlint4, MilkFlint2, MilkBerylAX, MilkBerylBeryl7, MilkBrume2, MilkBeryl,
-  MilkUI, GlinetMilkUI. No push, tag, release, issue, comment, setting, deletion, or archive
+  MilkUI. No push, tag, release, issue, comment, setting, deletion, or archive
   there, unless the owner asks for that one thing in a separate message.
 - What is pushed here can be read by everyone, now or soon. No address, name, key, serial number,
   or password of a person's router or home goes in, also not in a commit message or a picture.

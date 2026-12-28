@@ -11,7 +11,6 @@ import { bool, type Change, list, type Section, str } from '@/lib/api/uci';
 import { addIntercept, interceptSection } from '../dns/intercept';
 import { keyError } from '../wifi/security';
 import { defaultGuestLabel, type GuestId, guestBridge, isIotNetwork } from './guest';
-import type { Line, Places } from './places';
 
 /** Where a new guest network's addresses start. */
 export const ADDRESSES = [
@@ -161,10 +160,6 @@ export interface GuestData {
   network?: readonly Section[];
   /** The DNS page catches devices that use their own DNS: each guest network gets its redirect too. */
   dnsIntercept: boolean;
-  /** Only with MediaTek's own driver: what it has left for more networks. */
-  places?: Places;
-  /** with that driver: the lines that have an interface of it */
-  lines?: Line[];
 }
 
 /**
@@ -339,18 +334,6 @@ export function validate(f: NetForm, net: NetData, d: GuestData, others: readonl
   return e;
 }
 
-/** The networks that find no place in the driver any more, in the order of the page, by the radio that is full. */
-export function noPlace(forms: readonly NetForm[], d: GuestData): Partial<Record<GuestId, Radio>> {
-  const full: Partial<Record<GuestId, Radio>> = {};
-  for (const r of d.places === undefined ? [] : d.radios) {
-    const more = forms.filter(
-      (f) => f.enabled && f.bands[r.name] === true && d.nets.find((n) => n.id === f.id)?.aps[r.name] === undefined,
-    );
-    for (const f of more.slice(d.places?.[r.name]?.length ?? 0)) full[f.id] ??= r;
-  }
-  return full;
-}
-
 function encryptionOf(c: Creds): string {
   return c.cipher === '' ? c.encryption : `${c.encryption}+${c.cipher}`;
 }
@@ -431,7 +414,7 @@ export function toChanges(f: NetForm, net: NetData, d: GuestData): Change[] {
     changes.push({ op: 'set', config: 'network', section: net.iface['.name'], values: { ipaddr: [cidr] } });
     changes.push({ op: 'unset', config: 'network', section: net.iface['.name'], options: ['netmask'] });
   }
-  // GL.iNet's firmware turns the network itself off too, and then no device gets an address
+  // the network itself can be off too, and then no device gets an address
   if (net.iface !== undefined && f.enabled && bool(net.iface, 'disabled')) {
     changes.push({ op: 'set', config: 'network', section: net.iface['.name'], values: { disabled: '0' } });
   }

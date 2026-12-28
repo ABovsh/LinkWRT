@@ -115,7 +115,7 @@ export function hash(s) {
 };
 
 export function installed() {
-	// gawk comes with banIP's package; on GL.iNet's firmware banIP is there and gawk is installed by the page
+	// gawk comes with banIP's package
 	return access(SERVICE, 'x') == true && access(INIT, 'x') == true && access('/usr/bin/gawk', 'x') == true;
 };
 

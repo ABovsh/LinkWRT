@@ -36,7 +36,6 @@ import { cursor } from 'uci';
 import * as agh from './adguardhome.uc';
 import * as cf from './content-filter.uc';
 import * as vpn_dns from './vpn-dns.uc';
-import * as old from '/usr/libexec/milkflint/old-firewall.uc';
 
 const TICK_MS = 500;
 // the state file, at least this often (else when it changes)
@@ -142,41 +141,7 @@ function nft_set(name, type_, elems, interval) {
 		'\t}\n';
 }
 
-// With iptables (see old-firewall.uc): the NAT and what looks at the router's own addresses. The
-// rest stays in nftables. The devices of the VPN that AdGuard Home does not know yet: their lookups are dropped,
-// one rule for each address that it does know.
-function old_chains() {
-	const v = state.vpn, tunnel = v?.state == 'tunnel' || v?.state == 'forwarder';
-	const nat = [ ...old.lookups(state.home, agh.DNS_PORT, true), ...old.lookups(state.intercept, agh.DNS_PORT, false) ];
-	const in_ = old.let_in(agh.DNS_PORT);
-	const guard = { '4': [], '6': [] }, out = [];
-	if (tunnel) {
-		const mark = `-m mark --mark ${agh.VPN_MARK}/${agh.VPN_MASK}`;
-		for (let family in [ '4', '6' ]) {
-			for (let a in filter(v.ids, (a) => (index(a, ':') >= 0) == (family == '6')))
-				push(guard[family], `-s ${a} -j RETURN`);
-			for (let proto in [ 'udp', 'tcp' ]) {
-				push(guard[family], `${mark} -p ${proto} -m ${proto} --dport 53 -m addrtype --dst-type LOCAL -j DROP`);
-				for (let d in state.intercept)
-					push(guard[family], `-i ${d} ${mark} -p ${proto} -m ${proto} --dport 53 -j DROP`);
-			}
-		}
-		if (vpn_uid != null)
-			push(out, '-m addrtype --dst-type LOCAL -j RETURN', `-m owner --uid-owner ${vpn_uid} -j MARK --set-xmark ${agh.VPN_MARK}/${agh.VPN_MASK}`);
-	}
-	return [ [ 'nat', 'PREROUTING', { '4': nat, '6': nat } ], [ 'filter', 'INPUT', { '4': in_, '6': in_ } ],
-		[ 'mangle', 'PREROUTING', guard ], [ 'mangle', 'OUTPUT', { '4': out, '6': out } ] ];
-}
-
-function old_ruleset() {
-	const forward = cf.enforcement_rules(cf_cfg, cf_ips, state.allowed_dns);
-	return `table inet ${TABLE}\ndelete table inet ${TABLE}\n` + (forward == '' ? '' :
-		`table inet ${TABLE} {\n` + nft_set('home', 'ifname', state.home) + forward + '}\n');
-}
-
 function ruleset() {
-	if (old.OLD)
-		return old_ruleset() + `# ${old_chains()}\n`;
 	const v = state.vpn;
 	const tunnel = v?.state == 'tunnel' || v?.state == 'forwarder';
 	const mark = `meta mark & ${agh.VPN_MASK} == ${agh.VPN_MARK}`;
@@ -536,8 +501,6 @@ function allowed_dns() {
 function nft(text) {
 	const f = '/var/run/milkflint/adguardhome.nft';
 	writefile(f, text);
-	if (old.OLD && length(filter(old_chains(), (c) => !old.put(c[0], c[1], 'MF_ADGUARD', c[2]))))
-		return false;
 	return system(`nft -f ${f}`) == 0;
 }
 
@@ -552,7 +515,7 @@ function redirect(on) {
 		}
 	}
 	else if (redirect_on || last_rules == null) {
-		agh.clear_redirect();
+		system(`nft delete table inet ${TABLE} 2>/dev/null`);
 		redirect_on = false;
 		last_rules = '';
 	}

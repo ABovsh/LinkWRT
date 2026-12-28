@@ -32,14 +32,10 @@ import {
   type NetForm,
   newForm,
   removal,
-  generateKey,
   saveWarnings,
-  noPlace,
   toChanges,
   validate,
 } from './model';
-import { leaveSpares, withPlaces } from './places';
-import { bandLabel } from '../wifi/model';
 import { GuestOverview } from './overview';
 import { NetworkSettings } from './settings';
 import { ConnectedNow, WhatItGets } from './side';
@@ -76,22 +72,14 @@ export function GuestWifiPage({ scope = 'guest' }: { scope?: 'guest' | 'iot' } =
     data === undefined ? undefined : (data.nets.find((n) => n.id === f.id) ?? blankNet(f, data));
   const errorsOf = (f: NetForm): Errors => {
     const net = netOf(f);
-    const full = data === undefined ? undefined : noPlace(forms, data)[f.id];
     return data === undefined || net === undefined
       ? {}
-      : {
-          ...validate(
-            f,
-            net,
-            data,
-            forms.filter((o) => o.id !== f.id),
-          ),
-          ...(full === undefined
-            ? {}
-            : {
-                [`${f.id}-bands`]: `The Wi-Fi driver of this router has no room for one more network on ${bandLabel(full.band)}.`,
-              }),
-        };
+      : validate(
+          f,
+          net,
+          data,
+          forms.filter((o) => o.id !== f.id),
+        );
   };
   const changed = (f: NetForm): boolean => JSON.stringify(f) !== JSON.stringify(saved.find((s) => s.id === f.id));
   const dirty = edit !== undefined && (edit.length !== saved.length || edit.some(changed));
@@ -254,7 +242,7 @@ export function GuestWifiPage({ scope = 'guest' }: { scope?: 'guest' | 'iot' } =
             const resolvedKind: Kind = f.kind ?? kinds[f.id] ?? (isIotNetwork(labelOf(base)) ? 'devices' : 'visitors');
             return toChanges(net.meta === undefined && f.kind === undefined ? f : { ...f, kind: resolvedKind }, net, data);
           });
-          void apply(withPlaces(leaveSpares(changes, data.lines ?? [], generateKey), data.places), withSqmSync(changes));
+          void apply(changes, withSqmSync(changes));
         }}
         onRevert={() => {
           setEdit(undefined);
@@ -297,7 +285,7 @@ export function GuestWifiPage({ scope = 'guest' }: { scope?: 'guest' | 'iot' } =
                 setConfirmRemove(undefined);
                 if (net !== undefined) {
                   const changes = removal(net, data?.network);
-                  void apply(leaveSpares(changes, data?.lines ?? [], generateKey), withSqmSync(changes));
+                  void apply(changes, withSqmSync(changes));
                 }
               }}
             >

@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Progress } from '@/components/ui/progress';
-import { useApk } from '@/lib/device';
 import { formatBytes } from '@/lib/format';
 import { call } from '@/lib/ubus';
 import { uploadFile } from '@/lib/upload';
@@ -33,7 +32,6 @@ export interface Outcome {
 
 export function FromFileCard({ busy, onDone }: { busy: boolean; onDone: (outcome: Outcome) => void }): ReactElement {
   const input = useRef<HTMLInputElement>(null);
-  const apk = useApk();
   const [file, setFile] = useState<File>();
   const [progress, setProgress] = useState<number>();
 
@@ -55,7 +53,7 @@ export function FromFileCard({ busy, onDone }: { busy: boolean; onDone: (outcome
           ? `${name} was not installed`
           : r.copy === true
             ? `Installed ${name}. It comes back after an upgrade`
-            : `Installed ${name}. ${apk ? 'The router could not keep a copy, so it' : 'It'} does not come back after an upgrade`,
+            : `Installed ${name}. The router could not keep a copy, so it does not come back after an upgrade`,
         output: r.output,
       });
     } catch (e) {
@@ -69,11 +67,7 @@ export function FromFileCard({ busy, onDone }: { busy: boolean; onDone: (outcome
     <Card>
       <CardHeading
         title="Install from a file"
-        description={
-          apk
-            ? 'An .apk file for OpenWrt that you downloaded. The router keeps a copy, and installs it again after an upgrade.'
-            : 'An .ipk file for OpenWrt 21.02 that you downloaded.'
-        }
+        description="An .apk file for OpenWrt that you downloaded. The router keeps a copy, and installs it again after an upgrade."
         action={
           <Button
             variant="outline"
@@ -90,7 +84,7 @@ export function FromFileCard({ busy, onDone }: { busy: boolean; onDone: (outcome
       <input
         ref={input}
         type="file"
-        accept={apk ? '.apk' : '.ipk'}
+        accept=".apk"
         className="sr-only"
         tabIndex={-1}
         aria-label="Package file"

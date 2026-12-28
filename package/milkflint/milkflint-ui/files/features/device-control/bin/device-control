@@ -30,7 +30,6 @@
 import { readfile, writefile, mkdir } from 'fs';
 import * as uloop from 'uloop';
 import * as dc from './device-control.uc';
-import * as old from '/usr/libexec/milkflint/old-firewall.uc';
 
 const HOUR = 3600;
 
@@ -117,8 +116,7 @@ function tick() {
 		log(`the time zone's offset is now ${off} s: setting the kernel's and reloading the firewall`);
 		system('hwclock -u --systz 2>/dev/null');
 		writefile(dc.LOADED, `${off}\n`);
-		if (!old.OLD)
-			system('fw4 -q reload');
+		system('fw4 -q reload');
 	}
 
 	// what has ended leaves the state file (nftables has let go of it by itself)
@@ -128,8 +126,6 @@ function tick() {
 		if (st.changed)
 			dc.save_state(st);
 		limited = dc.sample_budgets(st, now, off);
-		if (old.OLD)
-			dc.fill(st, now);
 	});
 	// a daily minute budget samples about once a minute; otherwise the wait
 	// stays on the next schedule edge. A new pause is in `st` before the
@@ -173,9 +169,7 @@ if (readfile(dc.LOADED) == null)
 	writefile(dc.LOADED, `${dc.offset(time())}\n`);
 uloop.init();
 timer = uloop.timer(0, tick);
-// an older OpenWrt has no signals in uloop, and there the ones of ucode end its wait too
-const on_signal = uloop.signal ?? signal;
-on_signal('SIGHUP', () => { timer.set(0); });
-on_signal('SIGTERM', () => { uloop.end(); });
-on_signal('SIGINT', () => { uloop.end(); });
+uloop.signal('SIGHUP', () => { timer.set(0); });
+uloop.signal('SIGTERM', () => { uloop.end(); });
+uloop.signal('SIGINT', () => { uloop.end(); });
 uloop.run();

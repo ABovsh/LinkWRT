@@ -32,8 +32,6 @@ export interface UplinkConfigs {
   firewall: readonly Section[];
   mwan3: readonly Section[];
   milkflint: readonly Section[];
-  /** MediaTek's own driver: a client network has to have the driver's name for it */
-  vendorWifi?: boolean;
 }
 
 export interface UplinkDraft {
@@ -148,13 +146,6 @@ function wanZone(firewall: readonly Section[]): Section | undefined {
   return zones.find((s) => str(s, 'name') === 'wan') ?? zones.find((s) => list(s, 'network').includes('wan'));
 }
 
-/** The driver's one client interface of a radio: apcli0 beside ra0, apclix0 beside rax0. */
-export function clientName(wireless: readonly Section[], radio: string): string | undefined {
-  const own = wireless.filter((s) => s['.type'] === 'wifi-iface' && list(s, 'device')[0] === radio);
-  const prefix = own.map((s) => /^ra(x?)\d+$/.exec(str(s, 'ifname') ?? '')?.[1]).find((p) => p !== undefined);
-  return prefix === undefined ? undefined : `apcli${prefix}0`;
-}
-
 export function uplinkChanges(c: UplinkConfigs, d: UplinkDraft): UplinkResult {
   const changes: Change[] = [];
   const saved = savedUplink(c);
@@ -200,12 +191,6 @@ export function uplinkChanges(c: UplinkConfigs, d: UplinkDraft): UplinkResult {
     encryption: d.security,
   };
   if (needsKey(d.security)) values['key'] = d.key;
-  if (c.vendorWifi === true) {
-    const ifname = clientName(c.wireless, d.radio);
-    if (ifname === undefined)
-      return { ok: false, error: 'This radio cannot join a network, because it has no network of its own.' };
-    values['ifname'] = ifname;
-  }
   if (saved === undefined) {
     changes.push({ op: 'add', config: 'wireless', type: 'wifi-iface', name: IFACE, values });
   } else {

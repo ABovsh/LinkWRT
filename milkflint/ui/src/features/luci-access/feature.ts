@@ -9,8 +9,6 @@ export const feature = {
   icon: AppWindowIcon,
   group: 'advanced',
   order: 30,
-  // GL.iNet's own firmware (opkg) comes without LuCI
-  needs: { apk: true },
   page: lazyPage(
     () => import('./page'),
     (m) => m.LuciAccessPage,

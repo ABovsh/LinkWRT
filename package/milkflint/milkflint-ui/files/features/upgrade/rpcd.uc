@@ -133,8 +133,7 @@ return {
 		// what the page asks OpenWrt's build service for
 		build_info: {
 			call: function() {
-				// GL.iNet's own firmware: an image of OpenWrt would take its place
-				if (!access(ADDON) || access('/etc/glversion'))
+				if (!access(ADDON))
 					return { fits: false };
 				return { fits: true, server: server(), efi: stat('/sys/firmware/efi') != null, addon: trim(readfile(ADDON) ?? '') };
 			}
@@ -144,7 +143,7 @@ return {
 			args: { url: '', sha256: '' },
 			call: function(req) {
 				const url = req.args.url, sum = req.args.sha256, from = server() + '/store/';
-				if (!access(ADDON) || access('/etc/glversion'))
+				if (!access(ADDON))
 					return { started: false, error: 'Upload an image here.' };
 				if (type(url) != 'string' || index(url, from) != 0 || length(url) > 500 ||
 				    !match(substr(url, length(from)), /^[A-Za-z0-9_.,~+\/-]+$/s) || index(url, '..') >= 0)

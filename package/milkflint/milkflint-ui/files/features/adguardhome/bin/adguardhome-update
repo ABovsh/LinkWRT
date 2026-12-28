@@ -133,7 +133,7 @@ if (action == 'install' && status.error == null) {
 	else {
 		// the redirect off meanwhile: dnsmasq answers while it restarts
 		agh.write_atomic(PAUSE, `${time() + 300}`, 0o644);
-		agh.clear_redirect();
+		system('nft delete table inet milkflint_adguardhome 2>/dev/null');
 		const spec = (want == '') ? 'adguardhome@milkflint' : `adguardhome@milkflint=${want}`;
 		const before = status.installed;
 		// apk's indexes first (a repository it can't reach doesn't stop it)

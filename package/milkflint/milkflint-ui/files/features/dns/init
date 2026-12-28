@@ -7,7 +7,7 @@
 START=94
 USE_PROCD=1
 
-# GL.iNet's firmware has a dnsproxy with settings of its own: that one is not ours
+# a dnsproxy without this config has settings of its own: that one is not ours
 ours() {
 	[ -x /etc/init.d/dnsproxy ] && [ -f /etc/config/dnsproxy ]
 }

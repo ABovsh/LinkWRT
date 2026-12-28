@@ -19,7 +19,6 @@
 import { readfile, writefile, mkdir } from 'fs';
 import { connect } from 'ubus';
 import { cursor } from 'uci';
-import * as old from '/usr/libexec/milkflint/old-firewall.uc';
 
 export const VPN_DNS_PORT = 5455;
 export const VPN_USER = 'adguardvpn';
@@ -227,17 +226,7 @@ export function ruleset(c) {
 		'}\n';
 };
 
-// The same with iptables, where nftables has no NAT.
-export function old_rules(z, uid) {
-	const mark = `-m mark --mark ${VPN_MARK}/${VPN_MASK}`;
-	const nat = [ ...old.lookups(z.home, VPN_DNS_PORT, true, mark), ...old.lookups(z.intercept, VPN_DNS_PORT, false, mark) ];
-	const out = [ '-m addrtype --dst-type LOCAL -j RETURN', `-m owner --uid-owner ${uid} -j MARK --set-xmark ${VPN_MARK}/${VPN_MASK}` ];
-	return { nat: { '4': nat, '6': nat }, let_in: { '4': old.let_in(VPN_DNS_PORT), '6': old.let_in(VPN_DNS_PORT) }, out: { '4': out, '6': out } };
-};
-
 export function clear_nft() {
-	if (old.OLD)
-		return old.clear('MF_VPN_DNS');
 	system(`nft delete table inet ${TABLE} 2>/dev/null`);
 };
 
@@ -248,12 +237,6 @@ export function apply_nft(c) {
 		return false;
 	}
 	mkdir('/var/run/milkflint', 0o755);
-	if (old.OLD) {
-		const r = old_rules(zone_devices(c ?? cursor()), vpn_uid());
-		const nat = old.put('nat', 'PREROUTING', 'MF_VPN_DNS', r.nat);
-		const let_in = old.put('filter', 'INPUT', 'MF_VPN_DNS', r.let_in);
-		return old.put('mangle', 'OUTPUT', 'MF_VPN_DNS', r.out) && nat && let_in;
-	}
 	const f = '/var/run/milkflint/vpn-dns.nft';
 	writefile(f, text);
 	return system(`nft -f ${f}`) == 0;

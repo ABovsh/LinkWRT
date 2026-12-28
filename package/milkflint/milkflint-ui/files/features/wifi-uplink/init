@@ -10,8 +10,6 @@ start_service() {
 	section="$(uci -q get milkflint.uplink.section)" || return 0
 	[ "$(uci -q get "wireless.$section.mode")" = sta ] || return 0
 	[ "$(uci -q get "wireless.$section.disabled")" = 1 ] && return 0
-	# MediaTek's own driver joins by itself, and there is no wpa_supplicant to ask
-	[ "$(uci -q get "wireless.$(uci -q get "wireless.$section.device").type")" = mtk ] && return 0
 	procd_open_instance
 	procd_set_param command /usr/bin/ucode /usr/libexec/milkflint/wifi-uplink "$section"
 	procd_set_param respawn 3600 5 0

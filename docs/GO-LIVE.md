@@ -30,7 +30,7 @@ Every column needs a real run, not a guess. "Pages" is the finished image looked
 - [ ] Fixes and wishes promised for the next Milk release are in, also those reported after 3.2.13
 - [ ] `upstream-watch.py` is quiet, the notes thank everyone by name, README and wiki have the new names and pictures
 - [ ] The touchscreen of the Flint 4 shows the LinkWRT logo while the router starts. (Its bootloader shows OpenWrt's picture for a moment before that. An upgrade never writes the bootloader, so that one stays.)
-- [ ] LinkUI has the theme Link (dark and light) as its default, the new logo, and its own name, looked at on OpenWrt. (The version for GL.iNet's firmware is dropped.) A router that has MilkUI gets there with an update and keeps its settings and its theme
+- [ ] LinkUI has the theme Link (dark and light) as its default, the new logo, and its own name, looked at on OpenWrt. A router that has MilkUI gets there with an update and keeps its settings and its theme
 - [ ] The old repositories get one last release or a clear note that leads to LinkWRT. Their updaters look only at themselves, so without it nobody hears of LinkWRT
 - [ ] After it is live: the owner has the demo of the Flint 4 at https://reffix.dk/demo made again with the new theme and logo. Then the README gets its link, not before
 - [ ] The old READMEs lead here, and nothing in the old repositories is deleted
