@@ -34,6 +34,9 @@ import { Note } from '@/components/note';
 
 type Set = <K extends keyof RadioForm>(key: K, value: RadioForm[K]) => void;
 
+/** The service of MediaTek's own driver knows only these. */
+const VENDOR_CIPHERS: readonly string[] = ['ccmp', 'tkip+ccmp'];
+
 /** The steps of a driver that counts in percent, with one that was set elsewhere. */
 function percents(saved: string): string[] {
   const steps = ['100', '75', '50', '25', '10'];
@@ -54,6 +57,7 @@ export function RadioFields({
   onChange: Set;
   onBand: (band: string) => void;
 }): ReactElement {
+  const kernelWifi = useKernelWifi();
   const choice = options?.choice;
   const id = (field: string): string => `${form.radio}-${field}`;
   const radio = `wireless.${form.radio}`;
@@ -63,7 +67,8 @@ export function RadioFields({
   const channels = (options?.channels ?? []).filter((c) => usable(c, rules) && (form.allowDfs || !dfs.has(c.mhz)));
   const hasCurrent = form.channel === 'auto' || channels.some((c) => String(c.channel) === form.channel);
   const available = modesFor(form.band, options?.htmodes);
-  const standards = standardsFor(form.band, available);
+  // MediaTek's own driver keeps no older devices out, and gets empty values for a network without Wi-Fi 4
+  const standards = standardsFor(form.band, available).filter((x) => kernelWifi || (x.requireMode === '' && x.prefix !== 'NOHT'));
   const standard = standards.find((s) => s.value === `${form.modePrefix}:${form.requireMode}`);
   // Widths the chosen channel may have in the country (on Auto: any channel
   // it may pick); the radio itself offers every width it can do.
@@ -99,14 +104,15 @@ export function RadioFields({
     return limits.length === 0 ? undefined : Math.min(...limits);
   };
   const limit = limitFor(form.channel);
-  const kernelWifi = useKernelWifi();
   const maxPower = Math.max(limit ?? 0, ...(options?.txpowers ?? []), 30);
   const powers = Array.from({ length: maxPower }, (_, i) => i + 1);
   const parsedPower = form.txpower === '' ? undefined : Number(form.txpower);
   const savedPower = parsedPower !== undefined && Number.isFinite(parsedPower) ? parsedPower : undefined;
   const overLimit = savedPower !== undefined && limit !== undefined && savedPower > limit;
   // none for Open or a mode set elsewhere: a cipher saved with one stays as it is
-  const ciphers = cipherOptions.filter((c) => (c.modes as readonly string[]).includes(form.encryption));
+  const ciphers = cipherOptions.filter(
+    (c) => (c.modes as readonly string[]).includes(form.encryption) && (kernelWifi || VENDOR_CIPHERS.includes(c.value)),
+  );
   const cipher = form.cipher === '' ? undefined : cipherOption(form.cipher);
   const cipherHint =
     form.cipher === ''
@@ -128,7 +134,8 @@ export function RadioFields({
         ]
           .filter((s) => s !== '')
           .join(' ');
-  const beamformingShown = ['VHT', 'HE', 'EHT'].includes(form.modePrefix);
+  // MediaTek's own driver has these two on a page of its own, and does not read what is saved here
+  const beamformingShown = kernelWifi && ['VHT', 'HE', 'EHT'].includes(form.modePrefix);
   const htmode = form.modePrefix === 'NOHT' ? 'NOHT' : `${form.modePrefix}${form.width}`;
 
   // what the fold holds that isn't as usual, so nothing unusual hides in it
@@ -295,7 +302,7 @@ export function RadioFields({
             </SelectContent>
           </Select>
         </Field>
-        {form.band === '5g' && (options?.dfs.length ?? 0) > 0 && (
+        {kernelWifi && form.band === '5g' && (options?.dfs.length ?? 0) > 0 && (
           <Field
             id={id('dfs')}
             label="Use radar channels (DFS)"
@@ -530,14 +537,12 @@ export function RadioFields({
         )}
       </div>
       {/* the card's foot: where the rest of the radio's settings are */}
-      {kernelWifi && (
-        <p className="col-span-full self-end border-t pt-4 text-sm text-muted-foreground">
-          Airtime, wake schedules and more:{' '}
-          <a href={href('wifi-driver')} className="font-medium link">
-            Wi-Fi Driver
-          </a>
-        </p>
-      )}
+      <p className="col-span-full self-end border-t pt-4 text-sm text-muted-foreground">
+        {kernelWifi ? 'Airtime, wake schedules and more:' : 'OFDMA, beamforming, wake times and more:'}{' '}
+        <a href={href(kernelWifi ? 'wifi-driver' : 'mtk-wifi')} className="font-medium link">
+          {kernelWifi ? 'Wi-Fi Driver' : 'MediaTek Wi-Fi'}
+        </a>
+      </p>
     </>
   );
 }
