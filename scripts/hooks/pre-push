@@ -1,0 +1,16 @@
+#!/bin/sh
+# Only LinkWRT and LinkUI may get a push from here, and never a rewritten history or a moved tag.
+# In each clone once: git config core.hooksPath scripts/hooks
+url=$2
+case ${url%.git} in
+https://github.com/REFFIXX/LinkWRT | https://github.com/REFFIXX/LinkUI | git@github.com:REFFIXX/LinkWRT | git@github.com:REFFIXX/LinkUI) ;;
+*) echo "Not pushed: $url is not LinkWRT or LinkUI. See CLAUDE.md." >&2; exit 1 ;;
+esac
+none=0000000000000000000000000000000000000000
+while read -r _ new ref old; do
+	[ "$old" != "$none" ] || continue
+	case $ref in refs/tags/*) echo "Not pushed: the tag ${ref#refs/tags/} is there already." >&2; exit 1 ;; esac
+	[ "$new" != "$none" ] || { [ "$ref" != refs/heads/main ] || { echo 'Not pushed: main cannot be deleted.' >&2; exit 1; }; continue; }
+	git merge-base --is-ancestor "$old" "$new" 2>/dev/null || { echo "Not pushed: $ref would lose commits. Fetch first." >&2; exit 1; }
+done
+exit 0

@@ -1,0 +1,59 @@
+# LinkWRT: rules for agents
+
+One repository for the firmware of all our routers. Build notes: @AGENTS.md
+
+## Where you may write
+- Push, tag, release, and `gh api` writes: only `REFFIXX/LinkWRT` and `REFFIXX/LinkUI`.
+- Read-only: MilkFlint4, MilkFlint2, MilkBerylAX, MilkBerylBeryl7, MilkBrume2, MilkBeryl,
+  MilkUI, GlinetMilkUI. No push, tag, release, issue, comment, setting, deletion, or archive
+  there, unless the owner asks for that one thing in a separate message.
+- Both Link repositories are private. Never write their names in a public place.
+- `scripts/hooks/pre-push` blocks other targets. Never go around it.
+
+## Never without the owner's clear yes
+- `git push --force`, deleting a release, moving or deleting a published tag.
+- Publishing a release. A green build is not a release decision.
+- Making a repository public.
+
+## Routers
+| Board | Router | Notes |
+|---|---|---|
+| gl-be14000 | Flint 4 | screen, fan steps, 6 GHz |
+| gl-mt6000 | Flint 2 | |
+| gl-mt3000 | Beryl AX | |
+| gl-mt3600be | Beryl 7 | |
+| gl-mt2500, gl-mt2500-airoha | Brume 2 | no Wi-Fi packages or pages |
+
+All are `mediatek/filogic`. On hold: gl-mt1300 (`ramips/mt7621`, 32 MB flash: the normal
+image does not fit).
+- One `main`. What only one router needs is in `targets/<board>/`. All else is shared.
+- One build tree per router. Never use the kernel patches of one router for another
+  without a test on that router.
+
+## Files of a release
+- `linkwrt-<X.Y.Z>-<board>-squashfs-sysupgrade.bin` for each board.
+- Recovery files: `-squashfs-factory.bin` for gl-be14000, gl-mt6000, and gl-mt2500;
+  `-preloader.bin` and `-initramfs-kernel.bin` for gl-be14000.
+- One `sha256sums.txt`, made after all builds.
+- Never a `milkflint*`, `milkberyl*`, or `milkbrume*` file, unless the owner allows one
+  transitional file.
+
+## Versions
+- `vX.Y.Z` is a release and may become latest. `vX.Y.Z-betaN` is always a pre-release.
+- Branches, pull requests, and `main` make workflow artifacts, never a release.
+
+## Before a release build
+1. `git remote -v` shows only REFFIXX/LinkWRT.
+2. `.config` has the right board, and every package that was asked for.
+3. The updater and the watch service name only REFFIXX/LinkWRT.
+4. Every file name passes the check, and the tests are green.
+
+## On the router
+- Name and logo in the UI, LuCI, the boot text, and the LCD: LinkWRT and LinkUI, with the
+  green and blue link.
+- Settings, files, and packages on the router stay `milkflint` for now, so that
+  Keep settings works. Renaming those is a step of its own, with an upgrade test.
+
+## Runner
+- Never `pull_request` on a self-hosted runner, also not while the repository is private.
+- Secrets never go in the repository, a log, or an image.
