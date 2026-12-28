@@ -27,12 +27,12 @@
   <sub><b>Live Traffic</b>, from the demo. Turn the globe, click a country, or replay the last 10 minutes.</sub>
 </p>
 
-**MilkFlint4 3.2.12** is open-source firmware for the **GL.iNet Flint 4 (`GL-BE14000`)**, and only for that router. It is stock **OpenWrt `main`** with open Wi‑Fi drivers and a fast web UI for everything you do every day.
+**MilkFlint4 3.2.13** is open-source firmware for the **GL.iNet Flint 4 (`GL-BE14000`)**, and only for that router. It is stock **OpenWrt `main`** with open Wi‑Fi drivers and a fast web UI for everything you do every day.
 
 Have a **Flint 2**? Its sister is **[MilkFlint2](https://github.com/REFFIXX/MilkFlint2)**: the same UI, the same OpenWrt, and the same fixes. In **beta** for the **[Beryl AX](https://github.com/REFFIXX/MilkBerylAX)**, the **[Beryl 7](https://github.com/REFFIXX/MilkBerylBeryl7)**, and the **[Brume 2](https://github.com/REFFIXX/MilkBrume2)**, and as **[MilkUI](https://github.com/REFFIXX/MilkUI)** for other routers with OpenWrt.
 
 > [!TIP]
-> **From MilkFlint4 2.0.0–3.2.11:** leave **Keep settings** on.
+> **From MilkFlint4 2.0.0–3.2.12:** leave **Keep settings** on.
 > **From GL.iNet stock, official OpenWrt, or 1.x:** turn **Keep settings** off (or run `sysupgrade -n`).
 
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-a9dc76?style=flat-square" alt=""> Live demo</h2>
@@ -215,6 +215,10 @@ A release goes out only after it passes all of these:
 
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-ffd866?style=flat-square" alt=""> Releases</h2>
 
+### 3.2.13
+
+**New:** a **live log** in AdGuard Home, an **iPhone** as your backup internet, **DNS servers you allow** while encrypted DNS is blocked, and **your own files** in every backup and upgrade. **Fixed:** **Smart Queue** runs on the internet port. It started on a leftover example port, so it did not keep your line smooth. The upgrade puts it right and keeps your speeds. **Keep settings from 2.0.0 through 3.2.12.** See the [3.2.13 release notes](docs/RELEASE-3.2.13.md).
+
 ### 3.2.12
 
 **New:** **Upgrade** finds and gets the newest version with one button. **Internet from another Wi-Fi**, also as a backup for the cable. **Eight guest and IoT networks**, each with its own VLAN and roaming. The **Terminal** shows the icons of your prompt and takes a font of your own. **Packages from a file** come back after an upgrade. **Fixed:** Live Traffic shows the real speed with hardware offload on, and Wi-Fi Health goes by the signal. **Keep settings from 2.0.0 through 3.2.11.** See the [3.2.12 release notes](docs/RELEASE-3.2.12.md).
@@ -263,7 +267,7 @@ Do **not** flash a factory / preloader image through GL.iNet recovery — leave 
 
 ### 2. Flash (web UI — easiest)
 
-**Keep settings: OFF** when flashing **3.2.12** from GL.iNet stock, official OpenWrt, or MilkFlint4 `1.x`. From **2.0.0** through **3.2.11**, keep settings is OK.
+**Keep settings: OFF** when flashing **3.2.13** from GL.iNet stock, official OpenWrt, or MilkFlint4 `1.x`. From **2.0.0** through **3.2.12**, keep settings is OK.
 
 | You’re on | Open | What to do |
 |---|---|---|
