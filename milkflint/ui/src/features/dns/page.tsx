@@ -51,7 +51,7 @@ import { type GuestId, isGuestNetwork } from '../wifi-guest/guest';
 import { dnsAnswer, moreSummary, outsideNote } from './answer';
 import { getDnsStatus } from './api';
 import { CacheCard } from './cache-card';
-import { homeDhcp, LAN_SERVER_RULE, loops, readDeviceDns, usesOwnDns } from './device-dns';
+import { homeDhcp, LAN_SERVER_RULE, loops, readDeviceDns, routerFirst, splitAddresses, usesOwnDns } from './device-dns';
 import { INTERCEPT, type InterceptZone, isInterceptSection, isInterceptZone, interceptOn, interceptSection } from './intercept';
 import {
   backupPick,
@@ -688,7 +688,11 @@ export function DnsPage(): ReactElement {
                   <CardHeading
                     title="Your devices’ DNS server"
                     status={
-                      form.devices.own ? 'Devices on your home network ask another server directly.' : 'Devices ask the router.'
+                      !form.devices.own
+                        ? 'Devices ask the router.'
+                        : routerFirst(form.devices, data.routerIp)
+                          ? 'Devices on your home network ask the router first, then the other server.'
+                          : 'Devices on your home network ask another server directly.'
                     }
                   />
                   <CardContent className="flex flex-col gap-4">
@@ -721,7 +725,7 @@ export function DnsPage(): ReactElement {
                             id="dns-own-ipv4"
                             label="IPv4 address"
                             {...explain(
-                              'Give the server an address that doesn’t change (a reservation). Two addresses for two servers.',
+                              'Give the server an address that doesn’t change (a reservation). Two addresses for two servers: devices ask the first one first. The router can be one of them.',
                               [`dhcp.${lan}.dhcp_option (6,…)`],
                             )}
                             error={errors.form.ownIpv4}
@@ -773,10 +777,20 @@ export function DnsPage(): ReactElement {
                           <li>Devices switch when they next renew their address; reconnecting one switches it at once.</li>
                           <li>Guest networks keep using the router.</li>
                         </ul>
-                        {aghOn && (
+                        {aghOn && routerFirst(form.devices, data.routerIp) && (
+                          <Note tone="info" icon={<ShieldBanIcon />}>
+                            Devices ask the router first, so AdGuard Home filters their lookups. The other server steps in when
+                            the router doesn’t answer. A few devices ask both, and what the other one answers is not filtered
+                            here.
+                          </Note>
+                        )}
+                        {aghOn && !routerFirst(form.devices, data.routerIp) && (
                           <Note tone="warning" icon={warn}>
-                            AdGuard Home on the router doesn’t filter your home network’s devices then: they ask your server
-                            directly. Only the guest networks’ and WireGuard’s lookups go through it.
+                            AdGuard Home on the router doesn’t filter your home network’s devices then: they ask
+                            {splitAddresses(form.devices.ipv4).includes(data.routerIp)
+                              ? ' the other server first'
+                              : ' your server directly'}
+                            . Only the guest networks’ and WireGuard’s lookups go through it.
                           </Note>
                         )}
                         {form.mode === 'static' && loops(form.devices, planned.dnsmasq) && (

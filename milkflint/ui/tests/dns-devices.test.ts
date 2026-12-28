@@ -8,6 +8,7 @@ import {
   homeDhcp,
   loops,
   readDeviceDns,
+  routerFirst,
   validateDeviceDns,
 } from '../src/features/dns/device-dns.ts';
 import type { Section } from '../src/lib/api/uci.ts';
@@ -101,6 +102,20 @@ test('addresses: routed servers are accepted, not the router, at least one', () 
   assert.ok(validateDeviceDns(own('192.168.1.300'), '192.168.1.1').ipv4 !== undefined);
   assert.ok(validateDeviceDns(own('192.168.1.53', '192.168.1.54'), '192.168.1.1').ipv6 !== undefined);
   assert.deepEqual(validateDeviceDns(router, '192.168.1.1'), {});
+});
+
+test('the router may be in the list next to another server, not alone', () => {
+  assert.deepEqual(validateDeviceDns(own('192.168.1.1, 192.168.1.8'), '192.168.1.1'), {});
+  assert.deepEqual(validateDeviceDns(own('192.168.1.8 192.168.1.1'), '192.168.1.1'), {});
+  assert.ok(validateDeviceDns(own('192.168.1.1, 192.168.1.1'), '192.168.1.1').ipv4 !== undefined);
+});
+
+test('the router is asked first only when it leads the list and IPv6 offers no other server', () => {
+  assert.equal(routerFirst(own('192.168.1.1, 192.168.1.8'), '192.168.1.1'), true);
+  assert.equal(routerFirst(own('192.168.1.8, 192.168.1.1'), '192.168.1.1'), false);
+  assert.equal(routerFirst(own('192.168.1.1, 192.168.1.8', 'fd00::53'), '192.168.1.1'), false);
+  assert.equal(routerFirst(own('192.168.1.1, 192.168.1.8'), undefined), false);
+  assert.equal(routerFirst(router, '192.168.1.1'), false);
 });
 
 test('a loop: the router’s plain DNS server is the devices’ server', () => {

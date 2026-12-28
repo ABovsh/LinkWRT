@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import { getBoard } from '@/lib/api/system';
 import { call, exec, getSessionId, routerHealth } from '@/lib/ubus';
+import { backupName } from './name';
 
 const RESTORE_PATH = '/tmp/milkflint-restore.tar.gz';
 export const MAX_BACKUP_BYTES = 32 * 1024 * 1024;
@@ -15,12 +17,13 @@ export async function downloadBackup(): Promise<Blob> {
   return res.blob();
 }
 
-/** Download a backup and hand it to the browser as router-backup-<date>.tar.gz. */
+/** Download a backup and hand it to the browser, named after the firmware, the model, the router and the day. */
 export async function saveBackup(): Promise<void> {
-  const url = URL.createObjectURL(await downloadBackup());
+  const [blob, board] = await Promise.all([downloadBackup(), getBoard().catch(() => undefined)]);
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `router-backup-${new Date().toISOString().slice(0, 10)}.tar.gz`;
+  a.download = backupName(board, new Date());
   a.click();
   URL.revokeObjectURL(url);
 }

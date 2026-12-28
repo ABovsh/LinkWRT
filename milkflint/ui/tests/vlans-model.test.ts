@@ -516,6 +516,8 @@ test('the main network can use a DNS server on a VLAN, as on the DNS page', () =
     validateVlanDraft({ ...draftFromVlan(main, state), dnsServers }, state).dnsServers;
   assert.equal(errors('192.168.20.53'), undefined);
   assert.notEqual(errors('192.168.8.1'), undefined);
+  // next to another server the router may be in the list
+  assert.equal(errors('192.168.8.1, 192.168.20.53'), undefined);
   assert.notEqual(errors('pihole'), undefined);
 });
 

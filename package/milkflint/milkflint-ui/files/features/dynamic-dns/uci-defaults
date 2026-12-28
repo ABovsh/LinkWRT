@@ -1,0 +1,11 @@
+#!/bin/sh
+# Dynamic DNS (ui feature "dynamic-dns"): up to 3.2.13 the page saved Cloudflare
+# with IPv6 as "cloudflare.com-v6". There is no such provider, so the name never
+# got its IPv6 address. The v4 is the version of Cloudflare's API, for both.
+[ -f /etc/config/ddns ] || exit 0
+changed=
+for s in $(uci -q show ddns | sed -n "s/^ddns\.\([A-Za-z0-9_]*\)\.service_name='cloudflare\.com-v6'$/\1/p"); do
+	uci set "ddns.$s.service_name=cloudflare.com-v4" && changed=1
+done
+[ -z "$changed" ] || uci commit ddns
+exit 0

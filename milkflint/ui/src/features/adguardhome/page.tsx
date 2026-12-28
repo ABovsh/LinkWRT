@@ -35,12 +35,12 @@ import type { ApplyState } from '@/hooks/use-apply';
 import { useLoad } from '@/hooks/use-load';
 import { usePoll } from '@/hooks/use-poll';
 import { versionLabel } from '@/lib/apk-version';
-import { getConfig, type Section, str } from '@/lib/api/uci';
+import { getConfig, list, type Section, str } from '@/lib/api/uci';
 import { formatBytes, formatNumber } from '@/lib/format';
 import { href } from '@/lib/router';
 import { useSession } from '@/lib/session';
 import { errorMessage } from '@/lib/utils';
-import { homeDhcp, readDeviceDns } from '../dns/device-dns';
+import { homeDhcp, readDeviceDns, routerFirst } from '../dns/device-dns';
 import { SERVER } from '../remote-access/sections';
 import { InsightsCard } from './insights';
 import { LiveLogCard } from './live-log';
@@ -67,7 +67,7 @@ import {
 } from './model';
 
 interface Around {
-  /** Devices on the home network are told to use another DNS server (the DNS page). */
+  /** Devices on the home network are told to ask another DNS server first (the DNS page). */
   ownServer: boolean;
   /** Remote access's devices may open the router's pages (its zone accepts input). */
   remoteAdmin: boolean | undefined;
@@ -75,15 +75,20 @@ interface Around {
 }
 
 async function loadAround(): Promise<Around> {
-  const [dhcp, firewall, milkflint] = await Promise.all([
+  const [dhcp, network, firewall, milkflint] = await Promise.all([
     getConfig('dhcp'),
+    getConfig('network'),
     getConfig('firewall'),
     getConfig('milkflint').catch((): Section[] => []),
   ]);
   const zone = firewall.find((s) => s['.type'] === 'zone' && str(s, 'name') === SERVER);
   const labels = guestLabels(milkflint);
+  const devices = readDeviceDns(homeDhcp(dhcp));
+  const lan = network.find((s) => s['.name'] === 'lan');
+  // the router first in the list: AdGuard Home does see their lookups
+  const routerIp = (str(lan, 'ipaddr') ?? list(lan, 'ipaddr')[0])?.split('/')[0];
   return {
-    ownServer: readDeviceDns(homeDhcp(dhcp)).own,
+    ownServer: devices.own && !routerFirst(devices, routerIp),
     remoteAdmin: zone === undefined ? undefined : str(zone, 'input') === 'ACCEPT',
     guestLabel: (z) => (isGuestNetwork(z) ? labels[z] : undefined),
   };
@@ -784,7 +789,7 @@ export function AdGuardHomePage(): ReactElement {
         )}
         {!ap && on && around?.ownServer === true && (
           <Problem title="Your devices use another DNS server">
-            The DNS page tells your home network’s devices to ask another server on your network directly, so AdGuard Home on the
+            The DNS page tells your home network’s devices to ask another server on your network first, so AdGuard Home on the
             router doesn’t filter their lookups (only the guest networks’ and WireGuard’s).{' '}
             <a href={href('dns')} className={link}>
               DNS page

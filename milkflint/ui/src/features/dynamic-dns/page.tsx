@@ -1,6 +1,5 @@
 import { LoaderCircleIcon, PlusIcon, RefreshCwIcon, ShieldCheckIcon, Trash2Icon } from 'lucide-react';
 import { type ReactElement, useCallback, useState } from 'react';
-import { z } from 'zod';
 import { ApplyStatus } from '@/components/apply-status';
 import { CardHeading } from '@/components/card-heading';
 import { explain } from '@/components/explain';
@@ -16,133 +15,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { useApply } from '@/hooks/use-apply';
 import { useLoad } from '@/hooks/use-load';
-import type { Change } from '@/lib/api/uci';
 import { call } from '@/lib/ubus';
-
-const servicesReply = z.object({
-  services: z.array(z.record(z.string(), z.union([z.string(), z.boolean(), z.number(), z.array(z.string())]))),
-});
-type Service = z.output<typeof servicesReply>['services'][number];
+import { blank, changes, type Provider, readForm, type Service, type ServiceForm, servicesReply, valid, value } from './model';
 
 async function loadServices(): Promise<Service[]> {
   return (await call('milkflint.dynamic_dns', 'get', {}, servicesReply)).services;
-}
-
-type Provider = 'cloudflare.com-v4' | 'cloudflare.com-v6' | 'duckdns.org' | 'no-ip.com' | 'dynv6.com' | 'dyndns.org' | 'custom';
-
-interface ServiceForm {
-  name: string;
-  provider: Provider;
-  providerId: string;
-  domain: string;
-  username: string;
-  password: string;
-  passwordSet: boolean;
-  clearPassword: boolean;
-  interface: string;
-  ipv6: boolean;
-  enabled: boolean;
-  detect: 'network' | 'web';
-  checkMinutes: string;
-  forceHours: string;
-}
-
-const blank: ServiceForm = {
-  name: 'myddns',
-  provider: 'cloudflare.com-v4',
-  providerId: '',
-  domain: '',
-  username: '',
-  password: '',
-  passwordSet: false,
-  clearPassword: false,
-  interface: 'wan',
-  ipv6: false,
-  enabled: false,
-  detect: 'network',
-  checkMinutes: '10',
-  forceHours: '72',
-};
-
-function value(s: Service, key: string, fallback = ''): string {
-  const v = s[key];
-  return typeof v === 'string' ? v : fallback;
-}
-
-function readForm(s: Service): ServiceForm {
-  const provider = value(s, 'service_name', blank.provider);
-  const known: Provider[] = ['cloudflare.com-v4', 'cloudflare.com-v6', 'duckdns.org', 'no-ip.com', 'dynv6.com', 'dyndns.org'];
-  return {
-    ...blank,
-    name: value(s, '.name', 'myddns'),
-    provider: known.includes(provider as Provider) ? (provider as Provider) : 'custom',
-    providerId: known.includes(provider as Provider) ? '' : provider,
-    domain: value(s, 'domain'),
-    username: value(s, 'username'),
-    passwordSet: s['password_set'] === true,
-    interface: value(s, 'interface', 'wan'),
-    ipv6: value(s, 'use_ipv6') === '1',
-    enabled: value(s, 'enabled') === '1',
-    detect: value(s, 'ip_source', 'network') === 'web' ? 'web' : 'network',
-    checkMinutes: value(s, 'check_interval', '10'),
-    forceHours: value(s, 'force_interval', '72'),
-  };
-}
-
-function changes(f: ServiceForm, existing: boolean): Change[] {
-  const name = f.name.trim();
-  const values: Record<string, string> = {
-    enabled: f.enabled ? '1' : '0',
-    service_name:
-      f.provider === 'custom'
-        ? f.providerId.trim()
-        : f.provider === 'cloudflare.com-v4' && f.ipv6
-          ? 'cloudflare.com-v6'
-          : f.provider === 'cloudflare.com-v6' && !f.ipv6
-            ? 'cloudflare.com-v4'
-            : f.provider,
-    domain: f.domain.trim(),
-    lookup_host: f.domain.trim().replace(/^@/, '').replace('@', '.'),
-    interface: f.ipv6 ? 'wan6' : f.interface,
-    use_ipv6: f.ipv6 ? '1' : '0',
-    ip_source: f.detect,
-    ip_network: f.ipv6 ? 'wan6' : f.interface,
-    use_https: '1',
-    use_syslog: '2',
-    use_logfile: '1',
-    check_interval: f.checkMinutes,
-    check_unit: 'minutes',
-    force_interval: f.forceHours,
-    force_unit: 'hours',
-    retry_interval: '60',
-    retry_unit: 'seconds',
-  };
-  values['username'] = f.username.trim();
-  if (f.password !== '') values['password'] = f.password;
-  else if (f.clearPassword) values['password'] = '';
-  return [
-    existing
-      ? { op: 'set', config: 'ddns', section: name, values }
-      : { op: 'add', config: 'ddns', type: 'service', name, values },
-  ];
-}
-
-function valid(f: ServiceForm, existing: boolean, duplicate: boolean): string | undefined {
-  if (!/^[A-Za-z0-9_]{1,24}$/.test(f.name.trim())) return 'Use 1–24 letters, numbers, or underscores for the service name.';
-  if (!existing && ['global', 'globals'].includes(f.name.trim())) return 'Choose a name other than global.';
-  if (!existing && duplicate) return 'That service name is already in use. Choose another name.';
-  if (f.provider === 'custom' && !/^[a-z0-9.-]+$/.test(f.providerId.trim()))
-    return 'Enter the installed provider ID using letters, numbers, dots, or hyphens.';
-  if (f.domain.trim() === '' || !f.domain.includes('.')) return 'Enter the hostname you registered with your provider.';
-  if (f.enabled && f.password.trim() === '' && (!f.passwordSet || f.clearPassword))
-    return 'Add a provider token or password before enabling automatic updates.';
-  if (f.enabled && f.provider !== 'duckdns.org' && f.username.trim() === '')
-    return 'Enter the username or authorization value required by this provider.';
-  if (!/^[0-9]+$/.test(f.checkMinutes) || Number(f.checkMinutes) < 5 || Number(f.checkMinutes) > 1440)
-    return 'Check interval must be 5 to 1440 minutes.';
-  if (!/^[0-9]+$/.test(f.forceHours) || Number(f.forceHours) < 1 || Number(f.forceHours) > 8760)
-    return 'Refresh interval must be 1 to 8760 hours.';
-  return undefined;
 }
 
 function enabled(s: Service): boolean {
@@ -287,21 +164,19 @@ export function DynamicDnsPage(): ReactElement {
                 </Field>
                 <Field id="ddns-provider" label="Provider" hint="Choose the provider whose update protocol matches your account.">
                   <Select
-                    value={form.provider.startsWith('cloudflare.com-') ? 'cloudflare' : form.provider}
+                    value={form.provider}
                     onValueChange={(v) => {
-                      set(
-                        'provider',
-                        v === 'cloudflare' ? (form.ipv6 ? 'cloudflare.com-v6' : 'cloudflare.com-v4') : (v as Provider),
-                      );
+                      set('provider', v as Provider);
                     }}
                   >
                     <SelectTrigger id="ddns-provider">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="cloudflare">Cloudflare</SelectItem>
+                      <SelectItem value="cloudflare.com-v4">Cloudflare</SelectItem>
                       <SelectItem value="duckdns.org">DuckDNS</SelectItem>
                       <SelectItem value="no-ip.com">No-IP</SelectItem>
+                      <SelectItem value="ovh.com">OVH (DynHost)</SelectItem>
                       <SelectItem value="dynv6.com">Dynv6</SelectItem>
                       <SelectItem value="dyndns.org">DynDNS</SelectItem>
                       <SelectItem value="custom">Other installed provider</SelectItem>
@@ -327,7 +202,7 @@ export function DynamicDnsPage(): ReactElement {
                   id="ddns-domain"
                   label="Hostname"
                   hint={
-                    form.provider.startsWith('cloudflare.com-')
+                    form.provider === 'cloudflare.com-v4'
                       ? 'Enter host@zone, such as router@example.net. Use @example.net for the zone apex.'
                       : 'The fully qualified DNS record to update, such as router.example.net.'
                   }
@@ -343,13 +218,15 @@ export function DynamicDnsPage(): ReactElement {
                 </Field>
                 <Field
                   id="ddns-username"
-                  label={form.provider.startsWith('cloudflare.com-') ? 'Cloudflare authorization' : 'Username'}
+                  label={form.provider === 'cloudflare.com-v4' ? 'Cloudflare authorization' : 'Username'}
                   hint={
-                    form.provider.startsWith('cloudflare.com-')
+                    form.provider === 'cloudflare.com-v4'
                       ? 'For an API token, enter Bearer. For the legacy Global API Key, enter the Cloudflare account email. The hostname field uses host@zone format.'
                       : form.provider === 'duckdns.org'
                         ? 'DuckDNS uses the token as its password; username may be left blank.'
-                        : 'The account name required by this provider.'
+                        : form.provider === 'ovh.com'
+                          ? 'The name of the DynHost login, such as example.com-home. Make one in the OVH control panel: Domain names, your domain, DynHost. It is not your OVH account.'
+                          : 'The account name required by this provider.'
                   }
                 >
                   <Input
@@ -416,7 +293,7 @@ export function DynamicDnsPage(): ReactElement {
                 <Field
                   id="ddns-ipv6"
                   label="Address family"
-                  hint="IPv4 and IPv6 updates are separate services at the DNS provider. Cloudflare switches to the matching update script automatically."
+                  hint="IPv4 and IPv6 are separate services: add one for each."
                 >
                   <Select
                     value={form.ipv6 ? '6' : '4'}
@@ -424,9 +301,6 @@ export function DynamicDnsPage(): ReactElement {
                       const ipv6 = v === '6';
                       set('ipv6', ipv6);
                       set('interface', ipv6 ? 'wan6' : 'wan');
-                      if (form.provider.startsWith('cloudflare.com-')) {
-                        set('provider', ipv6 ? 'cloudflare.com-v6' : 'cloudflare.com-v4');
-                      }
                     }}
                   >
                     <SelectTrigger id="ddns-ipv6">

@@ -704,7 +704,7 @@ export function validateVlanDraft(d: VlanDraft, state: VlanState): Partial<Recor
     const servers = splitAddresses(d.dnsServers);
     if (servers.some((ip) => ipToInt(ip) === undefined))
       errors.dnsServers = 'Enter IPv4 addresses separated by commas or spaces.';
-    else if (isMain && servers.includes(d.ipaddr.trim()))
+    else if (isMain && servers.length > 0 && servers.every((ip) => ip === d.ipaddr.trim()))
       errors.dnsServers = 'That is this router. Leave the field empty to use it.';
   }
 

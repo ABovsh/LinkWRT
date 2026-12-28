@@ -2,7 +2,7 @@
 // your devices ask, where the router sends their lookups, and what the cache
 // and protection do. Plain functions, so ui/tests can run them.
 import { keepLabel } from './cache-stages';
-import { splitAddresses } from './device-dns';
+import { routerFirst, splitAddresses } from './device-dns';
 import { backupPick, DEFAULT_CACHE_SIZE, type DnsForm, type Mode, mainPick } from './model';
 import { type OutsideDns, outsideName } from './programs';
 import { describe, shortName } from './upstreams';
@@ -23,25 +23,36 @@ const capital = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)
  */
 export function dnsAnswer(f: DnsForm, routerIp: string, adguard: boolean, outside?: OutsideDns): DnsAnswer {
   const own = [...splitAddresses(f.devices.ipv4), ...splitAddresses(f.devices.ipv6)];
-  const devices: DnsAnswer['devices'] = f.devices.own
-    ? { who: 'own', value: 'Your own server', text: `At ${own.join(', ')}. Guest networks keep using the router.` }
-    : outside?.how === 'front'
+  const first = routerFirst(f.devices, routerIp);
+  const others = [...new Set(own)].filter((ip) => ip !== routerIp).join(', ');
+  const stepsIn = first && others !== '' ? ` ${others} steps in when the router doesn’t answer.` : '';
+  const devices: DnsAnswer['devices'] =
+    f.devices.own && !first
       ? {
-          who: 'outside',
-          value: outsideName(outside),
-          text: 'On the router: it answers on port 53 in place of dnsmasq. It was set up outside LinkWRT.',
+          who: 'own',
+          value: 'Your own server',
+          text:
+            own.includes(routerIp) && splitAddresses(f.devices.ipv6).length === 0
+              ? `At ${own[0] ?? ''} first, then ${own.slice(1).join(', ')}. Guest networks keep using the router.`
+              : `At ${own.join(', ')}. Guest networks keep using the router.`,
         }
-      : adguard
+      : outside?.how === 'front'
         ? {
-            who: 'adguard',
-            value: 'AdGuard Home',
-            text: 'On the router: it filters each lookup first, and what it doesn’t block goes on as below.',
+            who: 'outside',
+            value: outsideName(outside),
+            text: `On the router: it answers on port 53 in place of dnsmasq. It was set up outside LinkWRT.${stepsIn}`,
           }
-        : {
-            who: 'router',
-            value: 'This router',
-            text: `At ${routerIp}. It also answers names on your network, such as name.${f.domain}.`,
-          };
+        : adguard
+          ? {
+              who: 'adguard',
+              value: 'AdGuard Home',
+              text: `On the router: it filters each lookup first, and what it doesn’t block goes on as below.${stepsIn}`,
+            }
+          : {
+              who: 'router',
+              value: 'This router',
+              text: `At ${routerIp}. It also answers names on your network, such as name.${f.domain}.${stepsIn}`,
+            };
 
   const main = mainPick(f);
   const backup = backupPick(f);

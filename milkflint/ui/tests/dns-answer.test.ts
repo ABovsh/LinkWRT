@@ -41,6 +41,20 @@ test('dns answer: devices ask the router, AdGuard Home, or their own server', ()
   assert.match(own.text, /192\.168\.1\.53, fd00::53/);
 });
 
+test('dns answer: the router and another server, in the order of the list', () => {
+  const ask = (ipv4: string, adguard: boolean, ipv6 = '') =>
+    dnsAnswer(form({ devices: { own: true, ipv4, ipv6 } }), '192.168.1.1', adguard).devices;
+  const first = ask('192.168.1.1, 192.168.1.8', true);
+  assert.equal(first.who, 'adguard');
+  assert.match(first.text, /192\.168\.1\.8 steps in/);
+  assert.equal(ask('192.168.1.1, 192.168.1.8', false).who, 'router');
+  const second = ask('192.168.1.8, 192.168.1.1', true);
+  assert.equal(second.who, 'own');
+  assert.match(second.text, /192\.168\.1\.8 first, then 192\.168\.1\.1/);
+  assert.equal(ask('192.168.1.1, 192.168.1.8', true, 'fd00::53').who, 'own');
+  assert.doesNotMatch(ask('192.168.1.1', true).text, /steps in/);
+});
+
 test('dns answer: where lookups go, and whether encrypted', () => {
   const auto = dnsAnswer(form(), '192.168.1.1', false).upstream;
   assert.deepEqual([auto.value, auto.encrypted], ['Your provider', false]);

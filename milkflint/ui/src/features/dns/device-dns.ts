@@ -40,6 +40,14 @@ export function usesOwnDns(dhcp: Section | undefined, routerIp: string | undefin
   return servers.some((ip) => ip !== routerIp);
 }
 
+/**
+ * Devices ask the router first, and the other servers of the list only when it
+ * does not answer. Over IPv6 there is no order to rely on, so a server there rules it out.
+ */
+export function routerFirst(d: DeviceDns, routerIp: string | undefined): boolean {
+  return d.own && routerIp !== undefined && splitAddresses(d.ipv6).length === 0 && splitAddresses(d.ipv4)[0] === routerIp;
+}
+
 export const splitAddresses = (v: string): string[] => v.split(/[\s,]+/).filter((s) => s !== '');
 
 const isIpv6 = (v: string): boolean => /^[0-9a-f:.]+$/i.test(v) && v.includes(':');
@@ -68,7 +76,8 @@ export function validateDeviceDns(d: DeviceDns, routerIp: string): Partial<Recor
   const v6 = splitAddresses(d.ipv6);
   if (v4.length === 0 && v6.length === 0) e.ipv4 = 'Enter your DNS server’s address.';
   else if (v4.some((ip) => ipToInt(ip) === undefined)) e.ipv4 = 'IPv4 addresses, separated by commas.';
-  else if (v4.includes(routerIp)) e.ipv4 = 'That’s the router: choose This router above instead.';
+  // next to another server the router may be in the list: first, or as the one that steps in
+  else if (v4.length > 0 && v4.every((ip) => ip === routerIp)) e.ipv4 = 'That’s the router: choose This router above instead.';
   // A DNS server may sit behind another routed subnet (for example a Pi-hole
   // on a homelab VLAN). Reachability is controlled by routing/firewall policy,
   // not by requiring the server to share the router's LAN prefix.
