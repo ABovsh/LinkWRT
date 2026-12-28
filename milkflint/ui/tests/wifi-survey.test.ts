@@ -11,4 +11,6 @@ test('a radio of an open driver is asked how busy its channel is', () => {
 test("MediaTek's closed driver never is: the question ends rpcd on GL.iNet's firmware", () => {
   assert.equal(canSurvey({ ifname: 'ra0', info: { phy: 'ra0' } }), false);
   assert.equal(canSurvey({ ifname: 'rax0', info: { phy: 'rax0' } }), false);
+  // a guest network has the name of the radio's first one
+  assert.equal(canSurvey({ ifname: 'ra2', info: { phy: 'ra0' } }), false);
 });

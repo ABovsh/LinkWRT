@@ -127,10 +127,10 @@ export function channelLabel(b: Pick<LiveBand, 'channel' | 'block'>): string | u
 
 /**
  * MediaTek's closed driver has no survey, and iwinfo of GL.iNet's firmware ends rpcd when it is
- * asked for one. That driver gives the interface's own name as the name of its radio.
+ * asked for one. That driver has no phy0: the radio of ra0, ra1 and ra2 is called ra0.
  */
 export function canSurvey(ap: { ifname: string; info?: { phy?: string | undefined } | undefined }): boolean {
-  return ap.info?.phy !== ap.ifname;
+  return ap.info?.phy !== ap.ifname && !/^rax?\d+$/.test(ap.info?.phy ?? '');
 }
 
 export function useWifiLive(): LiveBand[] | undefined {

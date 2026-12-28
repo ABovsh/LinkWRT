@@ -21,7 +21,7 @@ import {
   isGuestNetwork,
 } from './guest';
 import { getMtkWifi } from '../mtk-wifi/api';
-import { freePlaces } from './places';
+import { freePlaces, linesOf } from './places';
 import {
   type Access,
   type Creds,
@@ -176,7 +176,7 @@ export async function loadGuest(): Promise<GuestData> {
 
   const vendor = (await getDevice().catch(() => undefined))?.quirks.includes('vendor-wifi') === true;
   const data: GuestData = {
-    ...(vendor ? { places: freePlaces(wireless, (await getMtkWifi()).names) } : {}),
+    ...(vendor ? { places: freePlaces(wireless, (await getMtkWifi()).names), lines: linesOf(wireless) } : {}),
     radios,
     nets,
     wanZone: str(wanZone, 'name') ?? 'wan',

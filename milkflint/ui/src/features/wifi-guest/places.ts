@@ -42,3 +42,45 @@ export function withPlaces(changes: Change[], places: Places | undefined): Chang
     return place.instead === undefined ? [add] : [{ op: 'delete', config: 'wireless', section: place.instead }, add];
   });
 }
+
+/** A line in the settings that has one of the driver's interfaces. */
+export interface Line {
+  section: string;
+  device: string;
+  name: string;
+}
+
+export function linesOf(wireless: readonly Section[]): Line[] {
+  return wireless.flatMap((s) => {
+    const device = str(s, 'device');
+    const name = str(s, 'ifname');
+    return s['.type'] === 'wifi-iface' && device !== undefined && name !== undefined && /^rax?[1-9]\d*$/.test(name)
+      ? [{ section: s['.name'], device, name }]
+      : [];
+  });
+}
+
+/**
+ * MediaTek's service counts the lines, and with one less the driver starts again: the Wi-Fi is gone for
+ * most of a minute, and after a restart of the router there is no place for the next network. So a
+ * network that is removed leaves a line that is off, as mtk-spares.uc of GlinetMilkUI makes them.
+ */
+export function leaveSpares(changes: Change[], lines: readonly Line[], password: () => string): Change[] {
+  return changes.flatMap((c): Change[] => {
+    const line = c.op === 'delete' && c.config === 'wireless' ? lines.find((l) => l.section === c.section) : undefined;
+    if (line === undefined) return [c];
+    const values = {
+      device: line.device,
+      network: 'milkspare',
+      mode: 'ap',
+      ifname: line.name,
+      ssid: 'spare',
+      encryption: 'psk2',
+      key: password(),
+      hidden: '1',
+      isolate: '1',
+      disabled: '1',
+    };
+    return [c, { op: 'add', config: 'wireless', type: 'wifi-iface', name: `milkspare_${line.name}`, values }];
+  });
+}

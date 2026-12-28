@@ -32,12 +32,13 @@ import {
   type NetForm,
   newForm,
   removal,
+  generateKey,
   saveWarnings,
   noPlace,
   toChanges,
   validate,
 } from './model';
-import { withPlaces } from './places';
+import { leaveSpares, withPlaces } from './places';
 import { bandLabel } from '../wifi/model';
 import { GuestOverview } from './overview';
 import { NetworkSettings } from './settings';
@@ -253,7 +254,7 @@ export function GuestWifiPage({ scope = 'guest' }: { scope?: 'guest' | 'iot' } =
             const resolvedKind: Kind = f.kind ?? kinds[f.id] ?? (isIotNetwork(labelOf(base)) ? 'devices' : 'visitors');
             return toChanges(net.meta === undefined && f.kind === undefined ? f : { ...f, kind: resolvedKind }, net, data);
           });
-          void apply(withPlaces(changes, data.places), withSqmSync(changes));
+          void apply(withPlaces(leaveSpares(changes, data.lines ?? [], generateKey), data.places), withSqmSync(changes));
         }}
         onRevert={() => {
           setEdit(undefined);
@@ -296,7 +297,7 @@ export function GuestWifiPage({ scope = 'guest' }: { scope?: 'guest' | 'iot' } =
                 setConfirmRemove(undefined);
                 if (net !== undefined) {
                   const changes = removal(net, data?.network);
-                  void apply(changes, withSqmSync(changes));
+                  void apply(leaveSpares(changes, data?.lines ?? [], generateKey), withSqmSync(changes));
                 }
               }}
             >

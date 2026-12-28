@@ -11,7 +11,7 @@ import { bool, type Change, list, type Section, str } from '@/lib/api/uci';
 import { addIntercept, interceptSection } from '../dns/intercept';
 import { keyError } from '../wifi/security';
 import { defaultGuestLabel, type GuestId, guestBridge, isIotNetwork } from './guest';
-import type { Places } from './places';
+import type { Line, Places } from './places';
 
 /** Where a new guest network's addresses start. */
 export const ADDRESSES = [
@@ -163,6 +163,8 @@ export interface GuestData {
   dnsIntercept: boolean;
   /** Only with MediaTek's own driver: what it has left for more networks. */
   places?: Places;
+  /** with that driver: the lines that have an interface of it */
+  lines?: Line[];
 }
 
 /**
