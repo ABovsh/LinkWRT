@@ -9,10 +9,10 @@ Every column needs a real run, not a guess. "Pages" is the finished image looked
 | Router | Moved in | Image builds | Router and packet tests | VM test | Pages | Upgrade |
 |---|---|---|---|---|---|---|
 | Flint 4 (`gl-be14000`) | yes | yes | yes | yes | yes | yes, from MilkFlint4 3.2.13 |
-| Flint 2 (`gl-mt6000`) | yes | | | | | |
-| Beryl AX (`gl-mt3000`) | yes | | | | | |
-| Beryl 7 (`gl-mt3600be`) | yes | | | | | |
-| Brume 2 (`gl-mt2500`, `gl-mt2500-airoha`) | yes | yes | yes | | yes | yes, from MilkBrume2 0.9.1 |
+| Flint 2 (`gl-mt6000`) | yes | yes | yes | yes | yes | yes, from MilkFlint2 1.0.13 |
+| Beryl AX (`gl-mt3000`) | yes | yes | yes | yes | yes | yes, from MilkBerylAX 0.9.4 |
+| Beryl 7 (`gl-mt3600be`) | yes | yes | yes | yes | yes | yes, from MilkBeryl7 0.9.1 |
+| Brume 2 (`gl-mt2500`, `gl-mt2500-airoha`) | yes | yes | yes | yes | yes | yes, from MilkBrume2 0.9.1 |
 
 ## The guards, each one seen to stop something bad
 

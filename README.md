@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/status-in%20the%20making-ffd866?style=flat-square&labelColor=0b1013" alt="In the making">
+  <a href="https://github.com/REFFIXX/LinkWRT/releases"><img src="https://img.shields.io/badge/release-4.0.0-ffd866?style=flat-square&labelColor=0b1013" alt="Release 4.0.0"></a>
   <img src="https://img.shields.io/badge/base-OpenWrt-66d9ef?style=flat-square&labelColor=0b1013" alt="Based on OpenWrt">
   <img src="https://img.shields.io/badge/kernel-6.18-ab9df2?style=flat-square&labelColor=0b1013" alt="Kernel 6.18">
   <img src="https://img.shields.io/badge/UI-LinkUI-a6e22e?style=flat-square&labelColor=0b1013" alt="With LinkUI">
@@ -45,7 +45,7 @@
 The `*` is the version. **Each file is for one router only.** Never put the file of one on another.
 
 > [!NOTE]
-> **LinkWRT 4.0.0** is the first release ([what is in it](docs/RELEASE-4.0.0.md)), and it comes for one router after another. Yours is not on [Releases](https://github.com/REFFIXX/LinkWRT/releases) yet? Then get your firmware from [MilkFlint4](https://github.com/REFFIXX/MilkFlint4), [MilkFlint2](https://github.com/REFFIXX/MilkFlint2), [MilkBerylAX](https://github.com/REFFIXX/MilkBerylAX), [MilkBeryl7](https://github.com/REFFIXX/MilkBerylBeryl7), or [MilkBrume2](https://github.com/REFFIXX/MilkBrume2).
+> **LinkWRT 4.0.0** is out for all five routers: [Flint 4](https://github.com/REFFIXX/LinkWRT/releases/tag/v4.0.0-gl-be14000), [Flint 2](https://github.com/REFFIXX/LinkWRT/releases/tag/v4.0.0-gl-mt6000), [Beryl AX](https://github.com/REFFIXX/LinkWRT/releases/tag/v4.0.0-gl-mt3000), [Beryl 7](https://github.com/REFFIXX/LinkWRT/releases/tag/v4.0.0-gl-mt3600be), and [Brume 2](https://github.com/REFFIXX/LinkWRT/releases/tag/v4.0.0-gl-mt2500). [What is new](docs/RELEASE-4.0.0.md).
 
 **Your router is not here, or you want to keep its firmware?** Then take only the UI: **[LinkUI](https://github.com/REFFIXX/LinkUI)**.
 
@@ -64,6 +64,7 @@ The `*` is the version. **Each file is for one router only.** Never put the file
 | **GL.iNet's firmware on a Brume 2** | **System → Upgrade → Local Upgrade** | **Off** |
 | **Official OpenWrt** | **System → Backup / Flash Firmware** | **Off** |
 | **LinkWRT** | **System → Upgrade** | **On** |
+| **MilkFlint4, MilkFlint2, MilkBerylAX, MilkBeryl7, or MilkBrume2** | **System → Upgrade**, and choose the file | **On** |
 
 **3. Wait** 3 to 5 minutes, and do not unplug the router.
 
@@ -167,7 +168,7 @@ And if you love the milk? **Monokai milk** is still there, one click away under 
 
 - [x] A home, a logo, and a theme of its own
 - [x] The Flint 4, Flint 2, Beryl AX, Beryl 7, and Brume 2 share one source, with the fixes people asked for
-- [ ] **LinkWRT 4.0.0**, one router after another
+- [x] **LinkWRT 4.0.0**, for all five routers
 
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-66d9ef?style=flat-square" alt=""> Built on</h2>
 
