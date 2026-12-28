@@ -24,5 +24,7 @@
 /etc/milkflint/snapshots
 # Weekly Report: this week, the weeks before, and the devices the router knows.
 /etc/milkflint/watch.json
+# An iPhone's trust in this router (usbmuxd).
+/etc/lockdown
 # History of changes: the last 60, with the settings from before each.
 /etc/milkflint/history

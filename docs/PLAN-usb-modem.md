@@ -23,7 +23,7 @@ For 3.2.5, on **GL-BE14000 (Flint 4)**. Nothing here has run on a router yet. Th
 
 **Left out**
 
-- **iPhone**: needs `kmod-usb-net-ipheth`, `usbmuxd`, `libimobiledevice`, and their libraries: at least 235 KB more, a daemon, and a pairing step in the UI. The card says that an iPhone does not work.
+- **iPhone**: since 3.2.13. `kmod-usb-net-ipheth` and `usbmuxd` are in the image, about 1 MB, because a backup line can't need the internet to install itself. `usbmuxd` is off until **Use this iPhone** on the card.
 - **Serial and AT-command modems** (`comgt`, `kmod-usb-serial-option`, Huawei NCM): old hardware, and each needs its own dial script.
 - **USB network cards** (`r8152`, `ax88179`): not a mobile connection, and the router has enough ports.
 - **ModemManager**: D-Bus and GLib for what `uqmi` and `umbim` already do.

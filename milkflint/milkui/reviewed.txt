@@ -33,6 +33,7 @@ luci-access/uci-defaults                                       21178d9fe149  not
 mesh/init                                                      a9950748c100  leaves a mesh11sd alone that was here first, and an odhcpd that is off
 mesh/uci-defaults                                              6414e7e7e0ca  not packed; it turns mesh11sd off
 mesh/uci-defaults-migrate                                      1acde91d6466  not packed; for older images
+modem/uci-defaults                                             6a13b6f637b1  not packed; the page turns usbmuxd on and off
 mwan3/uci-defaults                                             f3abfb193706  not packed; it changes mwan3
 network-quality/init                                           7dce6389eff4  off until it is turned on (first-start)
 network-quality/uci-defaults                                   134155cda690  not packed
