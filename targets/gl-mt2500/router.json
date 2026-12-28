@@ -1,0 +1,19 @@
+{
+  "devices": ["glinet_gl-mt2500", "glinet_gl-mt2500-airoha"],
+  "ports": ["eth0", "eth1"],
+  "wan": "eth0",
+  "wifi": [],
+  "mlo": false,
+  "screen": false,
+  "hardware": [
+    "airoha-en8811h-firmware",
+    "kmod-phy-airoha-en8811h"
+  ],
+  "packages": [],
+  "options": ["TARGET_MULTI_PROFILE"],
+  "files": [
+    "lib/modules/*/air_en8811h.ko",
+    "lib/firmware/airoha/EthMD32.dm.bin",
+    "lib/firmware/airoha/EthMD32.DSP.bin"
+  ]
+}

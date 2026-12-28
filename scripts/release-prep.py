@@ -43,7 +43,7 @@ def check_repo(root: Path = ROOT) -> list[str]:
     diff = (root / "targets" / BOARD / "diffconfig").read_text()
     ver = read_version(diff)
     if not ver:
-        errors.append("targets/gl-be14000/diffconfig has no CONFIG_VERSION_NUMBER")
+        errors.append(f"targets/{BOARD}/diffconfig has no CONFIG_VERSION_NUMBER")
         return errors
     if not VERSION.fullmatch(ver):
         errors.append(f"CONFIG_VERSION_NUMBER={ver!r} is not X.Y.Z or X.Y.Z-betaN")

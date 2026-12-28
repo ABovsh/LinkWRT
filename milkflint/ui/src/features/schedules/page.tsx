@@ -22,6 +22,7 @@ import type { ApplyState } from '@/hooks/use-apply';
 import { useLoad } from '@/hooks/use-load';
 import { href } from '@/lib/router';
 import { cn, errorMessage } from '@/lib/utils';
+import { useDevice } from '@/lib/device';
 import { CRONTAB, readCrontab, saveCrontab } from './api';
 import { crontabText, parseCrontab } from './cron';
 import {
@@ -133,6 +134,7 @@ function TaskRow({
   onCrontab: () => void;
 }): ReactElement {
   const name = `Task ${String(n)}`;
+  const screen = useDevice()?.display !== false;
   const banip = task.kind === 'banip';
   const what: ReactNode = isAction(task.kind) ? (
     <Select
@@ -145,11 +147,13 @@ function TaskRow({
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {Object.entries(actions).map(([k, a]) => (
-          <SelectItem key={k} value={k}>
-            {a.label}
-          </SelectItem>
-        ))}
+        {Object.entries(actions)
+          .filter(([k]) => k === task.kind || screen || !k.startsWith('lcd_'))
+          .map(([k, a]) => (
+            <SelectItem key={k} value={k}>
+              {a.label}
+            </SelectItem>
+          ))}
       </SelectContent>
     </Select>
   ) : banip ? (

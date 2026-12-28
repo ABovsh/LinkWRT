@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { cn, errorMessage } from '@/lib/utils';
+import { factoryWan } from '@/lib/device';
 import { speedText } from '../dashboard/ports';
 import { isGuestSsid, nextFreeSubnet, type PortBindMode, validateVlanDraft, type VlanDraft, type VlanState } from './model';
 
@@ -274,7 +275,7 @@ export function VlanDialog({
                       />
                     </span>
                     <span className="text-xs font-semibold">
-                      {state.wanPort !== 'wan' ? `${p.label} (${p.device})` : p.label}
+                      {state.wanPort !== factoryWan() ? `${p.label} (${p.device})` : p.label}
                     </span>
                     <span className="text-xs text-muted-foreground tabular">
                       {p.isWan

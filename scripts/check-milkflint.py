@@ -41,6 +41,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 # the router that is built: a folder in targets/
 BOARD = os.environ.get("LINKWRT_BOARD", "gl-be14000")
+ROUTER = json.loads((Path(__file__).resolve().parents[1] / "targets" / BOARD / "router.json").read_text())
+DEVICES = ROUTER["devices"]
 PKG = ROOT / "package" / "milkflint"
 UI = ROOT / "milkflint" / "ui" / "src"
 
@@ -779,9 +781,9 @@ def package_records() -> dict[str, dict[str, set[str]]]:
 def device_profile_packages() -> set[str]:
     """Packages the GL-BE14000 profile installs even when diffconfig does not name them."""
     text = (ROOT / "target/linux/mediatek/image/filogic.mk").read_text()
-    match = re.search(r"define Device/glinet_gl-be14000\n(.*)\nendef\n", text, re.S)
+    match = re.search(rf"define Device/{re.escape(DEVICES[0])}\n(.*?)\nendef\n", text, re.S)
     if match is None:
-        fail("target/linux/mediatek/image/filogic.mk has no Device/glinet_gl-be14000")
+        fail(f"target/linux/mediatek/image/filogic.mk has no Device/{DEVICES[0]}")
         return set()
     body = continued(match.group(1))
     names: set[str] = set()
@@ -825,7 +827,7 @@ def boot_policy() -> dict[str, str]:
     policy: dict[str, str] = {}
     path = ROOT / "targets" / BOARD / "boot-policy.txt"
     if not path.is_file():
-        fail("targets/gl-be14000/boot-policy.txt is missing")
+        fail(f"targets/{BOARD}/boot-policy.txt is missing")
         return policy
     for lineno, raw in enumerate(path.read_text().splitlines(), 1):
         line = raw.split("#", 1)[0].strip()
@@ -833,7 +835,7 @@ def boot_policy() -> dict[str, str]:
             continue
         parts = line.split()
         if len(parts) != 2 or parts[1] not in {"on", "off"}:
-            fail(f"targets/gl-be14000/boot-policy.txt:{lineno}: expected `name on` or `name off`")
+            fail(f"targets/{BOARD}/boot-policy.txt:{lineno}: expected `name on` or `name off`")
             continue
         policy[parts[0]] = parts[1]
     return policy
@@ -850,7 +852,7 @@ def check_image_packages() -> None:
         record = records.get(name)
         if record is None:
             fail(
-                f"targets/gl-be14000/diffconfig selects {name} with no makefile in this tree "
+                f"targets/{BOARD}/diffconfig selects {name} with no makefile in this tree "
                 "or milkflint/feed-packages.mk"
             )
             continue
@@ -858,18 +860,18 @@ def check_image_packages() -> None:
             if kmod not in enabled:
                 fail(
                     f"{name} depends on {kmod}, which is not CONFIG_PACKAGE_{kmod}=y "
-                    "in targets/gl-be14000/diffconfig"
+                    f"in targets/{BOARD}/diffconfig"
                 )
         for init in sorted(record["inits"]):
             mode = policy.get(init)
             if mode is None:
                 fail(
                     f"{name} installs init script {init}; add `{init} on` or `{init} off` "
-                    "to targets/gl-be14000/boot-policy.txt"
+                    f"to targets/{BOARD}/boot-policy.txt"
                 )
             elif mode == "off" and init not in disabled:
                 fail(
-                    f"{init} is off in targets/gl-be14000/boot-policy.txt, and a prepare_rootfs "
+                    f"{init} is off in targets/{BOARD}/boot-policy.txt, and a prepare_rootfs "
                     "call in include/image.mk or package/Makefile does not disable it"
                 )
     for name in sorted(device_profile_packages() - enabled):
@@ -881,13 +883,13 @@ def check_image_packages() -> None:
         for init in sorted(record["inits"]):
             if policy.get(init) is None:
                 fail(
-                    f"{name} is in the GL-BE14000 device profile and installs init script "
-                    f"{init}; add `{init} on` or `{init} off` to targets/gl-be14000/boot-policy.txt"
+                    f"{name} is in the device profile and installs init script "
+                    f"{init}; add `{init} on` or `{init} off` to targets/{BOARD}/boot-policy.txt"
                 )
     for init, mode in sorted(policy.items()):
         if mode == "off" and init not in disabled:
             fail(
-                f"{init} is off in targets/gl-be14000/boot-policy.txt, and a prepare_rootfs "
+                f"{init} is off in targets/{BOARD}/boot-policy.txt, and a prepare_rootfs "
                 "call in include/image.mk or package/Makefile does not disable it"
             )
 
@@ -896,7 +898,7 @@ def check_version() -> None:
     diff = (ROOT / "targets" / BOARD / "diffconfig").read_text()
     match = re.search(r'^CONFIG_VERSION_NUMBER="([^"]+)"', diff, re.M)
     if match is None:
-        fail("targets/gl-be14000/diffconfig has no CONFIG_VERSION_NUMBER")
+        fail(f"targets/{BOARD}/diffconfig has no CONFIG_VERSION_NUMBER")
         return
     notes = ROOT / "docs" / f"RELEASE-{match.group(1)}.md"
     if not notes.is_file():
@@ -1103,11 +1105,11 @@ def check_boot_policy_rcd() -> None:
 def check_apk_feeds_and_footstrap() -> None:
     diff = (ROOT / "targets" / BOARD / "diffconfig").read_text()
     if 'CONFIG_FEED_burrow=m' not in diff:
-        fail("targets/gl-be14000/diffconfig must set CONFIG_FEED_burrow=m so apk does not fetch a missing OpenWrt burrow index")
+        fail(f"targets/{BOARD}/diffconfig must set CONFIG_FEED_burrow=m so apk does not fetch a missing OpenWrt burrow index")
     if 'CONFIG_FEED_logviewer=m' not in diff:
-        fail("targets/gl-be14000/diffconfig must set CONFIG_FEED_logviewer=m so apk does not fetch a missing firewall-log index")
+        fail(f"targets/{BOARD}/diffconfig must set CONFIG_FEED_logviewer=m so apk does not fetch a missing firewall-log index")
     if 'CONFIG_PACKAGE_openwrt-keyring=y' not in diff:
-        fail("targets/gl-be14000/diffconfig must install openwrt-keyring so snapshot apk indexes are trusted")
+        fail(f"targets/{BOARD}/diffconfig must install openwrt-keyring so snapshot apk indexes are trusted")
     postinst = (ROOT / "package/milkflint/milkflint-ui/Makefile").read_text()
     if "fs-axes.js" in postinst:
         fail("milkflint-ui still installs fs-axes.js, which calls prefs.listAxis and breaks the LuCI Footstrap page")
@@ -1315,6 +1317,8 @@ def check_wifi_makefiles_and_pins() -> None:
     mt76_text = mt76.read_text(errors="replace")
     hostapd_text = hostapd.read_text(errors="replace")
     for needle in (
+        "define KernelPackage/mt7915e",
+        "define KernelPackage/mt7986-firmware",
         "define KernelPackage/mt7996e",
         "define KernelPackage/mt7996-firmware",
         "define KernelPackage/mt7996-233-firmware",
@@ -1364,16 +1368,11 @@ def check_firmware_build_config() -> None:
         "CONFIG_DEVEL=y",
         "CONFIG_AUTOREMOVE=y",
         "CONFIG_CCACHE=y",
-        "CONFIG_DRIVER_11AX_SUPPORT=y",
-        "CONFIG_DRIVER_11BE_SUPPORT=y",
-        "CONFIG_PACKAGE_kmod-mt7996e=y",
-        "CONFIG_PACKAGE_kmod-mt7996-firmware=y",
-        "CONFIG_PACKAGE_kmod-mt7996-233-firmware=y",
-        "CONFIG_PACKAGE_kmod-mt7996-firmware-common=y",
-        "CONFIG_PACKAGE_wpad-mbedtls=y",
+        *(f"CONFIG_{opt}=y" for opt in ROUTER["options"]),
+        *(f"CONFIG_PACKAGE_{name}=y" for name in ROUTER["packages"] if name in {"wpad-mbedtls", "bridger"}),
     ):
         if opt not in diff.splitlines():
-            fail(f"targets/gl-be14000/diffconfig must set {opt}")
+            fail(f"targets/{BOARD}/diffconfig must set {opt}")
     workflow = (ROOT / ".github/workflows/build-firmware.yml").read_text()
     if "path: .ccache" not in workflow:
         fail(".github/workflows/build-firmware.yml must cache OpenWrt's .ccache directory")

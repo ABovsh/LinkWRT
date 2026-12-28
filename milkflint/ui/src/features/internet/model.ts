@@ -3,6 +3,7 @@
 // Smart Queue's queue, which goes where PPPoE's packets can be read.
 import { ipToInt, isValidUnicastMac, normalizeMac } from '@/lib/api/network';
 import { type Change, list, type Section, str } from '@/lib/api/uci';
+import { factoryWan } from '@/lib/device';
 import { linkSpeed, speedText } from '../dashboard/ports';
 import { isPppoeDevice, pppoeDevice, queueMove } from '../sqm/model';
 import { type ClientIdMode, fromStored, toStored } from './client-id';
@@ -506,7 +507,7 @@ export function sqmFollowPort(sections: readonly Section[], queue: Section | und
   if (on === undefined || isPppoeDevice(on)) return undefined;
   const wan = sections.find((s) => s['.type'] === 'interface' && s['.name'] === 'wan');
   if (wan === undefined) return undefined;
-  const currentDevice = str(wan, 'device') ?? 'wan';
+  const currentDevice = str(wan, 'device') ?? factoryWan();
   const current = wanPort([...sections], currentDevice);
   if (current.port === nextPort) return undefined;
   const vlanDevice = current.vlan === '' ? current.port : `${current.port}.${current.vlan}`;

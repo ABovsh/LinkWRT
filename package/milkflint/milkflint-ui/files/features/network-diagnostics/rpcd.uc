@@ -496,7 +496,7 @@ function build_bundle(mask_network) {
 	const board = bus?.call('system', 'board', {}) ?? {};
 	const sysinfo = bus?.call('system', 'info', {}) ?? {};
 	bus?.disconnect();
-	const dmesg = run_bounded('dmesg 2>/dev/null | grep -iE "warn|error|fail|mt7996|rtl826|link" | tail -n 60', 3);
+	const dmesg = run_bounded('dmesg 2>/dev/null | grep -iE "warn|error|fail|mt7915|mt7996|mtk_soc_eth|rtl826|link" | tail -n 60', 3);
 	const wifi_bands = [];
 	c.foreach('wireless', 'wifi-device', function(s) {
 		push(wifi_bands, {
@@ -533,7 +533,7 @@ function build_bundle(mask_network) {
 		generated_at: time(),
 		redacted: mask_network == true,
 		board: {
-			model: board.model ?? 'GL-BE14000',
+			model: board.model ?? 'unknown',
 			kernel: board.kernel ?? '',
 			release: board.release ?? {}
 		},
@@ -561,8 +561,8 @@ function record_wan_history(ports) {
 	const c = cursor();
 	if (c.get('milkflint', 'mode', 'mode') == 'ap')
 		return [];
-	const wanDevRaw = c.get('network', 'wan', 'device') ?? 'wan';
-	const wanBase = split(wanDevRaw, '.')[0] || 'wan';
+	const wanDevRaw = c.get('network', 'wan', 'device') ?? '';
+	const wanBase = split(wanDevRaw, '.')[0];
 	const wan = filter(ports, (p) => p.name == wanBase)[0];
 	if (!wan)
 		return [];
@@ -694,8 +694,11 @@ return {
 			args: { name: '' },
 			call: function(req) {
 				const name = req.args.name;
-				if (type(name) != 'string' || !match(name, /^(wan|sfp[0-9]*|lan[0-9]+)$/s))
-					return { ok: false, error: 'Invalid Ethernet port name (wan, sfp, or lan port only).' };
+				if (type(name) != 'string' || !match(name, /^(wan|sfp[0-9]*|lan[0-9]+|eth[0-9]+)$/s))
+					return { ok: false, error: 'Invalid Ethernet port name (wan, sfp, lan, or eth port only).' };
+				// the switch hangs on this one inside the router (DSA): all its ports would go
+				if (readfile(`/sys/class/net/${name}/dsa/tagging`) != null)
+					return { ok: false, error: 'This port is inside the router.' };
 				if (readfile(`/sys/class/net/${name}/carrier`) == null && readfile(`/sys/class/net/${name}/operstate`) == null)
 					return { ok: false, error: 'Port does not exist on this router.' };
 				// Reply before bouncing the link so the HTTP request completes cleanly.

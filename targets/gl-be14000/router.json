@@ -5,7 +5,6 @@
   "wifi": ["2g", "5g", "6g"],
   "mlo": true,
   "screen": true,
-  "fan_steps": true,
   "hardware": [
     "glinet-panel-ui",
     "kmod-backlight-pwm",
@@ -25,5 +24,20 @@
     "rtl8261c-firmware",
     "rtl826x-firmware",
     "udhcpsnoop"
+  ],
+  "packages": ["hostapd-common", "input-support", "mesh11sd", "ucode-mod-lvgl", "usteer", "video-support", "wpad-mbedtls"],
+  "options": ["DRIVER_11AX_SUPPORT", "DRIVER_11BE_SUPPORT"],
+  "files": [
+    "lib/modules/*/mt7996e.ko",
+    "lib/firmware/mediatek/mt7996/mt7996_dsp.bin",
+    "lib/firmware/mediatek/mt7996/mt7996_wm.bin",
+    "lib/firmware/mediatek/mt7996/mt7996_wm_233.bin",
+    "lib/firmware/mediatek/mt7996/mt7996_wa_233.bin",
+    "lib/firmware/mediatek/mt7996/mt7996_rom_patch_233.bin",
+    "lib/firmware/mediatek/mt7996/mt7996_eeprom_233.bin",
+    "lib/firmware/mediatek/mt7996/mt7996_eeprom_233_2i5i6i.bin",
+    "usr/sbin/wpad",
+    "usr/sbin/udhcpsnoop",
+    "usr/share/ucode/glinet-panel-ui/panel.uc"
   ]
 }

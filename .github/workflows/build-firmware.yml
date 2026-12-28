@@ -89,6 +89,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/upstream-watch.py
 
+      - name: The tree of this router
+        run: python3 scripts/use-board.py
+
       - name: Feeds (packages / luci / …)
         run: |
           ./scripts/feeds update -a || { sleep 30; ./scripts/feeds update -a; }
@@ -120,6 +123,16 @@ jobs:
           mkdir -p feeds/packages/net/sqm-scripts/patches
           cp package/milkflint/patches/feeds-packages/sqm-scripts/*.patch \
             feeds/packages/net/sqm-scripts/patches/
+          # Only in the tree of a router that has it in its overlay (targets/).
+          if [ -d package/milkflint/patches/feeds-packages/usteer ]; then
+            mkdir -p feeds/packages/net/usteer/patches
+            cp package/milkflint/patches/feeds-packages/usteer/*.patch \
+              feeds/packages/net/usteer/patches/
+          fi
+          # Without a screen there is no libdrm, and this patch of the feed needs its headers.
+          if grep -qx '# CONFIG_FFMPEG_V4L2_M2M is not set' "targets/${LINKWRT_BOARD:-gl-be14000}/diffconfig" 2>/dev/null; then
+            rm -f feeds/packages/multimedia/ffmpeg/patches/140-vf-deinterlace-v4l2m2m.patch
+          fi
           # Idle mesh11sd must not stop odhcpd, or LAN IPv6 dies after boot.
           mkdir -p feeds/packages/net/mesh11sd/patches
           cp package/milkflint/patches/feeds-packages/mesh11sd/*.patch \
@@ -184,14 +197,16 @@ jobs:
           # defconfig drops a package without a word
           python3 scripts/check-image.py config targets/$LINKWRT_BOARD/diffconfig .
           python3 scripts/check-router.py
-          for opt in DEVEL AUTOREMOVE CCACHE DRIVER_11AX_SUPPORT DRIVER_11BE_SUPPORT; do
+          # what only this router has, from its router.json
+          has() { python3 -c 'import json, os, sys; print(*json.load(open("targets/" + os.environ["LINKWRT_BOARD"] + "/router.json"))[sys.argv[1]])' "$1"; }
+          for opt in DEVEL AUTOREMOVE CCACHE $(has options); do
             if ! grep -qx "CONFIG_${opt}=y" .config; then
               echo "::error::Missing CONFIG_${opt}=y in .config after make defconfig"
               grep -E "CONFIG_${opt}(=| )" .config || true
               exit 1
             fi
           done
-          for pkg in kmod-mt7996e kmod-mt7996-firmware kmod-mt7996-233-firmware kmod-mt7996-firmware-common wpad-mbedtls hostapd-common glinet-panel-ui ucode-mod-lvgl milkflint4-lcd-control udhcpsnoop milkflint-ui burrow burrow-airvpn burrow-ivpn kmod-amneziawg amneziawg-tools mwan3 gre video-support input-support sqm-scripts kmod-sched-cake kmod-sched-flower kmod-sched-bpf kmod-sched-act-vlan kmod-ifb kmod-nft-tproxy kmod-nft-socket kmod-tcp-bbr uhttpd-mod-ucode samba4-server kmod-usb-storage minidlna miniupnpd-nftables banip adguardhome dnsmasq-full tailscale kmod-tun kmod-inet-diag kmod-netlink-diag kmod-gre6 luci-app-log-viewer libmaxminddb blkid sfdisk blockdev e2fsprogs exfat-mkfs; do
+          for pkg in $(has hardware) $(has packages) milkflint-ui burrow burrow-airvpn burrow-ivpn kmod-amneziawg amneziawg-tools mwan3 gre sqm-scripts kmod-sched-cake kmod-sched-flower kmod-sched-bpf kmod-sched-act-vlan kmod-ifb kmod-nft-tproxy kmod-nft-socket kmod-tcp-bbr uhttpd-mod-ucode samba4-server kmod-usb-storage minidlna miniupnpd-nftables banip adguardhome dnsmasq-full tailscale kmod-tun kmod-inet-diag kmod-netlink-diag kmod-gre6 luci-app-log-viewer libmaxminddb blkid sfdisk blockdev e2fsprogs exfat-mkfs; do
             if ! grep -qx "CONFIG_PACKAGE_${pkg}=y" .config; then
               echo "::error::Missing CONFIG_PACKAGE_${pkg}=y in .config after make defconfig"
               grep -E "CONFIG_PACKAGE_${pkg}(=| )" .config || true
@@ -211,7 +226,8 @@ jobs:
           python3 scripts/check-image.py image targets/$LINKWRT_BOARD/diffconfig . "$rootfs"
           # only what this router has
           python3 scripts/check-router.py image "$rootfs" bin/targets/mediatek/filogic/*-squashfs-*.bin
-          for f in lib/modules/*/mt7996e.ko lib/firmware/mediatek/mt7996/mt7996_dsp.bin lib/firmware/mediatek/mt7996/mt7996_wm.bin lib/firmware/mediatek/mt7996/mt7996_wm_233.bin lib/firmware/mediatek/mt7996/mt7996_wa_233.bin lib/firmware/mediatek/mt7996/mt7996_rom_patch_233.bin lib/firmware/mediatek/mt7996/mt7996_eeprom_233.bin lib/firmware/mediatek/mt7996/mt7996_eeprom_233_2i5i6i.bin usr/sbin/wpad lib/modules/*/tun.ko lib/modules/*/inet_diag.ko lib/modules/*/netlink_diag.ko lib/modules/*/cls_flower.ko lib/modules/*/cls_bpf.ko lib/modules/*/act_vlan.ko lib/modules/*/ip6_gre.ko lib/modules/*/nft_tproxy.ko lib/modules/*/nft_socket.ko lib/modules/*/tcp_bbr.ko usr/sbin/tailscaled usr/sbin/udhcpsnoop usr/bin/flint4-geoip usr/sbin/mkfs.ext4 usr/sbin/mkfs.exfat usr/sbin/sfdisk usr/sbin/blkid usr/share/ucode/glinet-panel-ui/panel.uc www/milkflint/index.html usr/share/ucode/burrow/provider/airvpn.uc usr/share/ucode/burrow/provider/ivpn.uc etc/apk/keys/openwrt-snapshots.pem; do
+          mapfile -t own < <(python3 -c 'import json, os; print(*json.load(open("targets/" + os.environ["LINKWRT_BOARD"] + "/router.json"))["files"], sep="\n")')
+          for f in "${own[@]}" 'lib/modules/*/tun.ko' 'lib/modules/*/inet_diag.ko' 'lib/modules/*/netlink_diag.ko' 'lib/modules/*/cls_flower.ko' 'lib/modules/*/cls_bpf.ko' 'lib/modules/*/act_vlan.ko' 'lib/modules/*/ip6_gre.ko' 'lib/modules/*/nft_tproxy.ko' 'lib/modules/*/nft_socket.ko' 'lib/modules/*/tcp_bbr.ko' usr/sbin/tailscaled usr/bin/flint4-geoip usr/sbin/mkfs.ext4 usr/sbin/mkfs.exfat usr/sbin/sfdisk usr/sbin/blkid www/milkflint/index.html usr/share/ucode/burrow/provider/airvpn.uc usr/share/ucode/burrow/provider/ivpn.uc etc/apk/keys/openwrt-snapshots.pem; do
             if ! compgen -G "${rootfs}/${f}" >/dev/null; then
               echo "::error::Missing required file in rootfs: ${f}"
               exit 1

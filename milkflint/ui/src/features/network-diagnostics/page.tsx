@@ -29,9 +29,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { TabPanel, Tabs } from '@/components/ui/tabs';
 import { useLoad } from '@/hooks/use-load';
-import { ADDON } from '@/lib/product';
 import { href } from '@/lib/router';
 import { cn, errorMessage } from '@/lib/utils';
+import { useDevice } from '@/lib/device';
 import { IperfCard } from './iperf-card';
 import {
   type DiagnosticRunResult,
@@ -46,6 +46,7 @@ import {
 } from './api';
 import {
   type AddressFamily,
+  canBouncePort,
   type DiagnosticTool,
   neighborStateTone,
   parsePingOutput,
@@ -75,7 +76,7 @@ type DiagTab = 'tools' | 'phy' | 'iperf' | 'neighbors' | 'routes';
 
 const TABS: readonly { id: DiagTab; label: string }[] = [
   { id: 'tools', label: 'Tools' },
-  { id: 'phy', label: ADDON ? 'Ports & PHY' : '10G WAN & PHY' },
+  { id: 'phy', label: 'Ports & PHY' },
   { id: 'iperf', label: 'iPerf3' },
   { id: 'neighbors', label: 'Neighbour Table' },
   { id: 'routes', label: 'Routing Table' },
@@ -551,6 +552,7 @@ function PhyTab({
   error: unknown;
   onRefresh: () => void;
 }): ReactElement {
+  const router = useDevice();
   const [bouncing, setBouncing] = useState<string>();
   const [confirmPort, setConfirmPort] = useState<string>();
   const [notice, setNotice] = useState<{ ok: boolean; text: string }>();
@@ -570,7 +572,7 @@ function PhyTab({
       if (r.ok) {
         setNotice({
           ok: true,
-          text: `Restarted link on ${name}. Wait a few seconds and refresh. ${ADDON ? 'If the link stays down,' : 'If a 10G RTL8261C link stays wedged,'} a full power cycle may be needed.`,
+          text: `Restarted link on ${name}. Wait a few seconds and refresh. If the link stays down, a full power cycle may be needed.`,
         });
         if (timerRef.current !== undefined) window.clearTimeout(timerRef.current);
         timerRef.current = window.setTimeout(onRefresh, 3000);
@@ -591,8 +593,8 @@ function PhyTab({
     <>
       <Card className="pb-0">
         <CardHeading
-          title={ADDON ? 'Port & PHY health' : 'Ethernet & 10G WAN PHY health'}
-          description={`Live link speed, duplex, carrier flaps, hardware error counters, and gentle link bounce${ADDON ? '' : ' (RTL8261C 10G WAN)'}.`}
+          title="Port & PHY health"
+          description={`Live link speed, duplex, carrier flaps, hardware error counters, and gentle link bounce.`}
           action={
             <Button variant="outline" size="sm" disabled={loading} onClick={onRefresh}>
               <RefreshCwIcon className={cn(loading && 'animate-spin')} /> Refresh
@@ -627,7 +629,7 @@ function PhyTab({
                   <TableBody>
                     {rows.map((p) => {
                       const badErrors = p.rx_errors + p.tx_errors + p.rx_crc_errors > 0;
-                      const canBounce = /^(wan|sfp[0-9]*|lan[0-9]+)$/.test(p.name);
+                      const canBounce = canBouncePort(p.name, router);
                       return (
                         <TableRow key={p.name}>
                           <TableCell className="pl-6 font-mono text-xs font-medium">{p.name}</TableCell>
@@ -669,7 +671,7 @@ function PhyTab({
               </div>
               <ul className="divide-y lg:hidden">
                 {rows.map((p) => {
-                  const canBounce = /^(wan|sfp[0-9]*|lan[0-9]+)$/.test(p.name);
+                  const canBounce = canBouncePort(p.name, router);
                   return (
                     <li key={p.name} className="flex flex-wrap items-center justify-between gap-3 px-6 py-3">
                       <div className="min-w-0">
@@ -894,7 +896,7 @@ export function NetworkDiagnosticsPage(): ReactElement {
     <>
       <PageHeader
         title="Network Diagnostics"
-        description={`Test reachability, latency, DNS resolution, ${ADDON ? 'port' : '10G WAN PHY'} counters, routes, and nearby neighbours.`}
+        description={`Test reachability, latency, DNS resolution, port counters, routes, and nearby neighbours.`}
         actions={
           <Button
             variant="outline"

@@ -7,5 +7,6 @@
 		{ "device": "lan3", "case": 4, "label": "LAN 3", "max": 1000, "chip": "Built-in switch" },
 		{ "device": "lan4", "case": 5, "label": "LAN 4", "max": 1000, "chip": "Built-in switch" },
 		{ "device": "lan5", "case": 6, "label": "LAN 5", "max": 1000, "chip": "Built-in switch" }
-	]
+	],
+	"quirks": [ "wan-needs-power-cycle" ]
 }

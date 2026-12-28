@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
@@ -72,35 +71,12 @@ function stableEntry(): Plugin {
   };
 }
 
-/**
- * What this router does not have (targets/<board>/router.json). A page that needs it is not
- * in the build, and lib/product.ts keeps it out of the menu. MilkUI runs on every
- * router, so its build (milkflint/milkui/build.py) has all pages.
- */
-function missing(): string[] {
-  if (process.env['EVERY_ROUTER'] === '1') return [];
-  const file = readFileSync(
-    new URL(`../../targets/${process.env['LINKWRT_BOARD'] ?? 'gl-be14000'}/router.json`, import.meta.url),
-    'utf8',
-  );
-  const router = JSON.parse(file) as { wifi: string[]; screen: boolean };
-  return [...(router.wifi.length === 0 ? ['wifi'] : []), ...(router.screen ? [] : ['display'])];
-}
-const lacks = missing();
-
-/** Leaves those pages out, and lists the ones that are in, for scripts/check-router.py. */
-function pagesOfThisRouter(): Plugin {
-  const none = '\0milkflint-no-page';
+/** Lists the pages that are in the build, for scripts/check-router.py. */
+function listOfPages(): Plugin {
   return {
     name: 'milkflint-pages',
     apply: 'build',
     enforce: 'pre',
-    resolveId(source, importer) {
-      if (source !== './page' || importer === undefined || basename(importer) !== 'feature.ts') return undefined;
-      const text = readFileSync(importer, 'utf8');
-      return lacks.some((part) => new RegExp(`needs: \\{[^}]*\\b${part}: true`).test(text)) ? none : undefined;
-    },
-    load: (id) => (id === none ? 'export {};' : undefined),
     generateBundle(_options, bundle) {
       const pages = Object.values(bundle)
         .flatMap((file) => (file.type === 'chunk' ? file.moduleIds : []))
@@ -191,8 +167,7 @@ const vm = process.env['MILKFLINT_VM'] ?? 'http://127.0.0.1:8088';
 
 export default defineConfig({
   base: '/milkflint/',
-  define: { 'import.meta.env.VITE_LACKS': JSON.stringify(lacks.join(' ')) },
-  plugins: [pagesOfThisRouter(), themeStyles(), react(), tailwindcss(), stableEntry(), benchDevEndpoint()],
+  plugins: [listOfPages(), themeStyles(), react(), tailwindcss(), stableEntry(), benchDevEndpoint()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

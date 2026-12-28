@@ -7,7 +7,7 @@ export const ADDON: boolean = (import.meta.env as Partial<Record<string, unknown
 /** Where the firmware of a router with LinkUI comes from. */
 export const OPENWRT_IMAGES = 'https://firmware-selector.openwrt.org/';
 
-/** What this router does not have (targets/gl-be14000/router.json, by way of vite.config.ts): pages that need it are not in the build. */
+/** What this router does not have: "wifi", "display". The build of its image writes it on the page (scripts/use-board.py). */
 export const LACKS: ReadonlySet<string> = new Set(
-  ((import.meta.env as Partial<Record<string, string>> | undefined)?.['VITE_LACKS'] ?? '').split(' '),
+  typeof document === 'undefined' ? [] : (document.documentElement.dataset['lacks'] ?? '').split(' '),
 );

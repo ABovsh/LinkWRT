@@ -102,13 +102,13 @@ function steering(dev) {
 	return { cpus, napi: sort(napi), rps: sort(rps) };
 }
 
-// RSS lives on the MAC that is not the switch. Flint 4 names that port wan
-// (gmac2 in the board DTS). No board script.
+// RSS lives on the MAC that is not the switch. The Flint 4 names that port wan,
+// the Flint 2 eth1, and the small ones eth0. No board script.
 function rss_dev() {
 	if (lsdir('/sys/class/net/wan') != null)
 		return 'wan';
-	for (let dev in lsdir('/sys/class/net') ?? [])
-		if (match(realpath(`/sys/class/net/${dev}/device/driver`) ?? '', /mtk_soc_eth$/))
+	for (let dev in sort(lsdir('/sys/class/net') ?? []))
+		if (!access(`/sys/class/net/${dev}/dsa/tagging`) && match(realpath(`/sys/class/net/${dev}/device/driver`) ?? '', /mtk_soc_eth$/))
 			return dev;
 	return 'wan';
 }

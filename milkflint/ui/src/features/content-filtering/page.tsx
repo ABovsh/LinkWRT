@@ -285,7 +285,7 @@ export function ContentFilteringPage(): ReactElement {
     <>
       <PageHeader
         title="Content Filtering"
-        description="Block adult sites, malware, gambling, apps and custom domains across your network or per person—while keeping 10G and Wi-Fi hardware acceleration active."
+        description="Block adult sites, malware, gambling, apps and custom domains across your network or per person—while keeping hardware acceleration active."
         actions={<GoLink href={href('device-control')}>Device Control</GoLink>}
       />
 
@@ -822,7 +822,7 @@ export function ContentFilteringPage(): ReactElement {
                     <CardHeading
                       icon={ShieldCheckIcon}
                       title="Anti-bypass enforcement"
-                      description="Stops apps, browsers and phones from bypassing LinkWRT filtering using encrypted DNS or Private Relay—without disabling 10G or Wi-Fi hardware acceleration."
+                      description="Stops apps, browsers and phones from bypassing LinkWRT filtering using encrypted DNS or Private Relay—without disabling hardware acceleration."
                     />
 
                     <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-xs">

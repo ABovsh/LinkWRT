@@ -218,7 +218,7 @@ export function TuningPage(): ReactElement {
                 id="tune-steer"
                 label="Packet steering"
                 {...explain(
-                  'OpenWrt spreads incoming packets across the four Cortex-A73 cores. This is OpenWrt’s own packet_steering setting.',
+                  'OpenWrt spreads incoming packets across the cores of the processor. This is OpenWrt’s own packet_steering setting.',
                   ['network.@globals[0].packet_steering'],
                   { recommended: 'Standard' },
                 )}

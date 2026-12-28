@@ -115,7 +115,8 @@ service_triggers() {
 # meanwhile; turned off, or now an access point: it stops.
 reload_service() {
 	if ! wanted; then
-		stop
+		# start: a stop would also take its triggers away, and it would not see that it is turned on again
+		start
 		# an access point: another router answers DNS, so it isn't needed
 		[ "$(uci -q get milkflint.mode.mode)" != ap ] || $SERVER stop 2> /dev/null
 	elif /etc/init.d/milkflint-adguardhome running; then

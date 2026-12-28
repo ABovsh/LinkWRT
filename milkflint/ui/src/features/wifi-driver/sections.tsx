@@ -499,6 +499,8 @@ export function SharingSection({ forms, options, set }: SectionProps): ReactElem
 
 export function MuruSection({ forms, options, set }: SectionProps): ReactElement {
   const mu = (f: RadioForm): boolean => ['VHT', 'HE', 'EHT'].includes(f.modePrefix);
+  /** This driver has no such switches: the settings would change nothing. */
+  const without = (f: RadioForm): boolean => options[f.radio]?.muru?.supported === false;
   const muMimo = (f: RadioForm): boolean => f.beamforming && f.muMimo;
   const setMuru = (f: RadioForm, muru: RadioForm['muru']): void => {
     set(f)('muru', muru);
@@ -526,7 +528,11 @@ export function MuruSection({ forms, options, set }: SectionProps): ReactElement
           topic="muru"
           forms={forms}
           missing={(f) =>
-            mu(f) ? undefined : (
+            mu(f) ? (
+              without(f) ? (
+                'The Wi-Fi driver decides this by itself and has no switches for it.'
+              ) : undefined
+            ) : (
               <>
                 Needs Wi-Fi 5 or newer: this band runs an older Wi-Fi mode.{' '}
                 <a href={href('wifi')} className="font-medium link">

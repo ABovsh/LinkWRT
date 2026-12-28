@@ -55,6 +55,12 @@ fixes-tailscale - seen
 # The parts of the Flint 4 as this tree has them, at 204b548ec5. A newer one is a reminder
 # to look, and never a reason to take it without a test on a router.
 board-flint4 43e739574e seen
+board-flint2 f3ce0c29ea seen
+board-berylax 53fa04d261 seen
+board-beryl7 53fa04d261 seen
+board-brume2 7aa1f7e814 seen
+board-brume2-v2 7aa1f7e814 seen
+board-airoha-firmware 86367d6d4e seen
 board-mt76 610d5b986c seen
 board-mac80211 e57dd03d4c seen
 board-regdb 6bfbb7ef9d seen

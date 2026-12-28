@@ -13,8 +13,8 @@ define Package/milkflint-ui
   CATEGORY:=LuCI
   TITLE:=LinkWRT web interface (dashboard and main settings)
   DEPENDS:=+luci-base +luci-theme-footstrap +rpcd +rpcd-mod-ucode +rpcd-mod-iwinfo +uhttpd +uhttpd-mod-ubus +uhttpd-mod-ucode \
-	+ucode +ucode-mod-fs +ucode-mod-uci +ucode-mod-resolv +ucode-mod-nl80211 +ucode-mod-socket +ucode-mod-rtnl +ucode-mod-uloop +ucode-mod-io +ethtool \
-	+wpad-mbedtls +usteer +mesh11sd
+	+ucode +ucode-mod-fs +ucode-mod-uci +ucode-mod-resolv +ucode-mod-nl80211 +ucode-mod-socket +ucode-mod-rtnl +ucode-mod-uloop +ucode-mod-io +ethtool
+# wpad-mbedtls, usteer and mesh11sd are in targets/<board>/ of each router with Wi-Fi
   PKGARCH:=all
   # the account the dnsproxy for devices sent through a VPN runs as (feature
   # adguardhome): its traffic is marked for the tunnel by its owner

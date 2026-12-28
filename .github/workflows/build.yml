@@ -201,7 +201,7 @@ jobs:
           cd "$TREE"
           export GITHUB_WORKSPACE="$TREE"
           case "$PATH" in *" "*) echo "::error::PATH has a space: $PATH"; exit 1 ;; esac
-          for step in "Feeds (packages / luci / …)" "Bundle offline GeoIP + ASN (DB-IP Lite, CC BY 4.0)" "Configure"; do
+          for step in "The tree of this router" "Feeds (packages / luci / …)" "Bundle offline GeoIP + ASN (DB-IP Lite, CC BY 4.0)" "Configure"; do
             echo "::group::$step"
             python3 scripts/workflow-step.py build-firmware.yml "$step" > "$RUNNER_TEMP/step.sh"
             bash -eo pipefail "$RUNNER_TEMP/step.sh"

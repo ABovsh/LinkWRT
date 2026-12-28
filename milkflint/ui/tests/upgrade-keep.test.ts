@@ -21,6 +21,10 @@ test('the image is told by its name', () => {
   assert.equal(imageKind(SNAPSHOT), 'openwrt');
   assert.equal(imageKind(GLINET), 'glinet');
   assert.equal(imageKind('gl-be14000-4.7.0.bin'), 'glinet');
+  for (const other of ['mt6000-4.8.0.bin', 'openwrt-mt3000-4.7.0-0310.bin', 'mt3600be-4.8.5.bin', 'mt2500-4.7.4.bin']) {
+    assert.equal(imageKind(other), 'glinet', other);
+  }
+  assert.equal(imageKind('linkwrt-4.0.0-gl-mt6000-squashfs-sysupgrade.bin'), 'milkflint');
   assert.equal(imageKind('firmware.bin'), 'unknown');
   assert.equal(imageKind('immortalwrt-24.10.0-mediatek-filogic-glinet_gl-be14000-squashfs-sysupgrade.bin'), 'unknown');
 });

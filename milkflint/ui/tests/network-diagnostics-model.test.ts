@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  canBouncePort,
   neighborStateTone,
   parsePingOutput,
   parseRouteGetOutput,
@@ -77,4 +78,13 @@ test('neighborStateTone maps NUD states cleanly', () => {
   assert.equal(neighborStateTone('Stale'), 'warning');
   assert.equal(neighborStateTone('Failed'), 'destructive');
   assert.equal(neighborStateTone('Unknown'), 'secondary');
+});
+
+test('only a port with a socket can be restarted, never the one inside the router that its switch hangs on', () => {
+  const ports = ['eth1', 'lan1'].map((device) => ({ device, role: 'lan', kind: 'dsa' as const }));
+  const router = { ports } as unknown as Parameters<typeof canBouncePort>[1];
+  assert.equal(canBouncePort('eth1', router), true);
+  assert.equal(canBouncePort('eth0', router), false);
+  assert.equal(canBouncePort('eth0', undefined), false);
+  assert.equal(canBouncePort('wan', undefined), true);
 });

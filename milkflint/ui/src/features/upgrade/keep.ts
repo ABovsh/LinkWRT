@@ -18,9 +18,9 @@ export type ImageKind = 'milkflint' | 'openwrt' | 'glinet' | 'unknown';
 export function imageKind(name: string): ImageKind {
   const n = name.trim().toLowerCase();
   if (/linkwrt|milk(?:flint|beryl|brume)/.test(n)) return 'milkflint';
-  // GL.iNet's own: openwrt-be14000-4.7.0-….bin.
+  // GL.iNet's own: openwrt-be14000-4.7.0-….bin, mt6000-4.8.0-….bin.
   // Stock OpenWrt names the model after the target (openwrt-25.12.0-mediatek-filogic-glinet_gl-be14000-…).
-  if (/^(?:openwrt-)?(?:gl-)?be14000-\d+\.\d+/.test(n)) return 'glinet';
+  if (/^(?:openwrt-)?(?:gl-)?(?:be|mt|axt?)\d{4,5}(?:be)?-\d+\.\d+/.test(n)) return 'glinet';
   if (n.startsWith('openwrt-')) return 'openwrt';
   return 'unknown';
 }

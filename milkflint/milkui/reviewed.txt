@@ -3,10 +3,10 @@
 # when the file changed since: then look whether it is right on a router that is not ours.
 #
 # feature/file          sha256 (first 12)   in MilkUI
-adguardhome/init                                               794eae672a60  its owner's until the page is saved (milkflint.theirs); else only while it is on
+adguardhome/init                                               6f8bdd74b198  its owner's until the page is saved (milkflint.theirs); else only while it is on
 adguardhome/uci-defaults                                       c4b28e43c842  not packed; first-start sets the two values
 adguardhome/nftables.d/chain-pre/input/30-milkflint-adguardhome.nft ed89133b3b5b  only lets in what our own redirect sent there
-airtime/init                                                   53674cb091ec  idles until a band is turned on
+airtime/init                                                   6b782a8bf60e  idles until a band is turned on
 airtime/uci-defaults                                           cb0475f66b93  not packed; the package enables services
 apk-pins/uci-defaults                                          94a81fdc088e  not packed; no pins on someone's packages
 banip/init                                                     2f0147294292  its owner's until the page is saved (milkflint.theirs)
@@ -63,9 +63,9 @@ vpn/uci-defaults                                               191517c1145d  not
 vpn/hotplug.d/iface/35-milkflint-vpn                           b15456433fa0  only while the VPN of the page is on
 vpn/nftables.d/chain-pre/input/35-milkflint-vpn-dns.nft        8b573deadda6  only lets in what our own redirect sent there
 watch/init                                                     79cc96c00913  reads only; no firmware news
-wifi/init                                                      3f92d5c43ede  off (first-start)
+wifi/init                                                      f1a92c51730c  off (first-start)
 wifi/uci-defaults                                              8a38847a3fa8  not packed; it changes Wi-Fi
 wifi/hotplug.d/ieee80211/35-milkflint-muru-flags               44a7be8d4a0e  does nothing without a choice of the page
 wifi-guest/uci-defaults                                        fe41db486290  not packed; it changes networks
-wifi-roaming/uci-defaults                                      86a9d952b08d  not packed; it changes usteer
+wifi-roaming/uci-defaults                                      625e0c5282d2  not packed; it changes usteer
 wifi-uplink/init                                               7564149443bf  does nothing until the page has joined a network

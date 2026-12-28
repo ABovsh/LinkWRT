@@ -21,6 +21,9 @@ const MAX_FILE = 64 * 1024 * 1024;
 // Packages essential to the router/UI/SSH/LCD that must never be removed or
 // overwritten from public snapshot feeds via this UI.
 const PROTECTED = {
+	'airoha-en8811h-firmware': true,
+	'kmod-mt7990-firmware': true,
+	'kmod-phy-airoha-en8811h': true,
 	'base-files': true,
 	'busybox': true,
 	'ca-bundle': true,
@@ -31,6 +34,11 @@ const PROTECTED = {
 	'libgcc1': true,
 	'luci-base': true,
 	'milkflint-ui': true,
+	'mkf2fs': true,
+	'mt7981-2p5g-phy-firmware': true,
+	'mt7981-wo-firmware': true,
+	'mt7986-wo-firmware': true,
+	'mt7987-2p5g-phy-firmware': true,
 	'netifd': true,
 	'nftables': true,
 	'openwrt-keyring': true,

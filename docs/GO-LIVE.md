@@ -9,10 +9,10 @@ Every column needs a real run, not a guess. "Pages" is the finished image looked
 | Router | Moved in | Image builds | Router and packet tests | VM test | Pages | Upgrade |
 |---|---|---|---|---|---|---|
 | Flint 4 (`gl-be14000`) | yes | | router plugins yes | | in the browser yes, on the image not yet | |
-| Flint 2 (`gl-mt6000`) | | | | | | |
-| Beryl AX (`gl-mt3000`) | | | | | | |
-| Beryl 7 (`gl-mt3600be`) | | | | | | |
-| Brume 2 (`gl-mt2500`, `gl-mt2500-airoha`) | | | | | | |
+| Flint 2 (`gl-mt6000`) | yes | | | | | |
+| Beryl AX (`gl-mt3000`) | yes | | | | | |
+| Beryl 7 (`gl-mt3600be`) | yes | | | | | |
+| Brume 2 (`gl-mt2500`, `gl-mt2500-airoha`) | yes | | | | | |
 
 ## The guards, each one seen to stop something bad
 
@@ -31,4 +31,5 @@ Every column needs a real run, not a guess. "Pages" is the finished image looked
 - [ ] The touchscreen of the Flint 4 shows the LinkWRT logo while the router starts. (Its bootloader shows OpenWrt's picture for a moment before that. An upgrade never writes the bootloader, so that one stays.)
 - [ ] LinkUI has the theme Link (dark and light) as its default, the new logo, and its own name, looked at on OpenWrt and on GL.iNet's firmware. A router that has MilkUI gets there with an update and keeps its settings and its theme
 - [ ] The old repositories get one last release or a clear note that leads to LinkWRT. Their updaters look only at themselves, so without it nobody hears of LinkWRT
+- [ ] After it is live: the owner has the demo of the Flint 4 at https://reffix.dk/demo made again with the new theme and logo. Then the README gets its link, not before
 - [ ] The old READMEs lead here, and nothing in the old repositories is deleted

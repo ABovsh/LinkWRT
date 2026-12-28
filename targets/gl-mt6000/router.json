@@ -1,0 +1,24 @@
+{
+  "devices": ["glinet_gl-mt6000"],
+  "ports": ["eth1", "lan1", "lan2", "lan3", "lan4", "lan5"],
+  "wan": "eth1",
+  "wifi": ["2g", "5g"],
+  "mlo": false,
+  "screen": false,
+  "overlays": ["sqm-offload"],
+  "hardware": [
+    "kmod-mt7915e",
+    "kmod-mt7986-firmware",
+    "mt7986-wo-firmware"
+  ],
+  "packages": ["bridger", "f2fsck", "hostapd-common", "mesh11sd", "mkf2fs", "usteer", "wpad-mbedtls"],
+  "options": ["DRIVER_11AX_SUPPORT"],
+  "files": [
+    "lib/modules/*/mt7915e.ko",
+    "lib/firmware/mediatek/mt7986_wa.bin",
+    "lib/firmware/mediatek/mt7986_wm.bin",
+    "lib/firmware/mediatek/mt7986_rom_patch.bin",
+    "lib/firmware/mediatek/mt7986_wo_0.bin",
+    "usr/sbin/wpad"
+  ]
+}

@@ -117,7 +117,7 @@ def build_ui(work: Path) -> Path:
     ui = work / "ui"
     copy_renamed(UI, ui, skip=lambda p: p.parts[0] in {"node_modules", "dist", "tests", ".vite"})
     (ui / "node_modules").symlink_to(UI / "node_modules")
-    subprocess.run(["npx", "vite", "build"], cwd=ui, check=True, env={**os.environ, "VITE_ADDON": "1", "EVERY_ROUTER": "1"}, stdout=subprocess.DEVNULL)
+    subprocess.run(["npx", "vite", "build"], cwd=ui, check=True, env={**os.environ, "VITE_ADDON": "1"}, stdout=subprocess.DEVNULL)
     return ui / "dist"
 
 
@@ -332,7 +332,7 @@ def age(package: str) -> tuple[int, ...]:
 
 def self_test() -> None:
     """Each guard has to catch what it is for."""
-    ages = [f"milkui-{v}.apk" for v in ("0.1.0_alpha9-r1", "0.1.0_beta2-r1", "0.1.0_beta2-r2", "0.1.0_beta10-r1", "0.1.0_rc1-r1", "0.1.0-r1", "0.1.1_beta1-r1", "0.10.0-r1")]
+    ages = [f"milkui-{v}.apk" for v in ("0.1.0_alpha9-r1", "0.1.0_beta2-r1", "0.1.0_beta2-r2", "0.1.0_beta10-r1", "0.1.0_rc1-r1", "0.1.0-r1", "0.1.1_beta1-r1", "0.10.0-r1", "1.0.0_beta1-r1", "1.0.0-r1")]
     if sorted(reversed(ages), key=age) != ages:
         fail("self-test: the order of versions")
     if signals("trap '' HUP TERM\n") or not signals("trap '' HUP\ntrap - TERM\n"):

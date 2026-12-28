@@ -1,5 +1,6 @@
 import { ipToInt, isValidUnicastMac, normalizeMac, type NetworkDevice, type NetworkInterface } from '@/lib/api/network';
 import { bool, type Change, list, type Section, str } from '@/lib/api/uci';
+import { factoryWan } from '@/lib/device';
 
 export type NetDevTab = 'devices' | 'interfaces';
 
@@ -224,7 +225,7 @@ export function newDeviceDraft(): DeviceDraft {
     uciSection: undefined,
     name: '',
     uciType: '8021q',
-    ifname: 'wan',
+    ifname: factoryWan(),
     vid: '100',
     mode: 'vepa',
     ports: '',

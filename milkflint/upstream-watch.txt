@@ -42,6 +42,12 @@ fixes fixes-minidlna openwrt/packages multimedia/minidlna
 fixes fixes-miniupnpd openwrt/packages net/miniupnpd
 fixes fixes-tailscale openwrt/packages net/tailscale
 board board-flint4 openwrt/openwrt target/linux/mediatek/dts/mt7988a-glinet-gl-be14000.dts
+board board-flint2 openwrt/openwrt target/linux/mediatek/dts/mt7986a-glinet-gl-mt6000.dts
+board board-berylax openwrt/openwrt target/linux/mediatek/dts/mt7981b-glinet-gl-mt3000.dts
+board board-beryl7 openwrt/openwrt target/linux/mediatek/dts/mt7987a-glinet-gl-mt3600be.dts
+board board-brume2 openwrt/openwrt target/linux/mediatek/dts/mt7981b-glinet-gl-mt2500.dtsi
+board board-brume2-v2 openwrt/openwrt target/linux/mediatek/dts/mt7981b-glinet-gl-mt2500-v2.dts
+board board-airoha-firmware openwrt/openwrt package/firmware/linux-firmware/airoha.mk
 board board-mt76 openwrt/openwrt package/kernel/mt76
 board board-mac80211 openwrt/openwrt package/kernel/mac80211
 board board-regdb openwrt/openwrt package/firmware/wireless-regdb

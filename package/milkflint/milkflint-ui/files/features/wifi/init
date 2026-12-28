@@ -10,6 +10,8 @@ START=13
 USE_PROCD=1
 
 start_service() {
+	# a router without Wi-Fi
+	[ -x /usr/sbin/wpad ] || [ -x /usr/sbin/hostapd ] || return 0
 	[ "$(uci -q get milkflint.logs.radar)" = 0 ] && return 0
 	procd_open_instance
 	procd_set_param command /usr/bin/ucode /usr/libexec/milkflint/radar-log

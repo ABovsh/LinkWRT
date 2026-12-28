@@ -7,7 +7,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useLoad } from '@/hooks/use-load';
 import { getBuiltinPorts, type NetworkDevice, type NetworkInterface } from '@/lib/api/network';
-import { useDevice } from '@/lib/device';
+import { factoryWan, useDevice } from '@/lib/device';
 import { cn, errorMessage } from '@/lib/utils';
 import { byCase, portList, portsOf, speedText } from '../dashboard/ports';
 import { SECOND } from './second-port';
@@ -87,7 +87,7 @@ export function InternetPorts({
               <span />
             </li>
             {ports.map((p) => {
-              const wedged = wedges && p.device === 'wan' && p.link && p.mbit === undefined;
+              const wedged = wedges && p.device === factoryWan() && p.link && p.mbit === undefined;
               const known = board.some((b) => b.device === p.device);
               const backup = second?.device === p.device;
               const ask = (use: PortUse): void => {

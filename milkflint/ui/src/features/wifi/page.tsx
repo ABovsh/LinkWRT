@@ -38,7 +38,7 @@ import {
   type RadioForm,
   validateNetwork,
 } from './model';
-import { useKernelWifi } from '@/lib/device';
+import { canMultiLink, useDevice, useKernelWifi } from '@/lib/device';
 import { RadarCard } from './radar';
 import { SaveArea, type SaveConfirm } from '@/components/save-area';
 
@@ -77,6 +77,7 @@ const loadNetworks = (): ReturnType<typeof loadWifi> => loadWifi('networks');
 
 export function WifiPage(): ReactElement {
   const kernelWifi = useKernelWifi();
+  const router = useDevice();
   const { data, error, loading, reload } = useLoad(loadNetworks);
   const live = useWifiLive();
   const [edits, setEdits] = useState<Record<string, RadioForm>>({});
@@ -288,18 +289,22 @@ export function WifiPage(): ReactElement {
               ))}
             </div>
             {/* any two bands can be its links */}
-            {kernelWifi && mlo !== undefined && savedMlo !== undefined && saved.length >= MLO_MIN_LINKS && (
-              <MloCard
-                mlo={mlo}
-                saved={savedMlo}
-                bands={forms}
-                live={live}
-                errors={mloErrors}
-                onChange={(key, value) => {
-                  setMloEdit((m) => ({ ...(m ?? savedMlo), [key]: value }));
-                }}
-              />
-            )}
+            {kernelWifi &&
+              mlo !== undefined &&
+              savedMlo !== undefined &&
+              saved.length >= MLO_MIN_LINKS &&
+              canMultiLink(router) && (
+                <MloCard
+                  mlo={mlo}
+                  saved={savedMlo}
+                  bands={forms}
+                  live={live}
+                  errors={mloErrors}
+                  onChange={(key, value) => {
+                    setMloEdit((m) => ({ ...(m ?? savedMlo), [key]: value }));
+                  }}
+                />
+              )}
             {kernelWifi && <RadarCard id={RADAR_CARD} />}
           </>
         )}

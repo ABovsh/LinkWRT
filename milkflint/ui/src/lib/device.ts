@@ -135,6 +135,16 @@ export function useDevice(): Device | undefined {
   return useSyncExternalStore(subscribe, () => device);
 }
 
+/** The port that the internet is on out of the box: wan on a Flint 4, eth1 on a Flint 2. */
+export function factoryWan(): string {
+  return device?.ports.find((p) => p.role === 'wan')?.device ?? 'wan';
+}
+
+/** Two radios of Wi-Fi 7, or a router that did not say. A Multi-Link network needs them. */
+export function canMultiLink(d: Device | undefined): boolean {
+  return d === undefined || d.radios.flatMap((r) => r.bands).filter((b) => b.generation >= 7).length >= 2;
+}
+
 /** For code outside a page: false once it is known that this router has no radio. */
 export function hasWifi(): boolean {
   return fits({ wifi: true }, device);

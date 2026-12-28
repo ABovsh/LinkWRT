@@ -268,7 +268,7 @@ const methods = {
 			if (mac != null && mac != '' && !match(mac, /^[0-9a-fA-F:]{17}$/s))
 				return { ok: false, error: 'Invalid device.' };
 			let limit = +(req.args?.limit ?? 60);
-			if (limit < 1) limit = 20;
+			if (limit != limit || limit < 1) limit = 60;
 			if (limit > 100) limit = 100;
 
 			const readiness = adguard_readiness();

@@ -29,6 +29,7 @@ import { useLoad } from '@/hooks/use-load';
 import { type Section, str } from '@/lib/api/uci';
 import { href, useSubPath } from '@/lib/router';
 import { cn } from '@/lib/utils';
+import { factoryWan } from '@/lib/device';
 import { speedText } from '../dashboard/ports';
 import { isIotNetwork } from '../wifi-guest/guest';
 import { loadVlans } from './api';
@@ -178,7 +179,7 @@ export function VlansPage(): ReactElement {
               <CardHeading
                 icon={EthernetPortIcon}
                 title="Physical port map"
-                description="Ports 01–10. Each VLAN uses its own br-vlan<ID> bridge."
+                description="Each VLAN uses its own br-vlan<ID> bridge."
                 action={<GoLink href={href('internet')}>Change Internet port</GoLink>}
               />
               <CardContent className="pt-3">
@@ -215,7 +216,7 @@ export function VlansPage(): ReactElement {
                           />
                         </div>
                         <span className="truncate text-xs font-semibold">
-                          {data.wanPort !== 'wan' ? `${p.label} (${p.device})` : p.label}
+                          {data.wanPort !== factoryWan() ? `${p.label} (${p.device})` : p.label}
                         </span>
                         <span className="truncate text-xs text-muted-foreground">
                           {p.isWan
@@ -366,7 +367,7 @@ export function VlansPage(): ReactElement {
                                   className="inline-flex items-center gap-1 rounded-md border border-dashed bg-muted/30 px-2 py-1 text-xs text-muted-foreground"
                                 >
                                   <LockIcon className="size-3" />
-                                  {data.wanPort !== 'wan' ? `${p.label} (${p.device})` : p.label}
+                                  {data.wanPort !== factoryWan() ? `${p.label} (${p.device})` : p.label}
                                 </span>
                               );
                             }
@@ -403,7 +404,7 @@ export function VlansPage(): ReactElement {
                                 <span
                                   className={cn('size-1.5 rounded-full', p.carrier ? 'bg-success' : 'bg-muted-foreground/40')}
                                 />
-                                <span>{data.wanPort !== 'wan' ? `${p.label} (${p.device})` : p.label}</span>
+                                <span>{data.wanPort !== factoryWan() ? `${p.label} (${p.device})` : p.label}</span>
                                 {isTaggedHere && <span className="font-mono text-info">T</span>}
                               </button>
                             );

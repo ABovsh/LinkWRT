@@ -6,7 +6,7 @@ import { menuFor } from '@/features';
 import { getMeshLinks } from '@/features/clients/mesh';
 import { getDevices } from '@/lib/api/network';
 import { getWirelessStatus } from '@/lib/api/wireless';
-import { type Device, fits, getDevice } from '@/lib/device';
+import { canMultiLink, type Device, fits, getDevice } from '@/lib/device';
 
 const bare: Device = {
   model: 'PC',
@@ -129,4 +129,15 @@ test('with MediaTek’s own driver the Wi-Fi settings are there, and what needs 
   for (const id of ['wifi', 'wifi-guest', 'wifi-iot', 'mtk-wifi', 'wifi-scan']) assert.ok(shown.includes(id), id);
   assert.ok(!pages({ ...bare, radios: [radio] }).includes('mtk-wifi'));
   for (const id of ['wifi-driver', 'wifi-roaming', 'wifi-health', 'mesh', 'radar-scan']) assert.ok(!shown.includes(id), id);
+});
+
+test('Multi-Link needs two radios of Wi-Fi 7: a Flint 4 has them, a Flint 2 not', () => {
+  const at = (generation: number, ...bands: string[]): Device => ({
+    ...bare,
+    radios: [{ phy: 'phy0', radio: null, bands: bands.map((band) => ({ band, generation, width: 80 })) }],
+  });
+  assert.equal(canMultiLink(at(7, '2g', '5g', '6g')), true);
+  assert.equal(canMultiLink(at(6, '2g', '5g')), false);
+  assert.equal(canMultiLink(at(7, '5g')), false);
+  assert.equal(canMultiLink(undefined), true);
 });

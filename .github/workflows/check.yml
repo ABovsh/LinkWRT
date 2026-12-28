@@ -32,12 +32,17 @@ jobs:
           python3 scripts/linkwrt.py --self-test
           python3 scripts/linkwrt.py source
           python3 scripts/check-milkflint.py --self-test
-          python3 scripts/check-milkflint.py
+          for file in targets/*/router.json; do
+            export LINKWRT_BOARD=$(basename "$(dirname "$file")")
+            python3 scripts/check-milkflint.py
+            python3 scripts/check-router.py
+            python3 scripts/release-prep.py --check
+          done
+          unset LINKWRT_BOARD
           python3 scripts/check-image.py --self-test
+          python3 scripts/use-board.py --self-test
           python3 scripts/check-router.py --self-test
-          python3 scripts/check-router.py
           python3 scripts/release-prep.py --self-test
-          python3 scripts/release-prep.py --check
           python3 scripts/require-green-check.py --self-test
           python3 scripts/upstream-watch.py --self-test
 

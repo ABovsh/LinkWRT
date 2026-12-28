@@ -15,6 +15,7 @@ import {
   prefixLength,
 } from '@/lib/api/network';
 import { bool, type Change, list, type Section, str } from '@/lib/api/uci';
+import { factoryWan } from '@/lib/device';
 import { byCase, fastest, linkSpeed, portLabel, portList } from '../dashboard/ports';
 import {
   deviceDnsChanges,
@@ -381,7 +382,7 @@ function inferVid(id: string, kind: VlanKind, meta: Section | undefined): number
 
 export function parseVlanState(input: RawVlanInputs): VlanState {
   const wanIface = input.network.find((s) => s['.type'] === 'interface' && s['.name'] === 'wan');
-  const wanDevice = str(wanIface, 'device') ?? 'wan';
+  const wanDevice = str(wanIface, 'device') ?? factoryWan();
   const liveWan = wanPort([...input.network], wanDevice);
   const wanLiveObj = input.interfaces.find((i) => i.interface === 'wan');
   const rawList = portList(input.builtin, input.devices, wanLiveObj);

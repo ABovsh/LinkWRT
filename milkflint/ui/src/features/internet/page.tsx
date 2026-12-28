@@ -53,7 +53,7 @@ import {
 } from './model';
 import { InternetPorts, type PortUse } from './ports-card';
 import { removeSecondPortChanges, secondPortChanges } from './second-port';
-import { useDevice } from '@/lib/device';
+import { factoryWan, useDevice } from '@/lib/device';
 import { portName } from '../dashboard/ports';
 
 async function loadInternet(): Promise<InternetForm> {
@@ -61,7 +61,7 @@ async function loadInternet(): Promise<InternetForm> {
   const wan = sections.find((s) => s['.name'] === 'wan');
   const wan6 = sections.find((s) => s['.name'] === 'wan6');
   const dns = list(wan, 'dns');
-  const device = str(wan, 'device') ?? 'wan';
+  const device = str(wan, 'device') ?? factoryWan();
   const portInfo = wanPort(sections, device);
   const baseDev = sections.find((s) => s['.type'] === 'device' && str(s, 'name') === portInfo.port);
   const activeDev =
@@ -136,7 +136,7 @@ function InternetAnswer({
   const { data, error, refresh } = usePoll(loadConnection, 5000);
   const wan = data?.interfaces.find((i) => i.interface === 'wan');
   const link = wanLink(wan, data?.devices ?? {});
-  const base = (wan?.device ?? wan?.l3_device ?? 'wan').replace(/\.\d+$/, '');
+  const base = (wan?.device ?? wan?.l3_device ?? factoryWan()).replace(/\.\d+$/, '');
   const device = useDevice();
   const wedges = device?.quirks.includes('wan-needs-power-cycle') === true;
   const socket = device?.ports.find((p) => p.device === base);
@@ -227,8 +227,8 @@ function InternetAnswer({
             <span>
               {!link.wedged
                 ? portText
-                : base === 'wan'
-                  ? `${portText} It has a link and reports no speed.${wedges ? ' If the internet doesn’t work, turn the router off and on again: its 10G chip sometimes needs that.' : ''}`
+                : base === factoryWan()
+                  ? `${portText} It has a link and reports no speed.${wedges ? ' If the internet doesn’t work, turn the router off and on again: its network chip sometimes needs that.' : ''}`
                   : `${portText} It doesn’t report its speed.`}
             </span>
           </span>
@@ -313,7 +313,7 @@ export function InternetPage(): ReactElement {
               getBuiltinPorts(),
             ]);
             const wan = sections.find((s) => s['.name'] === 'wan');
-            const current = wanPort(sections, str(wan, 'device') ?? 'wan');
+            const current = wanPort(sections, str(wan, 'device') ?? factoryWan());
             const result = portRoleChanges(
               sections,
               ports.map((p) => p.device),

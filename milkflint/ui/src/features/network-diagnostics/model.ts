@@ -1,3 +1,4 @@
+import type { Device } from '@/lib/device';
 export type DiagnosticTool = 'ping' | 'trace' | 'dns' | 'route';
 export type AddressFamily = 'auto' | 'ipv4' | 'ipv6';
 
@@ -139,4 +140,10 @@ export function neighborStateTone(state: string): 'success' | 'warning' | 'destr
   if (s === 'delay' || s === 'probe' || s === 'stale') return 'warning';
   if (s === 'failed' || s === 'incomplete') return 'destructive';
   return 'secondary';
+}
+
+/** Its link can be restarted: a port with a socket, and not the one inside the router that its switch hangs on. */
+export function canBouncePort(name: string, router: Device | undefined): boolean {
+  if (router !== undefined) return router.ports.some((p) => p.device === name && p.kind !== 'switch');
+  return /^(wan|sfp[0-9]*|lan[0-9]+)$/.test(name);
 }

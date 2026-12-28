@@ -6,7 +6,7 @@
 // it doesn't, writing its progress to STATE.
 'use strict';
 
-import { glob, mkdir, readfile, rename, writefile } from 'fs';
+import { access, glob, mkdir, readfile, rename, writefile } from 'fs';
 import { connect } from 'ubus';
 import { cursor } from 'uci';
 
@@ -73,6 +73,9 @@ function wan_device_info(c) {
 	else if (index(dev, '.') >= 0) {
 		return null;
 	}
+	// the switch hangs on this one inside the router (DSA): no cable goes in
+	if (access(`/sys/class/net/${base}/dsa/tagging`))
+		return null;
 	return { device: dev, port: base, vlan: vm ? +vm[2] : null };
 }
 

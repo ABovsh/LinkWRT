@@ -66,28 +66,21 @@ def package_problems(router: dict, names: set[str], where: str) -> list[str]:
     return out
 
 
-def page_problems(router: dict, pages: list[str], needs: dict[str, str]) -> list[str]:
-    """Pages in the built UI that need something the router does not have."""
-    if not pages:
-        return ["the built UI does not say which pages it has (htdocs/pages.json)"]
-    lacks = {"wifi": not router["wifi"], "display": not router["screen"]}
-    return [
-        f"the page {page} needs {what}, which this router does not have"
-        for page, text in sorted(needs.items())
-        for what, missing in lacks.items()
-        if missing and page in pages and re.search(rf"\b{what}: true", text)
-    ]
+def page_problems(router: dict, html: str) -> list[str]:
+    """The menu leaves out the pages that need what this router does not have (scripts/use-board.py)."""
+    lacks = [*([] if router["wifi"] else ["wifi"]), *([] if router["screen"] else ["display"])]
+    m = re.search(r'<html\b[^>]* data-lacks="([^"]*)"', html)
+    if m is None:
+        return ["the UI in the image does not say what this router lacks"]
+    return [] if m[1].split() == lacks else [f"the UI in the image says that this router lacks {m[1].split()}, and that is {lacks}"]
 
 
-def built_pages(www: Path) -> list[str]:
-    file = www / "pages.json"
-    return json.loads(file.read_text()) if file.is_file() else []
-
-
-def port_problems(router: dict, name: str, text: str) -> list[str]:
-    """The port that code takes when the settings do not say one."""
+def port_problems(name: str, text: str) -> list[str]:
+    """Shared code that names the port of the internet: it is another one on each router."""
+    if name.endswith("lib/device.ts") or "libexec/milkflint/ports wan" in text:
+        return []  # this is where the others ask
     found = re.findall(r"(?:'device'\)|\?\.device|l3_device) \?\? '(\w+)'|\? dev : '(\w+)'", text)
-    return [f"{name} falls back to the port {p}, and the internet of this router is on {router['wan']}" for p in {a or b for a, b in found} if p != router["wan"]]
+    return [f"{name} falls back to the port {a or b}. That is another one on each router: use factoryWan()" for a, b in found]
 
 
 def name_problems(router: dict, name: str, text: str) -> list[str]:
@@ -121,18 +114,9 @@ def source(root: Path = ROOT) -> list[str]:
         if sorted(ports) != sorted(router["ports"]):
             out.append(f"{file.name} has the ports {ports}, and the router.json has {router['ports']}")
 
-    needs = {f.parent.name: f.read_text() for f in (root / UI).glob("*/feature.ts")}
-    out += page_problems(router, built_pages(root / "package/milkflint/milkflint-ui/htdocs"), needs)
-    if not router["screen"]:
-        out += [f"{p} is there, and this router has no screen" for p in (f"{UI}/lcd-setup", f"{FILES}/features/lcd-setup") if (root / p).exists()]
-    if router["wifi"] and not router["mlo"] and (root / UI / "wifi/mlo-card.tsx").exists():
-        out.append("the Multi-Link card is there, and this router has no Multi-Link")
-    if not router["fan_steps"] and "FanCard" in (root / UI / "tuning/page.tsx").read_text():
-        out.append("the fan card is there, and it does not know the temperatures of this router")
-
     code = [f for d in (root / "milkflint/ui/src", root / FILES) for f in d.rglob("*") if f.is_file() and f.suffix in ("", ".ts", ".tsx", ".uc", ".sh") and "htdocs" not in f.parts]
     for file in code:
-        out += port_problems(router, str(file.relative_to(root)), file.read_text(errors="replace"))
+        out += port_problems(str(file.relative_to(root)), file.read_text(errors="replace"))
     for name in (f"targets/{BOARD}/diffconfig",):
         out += name_problems(router, name, (root / name).read_text())
     return out
@@ -147,8 +131,7 @@ def image(rootfs: Path, bins: list[Path], root: Path = ROOT) -> list[str]:
     for device in router["devices"]:
         if not any(re.search(rf"{re.escape(device)}-squashfs-sysupgrade", b.name) for b in bins):
             out.append(f"no sysupgrade image of {device}")
-    needs = {f.parent.name: f.read_text() for f in (root / UI).glob("*/feature.ts")}
-    out += page_problems(router, built_pages(rootfs / "www/milkflint"), needs)
+    out += page_problems(router, (rootfs / "www/milkflint/index.html").read_text())
     own = {d.replace("_", ",", 1) + ".json" for d in router["devices"]}
     have = {f.name for f in (rootfs / "usr/share/milkflint/boards").glob("*.json")}
     out += [f"the image does not have the ports of {n}" for n in sorted(own - have)]
@@ -156,10 +139,8 @@ def image(rootfs: Path, bins: list[Path], root: Path = ROOT) -> list[str]:
 
 
 def self_test() -> int:
-    small = {"devices": ["glinet_gl-a"], "wan": "eth0", "ports": ["eth0"], "wifi": [], "screen": False, "mlo": False, "fan_steps": False, "hardware": ["kmod-phy-a"]}
+    small = {"devices": ["glinet_gl-a"], "wan": "eth0", "ports": ["eth0"], "wifi": [], "screen": False, "hardware": ["kmod-phy-a"]}
     big = {**small, "wifi": ["2g"], "screen": True}
-    lcd, wifi = "needs: { display: true },", "needs: { wifi: true },"
-    all = ["lcd", "wifi", "home"]
     cases = {
         "another chip": len(package_problems(big, {"kmod-mt7996e", "curl"}, "x")) == 1,
         "its own chip": not package_problems(big, {"kmod-phy-a", "wpad-mbedtls"}, "x"),
@@ -167,13 +148,12 @@ def self_test() -> int:
         "the same without the part": len(package_problems(small, {"kmod-mt76-core", "kmod-backlight"}, "x")) == 2,
         "firmware of a chip": len(package_problems(big, {"mt7988-wo-firmware", "rtl8261c-firmware"}, "x")) == 2,
         "Wi-Fi without Wi-Fi": len(package_problems(small, {"wpad-mbedtls", "usteer"}, "x")) == 2,
-        "page without the part": len(page_problems(small, all, {"lcd": lcd, "wifi": wifi, "home": ""})) == 2,
-        "page with the part": not page_problems(big, all, {"lcd": lcd, "wifi": wifi}),
-        "page not in the build": not page_problems(small, ["home"], {"lcd": lcd}),
-        "no list of pages": len(page_problems(small, [], {})) == 1,
-        "wrong port": len(port_problems(small, "f", "str(wan, 'device') ?? 'wan'")) == 1,
-        "wrong port in a script": len(port_problems(small, "f", "return ok ? dev : 'eth1';")) == 1,
-        "right port": not port_problems(small, "f", "str(wan, 'device') ?? 'eth0'; z?.name ?? 'wan'"),
+        "menu without the part": not page_problems(small, '<html lang="en" data-lacks="wifi display">'),
+        "menu of another router": len(page_problems(big, '<html lang="en" data-lacks="display">')) == 1,
+        "menu of no router": len(page_problems(big, '<html lang="en">')) == 1,
+        "wrong port": len(port_problems("f", "str(wan, 'device') ?? 'wan'")) == 1,
+        "wrong port in a script": len(port_problems("f", "return ok ? dev : 'eth1';")) == 1,
+        "right port": not port_problems("f", "str(wan, 'device') ?? factoryWan(); z?.name ?? 'wan'"),
         "another router": len(name_problems(small, "f", "x-glinet_gl-b-squashfs")) == 1,
         "this router": not name_problems(small, "f", "x-glinet_gl-a-squashfs"),
         "profile": profile("define Device/a\n  DEVICE_PACKAGES := x \\\n\ty -z\nendef\n", "a") == {"x", "y"},
