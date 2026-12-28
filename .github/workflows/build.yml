@@ -248,13 +248,14 @@ jobs:
           cfg=$(sed -n 's/^CONFIG_VERSION_NUMBER="\([^"]*\)"/\1/p' "targets/$LINKWRT_BOARD/diffconfig")
           python3 scripts/linkwrt.py collect "$LINKWRT_BOARD" "$cfg" "$TREE/bin/targets/mediatek/filogic" out
           ls -l out
-
-      - name: Upload the firmware
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: firmware-${{ matrix.board }}
-          path: out/*
-          if-no-files-found: error
+          # The release job runs on this PC too and takes them from here. As artifacts they
+          # would fill the small storage that GitHub gives to private repositories.
+          keep="$HOME/linkwrt-cache/out"
+          mkdir -p "$keep"
+          find "$keep" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' -mtime +14 -exec rm -rf {} +
+          rm -rf "$keep/$GITHUB_RUN_ID/$LINKWRT_BOARD"
+          mkdir -p "$keep/$GITHUB_RUN_ID"
+          mv out "$keep/$GITHUB_RUN_ID/$LINKWRT_BOARD"
 
   # every feature on in a virtual machine, a restart, and an upgrade
   vm-test:
@@ -278,27 +279,38 @@ jobs:
     name: Publish release
     needs: [guard, build, vm-test, router-tests, network-tests]
     if: github.repository == 'REFFIXX/LinkWRT' && startsWith(github.ref, 'refs/tags/v') && contains(fromJSON('["beta", "release"]'), needs.guard.outputs.kind)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, openwrt]
+    defaults:
+      run:
+        shell: bash
     permissions:
       contents: write
       actions: write # to run a failed check once more
       id-token: write # to sign where the firmware comes from
       attestations: write
     steps:
+      - name: Use only the tools of Linux
+        run: echo "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" >> "$GITHUB_ENV"
+
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Require a green check on this commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/require-green-check.py
 
-      - name: Download the firmware
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          pattern: firmware-*
-          merge-multiple: true
-          path: out
+      - name: The firmware that this run built
+        env:
+          BOARDS: ${{ needs.guard.outputs.boards }}
+        run: |
+          rm -rf out
+          mkdir out
+          for board in $(python3 -c 'import json, os; print(*json.loads(os.environ["BOARDS"]))'); do
+            cp -n "$HOME/linkwrt-cache/out/$GITHUB_RUN_ID/$board"/* out/
+          done
 
       - name: Check the files and find the notes
         id: rel
