@@ -247,7 +247,7 @@ export function VlansPage(): ReactElement {
 
             {mainLockoutRisk && (
               <Note tone="warning" icon={<TriangleAlertIcon />} title="Main Network has no ports or Wi-Fi left">
-                Moving every port and Wi-Fi SSID off Main Network could cut off your connection to MilkFlint. Keep at least one
+                Moving every port and Wi-Fi SSID off Main Network could cut off your connection to LinkWRT. Keep at least one
                 connected port or Wi-Fi network on Main Network before saving.
               </Note>
             )}

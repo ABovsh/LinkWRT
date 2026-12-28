@@ -1,5 +1,5 @@
 // The Operating mode page's pieces: the two modes with their diagram (the
-// internet, the routers and your devices, MilkFlint marked where it sits),
+// internet, the routers and your devices, LinkWRT marked where it sits),
 // the lists of what a switch changes, and the bridge fast path's switch.
 import type { LucideIcon } from 'lucide-react';
 import { ArrowRightIcon, GlobeIcon, LaptopIcon, RadioTowerIcon, RouterIcon } from 'lucide-react';
@@ -19,7 +19,7 @@ interface Step {
   self?: boolean;
 }
 
-/** Internet → … → your devices, with MilkFlint where it sits in this mode. */
+/** Internet → … → your devices, with LinkWRT where it sits in this mode. */
 function Path({ steps }: { steps: readonly Step[] }): ReactElement {
   return (
     <span className="flex flex-wrap items-center gap-1.5" aria-hidden="true">
@@ -46,10 +46,10 @@ const modes: readonly { mode: RouterMode; icon: LucideIcon; title: string; text:
     mode: 'router',
     icon: RouterIcon,
     title: 'Router',
-    text: 'MilkFlint connects to the internet and runs your network: addresses, firewall, Smart Queue, DNS and guest Wi-Fi.',
+    text: 'LinkWRT connects to the internet and runs your network: addresses, firewall, Smart Queue, DNS and guest Wi-Fi.',
     path: [
       { icon: GlobeIcon, label: 'Internet' },
-      { label: 'MilkFlint', self: true },
+      { label: 'LinkWRT', self: true },
       { icon: LaptopIcon, label: 'Your devices' },
     ],
   },
@@ -57,11 +57,11 @@ const modes: readonly { mode: RouterMode; icon: LucideIcon; title: string; text:
     mode: 'ap',
     icon: RadioTowerIcon,
     title: 'Access point',
-    text: 'Another router runs your network. MilkFlint joins it: its Wi-Fi and every port become part of that network.',
+    text: 'Another router runs your network. LinkWRT joins it: its Wi-Fi and every port become part of that network.',
     path: [
       { icon: GlobeIcon, label: 'Internet' },
       { icon: RouterIcon, label: 'Main router' },
-      { label: 'MilkFlint', self: true },
+      { label: 'LinkWRT', self: true },
       { icon: LaptopIcon, label: 'Your devices' },
     ],
   },
@@ -133,7 +133,7 @@ export function BridgeField({
       label="Faster bridging"
       {...(available
         ? explain(
-            'Connections between devices on this network take a shorter way through MilkFlint. Wi-Fi to wired, or to your main router: meant to save processor time. It doesn’t change what’s allowed through: only connections the bridge passes anyway take it, and every frame is checked. Router mode turns it off.',
+            'Connections between devices on this network take a shorter way through LinkWRT. Wi-Fi to wired, or to your main router: meant to save processor time. It doesn’t change what’s allowed through: only connections the bridge passes anyway take it, and every frame is checked. Router mode turns it off.',
             ['firewall.@defaults[0].flow_offloading_bridge'],
           )
         : { status: 'This image has no bridge fast path.' })}

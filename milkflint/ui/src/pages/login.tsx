@@ -1,4 +1,4 @@
-// Signing in: MilkFlint's mark and name, the admin password, and what a new
+// Signing in: LinkWRT's mark and name, the admin password, and what a new
 // or reset router asks for (nothing: it has no password until one is set,
 // so anyone on a cable can sign in meanwhile).
 import { ArrowRightIcon, LoaderCircleIcon } from 'lucide-react';

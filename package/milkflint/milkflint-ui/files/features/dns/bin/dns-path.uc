@@ -1,7 +1,7 @@
 // Where devices' DNS lookups go on this router (ui feature "dns"), worked out
 // from what's running rather than the DNS page's settings alone: dnsmasq's
 // config as OpenWrt generated it, with the files it includes (where DNS
-// programs set up outside MilkFlint, such as ctrld, add their servers), and
+// programs set up outside LinkWRT, such as ctrld, add their servers), and
 // the UDP sockets in /proc for which program listens on which port. Shared
 // by the DNS page (rpcd.uc: a program from outside handling DNS), Network
 // Quality (netquality: the servers it times) and the test bench (bench-dns:
@@ -264,7 +264,7 @@ function listener(socks, progs, port, own_only) {
 //   port }, program null when nothing does: dnsmasq moved, DNS off), or null;
 // - forwards: dnsmasq's servers for every domain [{ addr, port, file, local,
 //   program }] (program: what listens there, for one on this router);
-// - outside: a DNS program on this router that MilkFlint didn't set up,
+// - outside: a DNS program on this router that LinkWRT didn't set up,
 //   which devices' lookups reach ({ how: 'front' | 'forward', program,
 //   addr, port, file }: file, the dnsmasq config naming it), or null. The
 //   DNS page's own dnsproxy and AdGuard Home (behind its redirect, with

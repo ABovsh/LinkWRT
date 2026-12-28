@@ -20,7 +20,7 @@ const node = (id: string, more: Partial<Api.MeshNode>): Api.MeshNode => ({
   ...more,
 });
 const HOUSE: Api.MeshMap = {
-  self: { name: 'MilkFlint4', ip: '192.168.1.1', devices: 7 },
+  self: { name: 'LinkWRT', ip: '192.168.1.1', devices: 7 },
   online: true,
   main: null,
   nodes: [
@@ -48,7 +48,7 @@ test('shows how each router is connected, and more on the one that is picked', a
       <NetworkCard status={undefined} />
     </div>,
   );
-  await expect.element(screen.getByRole('button', { name: 'Main router: MilkFlint4, 7 devices' })).toBeVisible();
+  await expect.element(screen.getByRole('button', { name: 'Main router: LinkWRT, 7 devices' })).toBeVisible();
   const strengths = [...screen.container.querySelectorAll('[data-link]')].map((e) => e.getAttribute('data-strength'));
   expect(strengths.sort()).toEqual(['cable', 'strong', 'unknown', 'weak']);
 

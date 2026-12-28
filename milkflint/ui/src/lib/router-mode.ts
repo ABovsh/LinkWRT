@@ -1,4 +1,4 @@
-// Whether MilkFlint is the main router or an access point on another
+// Whether LinkWRT is the main router or an access point on another
 // router's network (the Operating Mode page). In access point mode the pages
 // that only mean something on a router leave the menu. Asked when the app
 // shell opens (signed in) and again after a switch; a router that can't say

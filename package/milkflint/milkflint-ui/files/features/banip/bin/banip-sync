@@ -1,6 +1,6 @@
 #!/usr/bin/ucode
 // banip-sync [all|networks|geo] (ui feature "banip"): keeps what's around banIP
-// in step with the router. Run by MilkFlint's banIP init script (at boot and
+// in step with the router. Run by LinkWRT's banIP init script (at boot and
 // whenever banip, milkflint, network or firewall settings change) and, for
 // the networks, every few minutes by the monitor (an IPv6 prefix can change
 // without a settings change). Idempotent: it writes only what differs.
@@ -13,7 +13,7 @@
 // - WireGuard's listen ports in ban_allowflag only when
 //   milkflint.banip.wg_through is 1 and country mode is block. Off means a
 //   phone in a blocked country cannot connect. Allow-only never adds them.
-//   What MilkFlint added is remembered (milkflint.banip.managed_ports,
+//   What LinkWRT added is remembered (milkflint.banip.managed_ports,
 //   managed_udp) and taken out again, the rest is the user's; banIP
 //   restarts when they change (its chains have them);
 // - Allow only these countries as table inet milkflint_geo (input and
@@ -91,7 +91,7 @@ function allowflag() {
 	const managed = b.as_list(c.get('milkflint', 'banip', 'managed_ports'));
 	const managed_udp = c.get('milkflint', 'banip', 'managed_udp') == '1';
 	const now = b.as_list(c.get('banip', 'global', 'ban_allowflag'));
-	// the user's own: without what MilkFlint added before
+	// the user's own: without what LinkWRT added before
 	const own = filter(now, (t) => !(index(managed, t) >= 0 || (t == 'udp' && managed_udp)));
 	let udp = false;
 	const want = [ ...own ];

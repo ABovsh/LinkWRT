@@ -153,7 +153,7 @@ test('readForm and toChanges use upstream usteer enabled option and migrate lega
   const on = [section('usteer', '@usteer[0]', { enabled: '1' })];
   assert.equal(readForm(wireless, on).usteer, true);
 
-  // Legacy MilkFlint wrote disabled='1' on named usteer.usteer alongside @usteer[0].
+  // Legacy LinkWRT wrote disabled='1' on named usteer.usteer alongside @usteer[0].
   const legacy = [section('usteer', 'usteer', { disabled: '1' })];
   assert.equal(readForm(wireless, legacy).usteer, false);
   const migrated = toChanges({ ...form, usteer: true }, wireless, legacy);

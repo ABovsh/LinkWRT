@@ -1,4 +1,4 @@
-// Native apk software manager: browse installed packages (with MilkFlint-pinned
+// Native apk software manager: browse installed packages (with LinkWRT-pinned
 // core builds locked), search configured feeds, update indexes, and install or
 // remove non-core packages while blocking mismatched snapshot kmod-* packages.
 import { DownloadIcon, LoaderCircleIcon, LockIcon, RefreshCwIcon, SearchIcon, ShieldAlertIcon, Trash2Icon } from 'lucide-react';
@@ -148,7 +148,7 @@ export function PackagesPage(): ReactElement {
     <>
       <PageHeader
         title="Software & Packages"
-        description="Manage extra apk packages safely. MilkFlint’s core packages stay pinned and snapshot kernel modules are blocked."
+        description="Manage extra apk packages safely. LinkWRT’s core packages stay pinned and snapshot kernel modules are blocked."
         actions={
           <Button
             variant="outline"
@@ -170,7 +170,7 @@ export function PackagesPage(): ReactElement {
           <AlertDescription>
             <p>
               Kernel packages (<code>kmod-*</code>) from public snapshots do not match the kernel of this router and are blocked
-              here. Core packages patched by MilkFlint4 ({pinnedCount} pinned) are locked so upgrades cannot break Wi-Fi or the
+              here. Core packages patched by LinkWRT ({pinnedCount} pinned) are locked so upgrades cannot break Wi-Fi or the
               UI.
             </p>
           </AlertDescription>
@@ -202,7 +202,7 @@ export function PackagesPage(): ReactElement {
             <Card className="pb-0">
               <CardHeading
                 title="Installed packages"
-                description={`${String((data ?? []).length)} installed · ${String(pinnedCount)} pinned by MilkFlint4`}
+                description={`${String((data ?? []).length)} installed · ${String(pinnedCount)} pinned by LinkWRT`}
                 action={
                   <Input
                     value={filter}

@@ -1,5 +1,5 @@
 // What the Remote access page reads: OpenWrt's config for the WireGuard
-// interface, its peers and its firewall sections, MilkFlint's for the
+// interface, its peers and its firewall sections, LinkWRT's for the
 // address devices use, and from the router itself the server's public key,
 // the internet port's addresses and the UDP ports in use.
 import { getInterfaces, ipToInt, type NetworkInterface, prefixLength } from '@/lib/api/network';

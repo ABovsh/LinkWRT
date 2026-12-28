@@ -11,7 +11,7 @@ check() {
 	want "the disk is connected" 'grep -q " /mnt/usb-" /proc/mounts'
 	want "the share is there" 'rpc milkflint.usb status "@.shares[*].name" | grep -qx Films'
 	want "sharing runs" 'running smbd && enabled samba4 && enabled wsdd2'
-	# the pairing with an iPhone needs a USB port too. The last release and MilkUI do not have it.
+	# the pairing with an iPhone needs a USB port too. The last release and LinkUI do not have it.
 	case "$(ubus call milkflint.modem status | jsonfilter -e @.pairing)" in off|on) ;; *) return 0 ;; esac
 	rpc milkflint.modem iphone '{"on":true}' @.ok
 	want "the iPhone pairing runs" 'running usbmuxd && enabled usbmuxd' 10

@@ -1,6 +1,6 @@
 {
 	"milkflint-dashboard": {
-		"description": "MilkFlint web interface: Home",
+		"description": "LinkWRT web interface: Home",
 		"read": {
 			"ubus": { "milkflint.sensors": [ "history" ], "milkflint.home": [ "get" ] }
 		},

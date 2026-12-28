@@ -133,7 +133,7 @@ export function SqmPage(): ReactElement {
   };
   const dirty = edit !== undefined && JSON.stringify(edit) !== JSON.stringify(data?.form);
   // Hardware offloading forwards connections in the Ethernet's PPE, past CAKE. Software offloading's
-  // fast path still goes through the qdiscs, and MilkFlint's kernel keeps CAKE's per-device fairness
+  // fast path still goes through the qdiscs, and LinkWRT's kernel keeps CAKE's per-device fairness
   // with it.
   const offloadOn = data?.offloading?.hardware === true;
   const advancedWhy =
@@ -239,7 +239,7 @@ export function SqmPage(): ReactElement {
                   <TriangleAlertIcon />
                   <AlertTitle>SQM isn&apos;t installed</AlertTitle>
                   <AlertDescription>
-                    The sqm-scripts package is missing from this firmware image. Install it with apk or upgrade to a MilkFlint
+                    The sqm-scripts package is missing from this firmware image. Install it with apk or upgrade to a LinkWRT
                     image.
                   </AlertDescription>
                 </Alert>

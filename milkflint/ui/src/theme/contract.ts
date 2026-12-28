@@ -9,7 +9,7 @@
 // needs its own knob for.
 //
 // The colour names follow shadcn/ui's convention (background, card, primary,
-// muted-foreground…), so a theme made for it maps across, with MilkFlint's
+// muted-foreground…), so a theme made for it maps across, with LinkWRT's
 // additions for status surfaces, the side rail, charts and the logo.
 //
 // This module is plain data: Vite's config imports it to write the CSS, and
@@ -88,9 +88,9 @@ export const COLOR_TOKENS = [
   'ramp-3',
   'ramp-4',
   'ramp-5',
-  // the logo's stone and milk
-  'brand-stone',
-  'brand-milk',
+  // the two links of the logo
+  'brand-green',
+  'brand-cyan',
 ] as const;
 export type ColorToken = (typeof COLOR_TOKENS)[number];
 

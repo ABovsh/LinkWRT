@@ -1,6 +1,6 @@
 {
 	"milkflint-vpn": {
-		"description": "MilkFlint web interface: the VPN pages (WireGuard state, keys, and profiles)",
+		"description": "LinkWRT web interface: the VPN pages (WireGuard state, keys, and profiles)",
 		"read": {
 			"ubus": { "milkflint.vpn": [ "status", "pubkey", "udp_ports", "profiles" ] }
 		},

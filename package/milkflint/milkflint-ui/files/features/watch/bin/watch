@@ -15,7 +15,7 @@ const TICK = 10;
 const COLLECT_EVERY = 1800;
 const SAVE_EVERY = 3 * 3600;
 const MAX_WAITING = 20;
-const RELEASES = 'https://api.github.com/repos/REFFIXX/MilkFlint4/releases/latest';
+const RELEASES = 'https://api.github.com/repos/REFFIXX/LinkWRT/releases/latest';
 // before this the clock is not set yet
 const CLOCK_SET = 1764547200;
 
@@ -125,7 +125,7 @@ function events(now) {
 			}
 		}
 		else if (f[0] == 'ifdown')
-			tell('interface-down', 'MilkFlint interface down', `Interface ${f[1]} went down.`);
+			tell('interface-down', 'LinkWRT interface down', `Interface ${f[1]} went down.`);
 	}
 }
 
@@ -272,7 +272,7 @@ function turn_week(now) {
 	if (w.enabled() && now > state.week.start) {
 		unshift(state.reports, report);
 		state.reports = slice(state.reports, 0, w.MAX_REPORTS);
-		tell('weekly', 'Your week on MilkFlint', w.report_text(report, name_of));
+		tell('weekly', 'Your week on LinkWRT', w.report_text(report, name_of));
 	}
 	state.week = w.new_week(now);
 	dirty = true;
@@ -282,7 +282,7 @@ function turn_week(now) {
 // ---- new firmware: once a day, and only if the person wants to know ----
 
 function firmware(now) {
-	// with MilkUI the firmware is not ours
+	// with LinkUI the firmware is not ours
 	if (access('/usr/share/milkflint/addon') || now - (state.firmware.checked ?? 0) < w.DAY || !notify.event_enabled(notify.load(), 'firmware'))
 		return;
 	const mine = match(readfile('/etc/openwrt_release') ?? '', /DISTRIB_RELEASE='([^']*)'/)?.[1];
@@ -292,7 +292,7 @@ function firmware(now) {
 	dirty = true;
 	if (type(tag) == 'string' && w.newer(tag, mine) && tag != state.firmware.told) {
 		state.firmware.told = tag;
-		tell('firmware', `MilkFlint ${replace(tag, /^v/, '')} is out`, `Your router has ${mine}. Open Firmware Upgrade on the router to install it.`);
+		tell('firmware', `LinkWRT ${replace(tag, /^v/, '')} is out`, `Your router has ${mine}. Open Firmware Upgrade on the router to install it.`);
 	}
 }
 

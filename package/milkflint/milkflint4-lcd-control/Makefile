@@ -10,7 +10,7 @@ include $(INCLUDE_DIR)/package.mk
 define Package/milkflint4-lcd-control
   SECTION:=utils
   CATEGORY:=Utilities
-  TITLE:=MilkFlint controls for the upstream GL.iNet panel
+  TITLE:=LinkWRT controls for the upstream GL.iNet panel
   DEPENDS:=+glinet-panel-ui
 endef
 

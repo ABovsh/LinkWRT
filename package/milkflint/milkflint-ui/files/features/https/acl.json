@@ -1,6 +1,6 @@
 {
 	"milkflint-https": {
-		"description": "MilkFlint web interface: HTTPS",
+		"description": "LinkWRT web interface: HTTPS",
 		"read": {
 			"ubus": { "milkflint.https": [ "status" ] },
 			"uci": [ "uhttpd" ]

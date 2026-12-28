@@ -1,6 +1,6 @@
 {
 	"milkflint-ssh": {
-		"description": "MilkFlint web interface: SSH (Dropbear) settings and authorized keys",
+		"description": "LinkWRT web interface: SSH (Dropbear) settings and authorized keys",
 		"read": {
 			"ubus": { "milkflint.ssh": [ "keys" ] },
 			"uci": [ "dropbear" ]

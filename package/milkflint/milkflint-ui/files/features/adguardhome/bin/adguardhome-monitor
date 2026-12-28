@@ -151,8 +151,8 @@ function ruleset() {
 		nft_set('intercept', 'ifname', state.intercept) +
 		'\tchain dstnat {\n' +
 		'\t\ttype nat hook prerouting priority dstnat - 5; policy accept;\n' +
-		`\t\tmeta l4proto { tcp, udp } th dport 53 iifname @home fib daddr type local counter redirect to :${agh.DNS_PORT} comment "MilkFlint: lookups to the router go to AdGuard Home"\n` +
-		`\t\tmeta l4proto { tcp, udp } th dport 53 iifname @intercept counter redirect to :${agh.DNS_PORT} comment "MilkFlint: the DNS page's caught lookups go to AdGuard Home"\n` +
+		`\t\tmeta l4proto { tcp, udp } th dport 53 iifname @home fib daddr type local counter redirect to :${agh.DNS_PORT} comment "LinkWRT: lookups to the router go to AdGuard Home"\n` +
+		`\t\tmeta l4proto { tcp, udp } th dport 53 iifname @intercept counter redirect to :${agh.DNS_PORT} comment "LinkWRT: the DNS page's caught lookups go to AdGuard Home"\n` +
 		'\t}\n';
 	if (tunnel) {
 		// the VPN's devices: a lookup from an address AdGuard Home doesn't
@@ -165,15 +165,15 @@ function ruleset() {
 			'\tchain vpn_guard {\n' +
 			'\t\ttype filter hook prerouting priority mangle + 10; policy accept;\n';
 		for (let where in [ 'fib daddr type local', 'iifname @intercept' ]) {
-			text += `\t\t${mark} meta l4proto { tcp, udp } th dport 53 ${where} meta nfproto ipv4 ip saddr != @vpn4 counter reject comment "MilkFlint: a VPN device AdGuard Home doesn't know yet"\n`;
-			text += `\t\t${mark} meta l4proto { tcp, udp } th dport 53 ${where} meta nfproto ipv6 ip6 saddr != @vpn6 counter reject comment "MilkFlint: a VPN device AdGuard Home doesn't know yet"\n`;
+			text += `\t\t${mark} meta l4proto { tcp, udp } th dport 53 ${where} meta nfproto ipv4 ip saddr != @vpn4 counter reject comment "LinkWRT: a VPN device AdGuard Home doesn't know yet"\n`;
+			text += `\t\t${mark} meta l4proto { tcp, udp } th dport 53 ${where} meta nfproto ipv6 ip6 saddr != @vpn6 counter reject comment "LinkWRT: a VPN device AdGuard Home doesn't know yet"\n`;
 		}
 		text += '\t}\n';
 		if (vpn_uid != null)
 			text += '\tchain vpn_out {\n' +
 				'\t\ttype route hook output priority mangle; policy accept;\n' +
 				'\t\tfib daddr type local return\n' +
-				`\t\tmeta skuid ${vpn_uid} meta mark set meta mark & 0x0fffffff | ${agh.VPN_MARK} counter comment "MilkFlint: the VPN devices' lookups go out through the tunnel"\n` +
+				`\t\tmeta skuid ${vpn_uid} meta mark set meta mark & 0x0fffffff | ${agh.VPN_MARK} counter comment "LinkWRT: the VPN devices' lookups go out through the tunnel"\n` +
 				'\t}\n';
 	}
 	return text + cf.enforcement_rules(cf_cfg, cf_ips, state.allowed_dns) + '}\n';
@@ -549,7 +549,7 @@ function follow_lan_address() {
 	if (!have || have == want)
 		return;
 	const m = match(have, /^([0-9.]+):([0-9]+)$/s);
-	// only MilkFlint's own setting, at an address the router no longer has
+	// only LinkWRT's own setting, at an address the router no longer has
 	if (!m || +m[2] != agh.WEB_PORT || index(agh.cmd('ip -4 -o addr show') ?? '', ` ${m[1]}/`) >= 0)
 		return;
 	log(`the router's address changed: AdGuard Home's web interface moves to ${want}`);

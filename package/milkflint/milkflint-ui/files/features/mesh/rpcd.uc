@@ -1,4 +1,4 @@
-// Mesh status: wrap mesh11sd's JSON status for the MilkFlint mesh page,
+// Mesh status: wrap mesh11sd's JSON status for the LinkWRT mesh page,
 // plus a safe reload after UCI changes to mesh11sd.setup.
 'use strict';
 

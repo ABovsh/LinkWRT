@@ -1,6 +1,6 @@
 {
 	"milkflint-mode": {
-		"description": "MilkFlint web interface: router or access point mode",
+		"description": "LinkWRT web interface: router or access point mode",
 		"read": {
 			"ubus": { "milkflint.mode": [ "status" ] }
 		},

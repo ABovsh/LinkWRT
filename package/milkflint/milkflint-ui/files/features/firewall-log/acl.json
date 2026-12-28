@@ -1,6 +1,6 @@
 {
 	"milkflint-firewalllog": {
-		"description": "MilkFlint web interface: firewall log",
+		"description": "LinkWRT web interface: firewall log",
 		"read": {
 			"ubus": { "milkflint.firewalllog": [ "status", "events" ] },
 			"uci": [ "infra-port-watch" ]

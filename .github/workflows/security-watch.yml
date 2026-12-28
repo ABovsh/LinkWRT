@@ -18,7 +18,7 @@ concurrency:
 jobs:
   look:
     name: New security fixes
-    if: github.repository == 'REFFIXX/MilkFlint4'
+    if: github.repository == 'REFFIXX/LinkWRT'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

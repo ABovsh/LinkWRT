@@ -824,8 +824,8 @@ export function RemoteAccessPage(): ReactElement {
                           `Empty: this router’s internet address${data.wan.ipv4 === undefined ? '' : ` (${data.wan.ipv4})`}. It goes into each device’s config (its file or QR code), so it’s the address devices dial. ${
                             fixedAddress
                               ? 'Your provider gives this router a fixed address, so devices can rely on it.'
-                              : 'Your provider hands this address out and can change it, and devices then stop connecting until they get a new config: until MilkFlint has dynamic DNS (below), remote access is dependable with a static IP from your provider, or a hostname you keep up to date yourself.'
-                          } OpenWrt has no option for this, so MilkFlint saves it in its own settings.`,
+                              : 'Your provider hands this address out and can change it, and devices then stop connecting until they get a new config: until LinkWRT has dynamic DNS (below), remote access is dependable with a static IP from your provider, or a hostname you keep up to date yourself.'
+                          } OpenWrt has no option for this, so LinkWRT saves it in its own settings.`,
                           ['milkflint.remote_access.endpoint'],
                         )}
                         error={errors['endpoint']}
@@ -876,7 +876,7 @@ export function RemoteAccessPage(): ReactElement {
                           [
                             'admin',
                             'This router’s settings',
-                            'MilkFlint and SSH, from anywhere. Off, devices still get DNS from it.',
+                            'LinkWRT and SSH, from anywhere. Off, devices still get DNS from it.',
                             `zone ${SERVER}’s input policy`,
                           ],
                           [

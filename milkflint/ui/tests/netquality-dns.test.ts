@@ -15,7 +15,7 @@ test('a server is named after its DNS page provider, by host name or address', (
   assert.equal(providerName('adguardhome'), 'AdGuard Home (this router)');
 });
 
-test('a DNS program on the router (set up outside MilkFlint) is named after the program', () => {
+test('a DNS program on the router (set up outside LinkWRT) is named after the program', () => {
   assert.equal(providerName('local:ctrld:5354'), 'ctrld (this router)');
   assert.equal(providerName('local:AdGuardHome:53'), 'AdGuard Home (this router)');
   assert.equal(providerName('local:unbound:5335'), 'Unbound (this router)');

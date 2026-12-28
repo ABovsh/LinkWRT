@@ -1,7 +1,7 @@
 #!/bin/sh
 # banIP (ui feature "banip"): in the image, off until it's turned on on its
-# page. The first time (a new install, or an upgrade from a MilkFlint without
-# it), MilkFlint's choices for banIP's options that aren't set yet: its
+# page. The first time (a new install, or an upgrade from a LinkWRT without
+# it), LinkWRT's choices for banIP's options that aren't set yet: its
 # flood limits off (each is one allowance for the whole internet, so a flood
 # from one address would take the household's ping replies, path-MTU and
 # IPv6 neighbour messages with it, and fw4 already limits SYNs per address),

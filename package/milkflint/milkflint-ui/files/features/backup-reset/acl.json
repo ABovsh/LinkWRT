@@ -1,6 +1,6 @@
 {
 	"milkflint-backup-reset": {
-		"description": "MilkFlint web interface: Backup & Reset",
+		"description": "LinkWRT web interface: Backup & Reset",
 		"read": {
 			"cgi-io": [ "backup" ],
 			"ubus": { "milkflint.maintenance": [ "own_files", "snapshots" ] }

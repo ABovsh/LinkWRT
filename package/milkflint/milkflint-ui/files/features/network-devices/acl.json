@@ -1,6 +1,6 @@
 {
 	"milkflint-network-devices": {
-		"description": "MilkFlint web interface: Network interfaces and device control",
+		"description": "LinkWRT web interface: Network interfaces and device control",
 		"write": {
 			"ubus": { "milkflint.netiface": [ "action" ] }
 		}

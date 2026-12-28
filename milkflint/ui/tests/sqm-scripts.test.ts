@@ -581,7 +581,7 @@ void describe('sqm-scripts', { concurrency: 8 }, () => {
     assertShaping(r, 'eth1');
   });
 
-  // MilkFlint's patch (100-propagate-startup-failures): it used to say "started successfully"
+  // LinkWRT's patch (100-propagate-startup-failures): it used to say "started successfully"
   for (const [what, options] of [
     ['piece_of_cake.qos', { eqdisc_opts: 'ack-filter bogus' }],
     ['layer_cake.qos', { script: 'layer_cake.qos', eqdisc_opts: 'bogus' }],
@@ -600,7 +600,7 @@ void describe('sqm-scripts', { concurrency: 8 }, () => {
     });
   }
 
-  // MilkFlint's patch (110-report-a-queue-that-was-not-added): the redirect
+  // LinkWRT's patch (110-report-a-queue-that-was-not-added): the redirect
   // after it works, so it used to say "started successfully"
   for (const [what, options] of [
     ['piece_of_cake.qos', {}],

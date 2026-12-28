@@ -1,4 +1,4 @@
-# Puts MilkFlint4 in OpenWrt, and starts OpenWrt. milkflint/ui/tests/router/router.ts starts this in
+# Puts LinkWRT in OpenWrt, and starts OpenWrt. milkflint/ui/tests/router/router.ts starts this in
 # a container. home-network has the map of the network around the router.
 set -e
 

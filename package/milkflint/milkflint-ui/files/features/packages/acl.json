@@ -1,6 +1,6 @@
 {
 	"milkflint-packages": {
-		"description": "MilkFlint web interface: safe native apk package manager",
+		"description": "LinkWRT web interface: safe native apk package manager",
 		"read": {
 			"ubus": { "milkflint.packages": [ "list", "search", "restore_status", "need_status" ] }
 		},

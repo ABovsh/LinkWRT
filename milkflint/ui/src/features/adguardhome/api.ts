@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { sharedCall } from '@/lib/shared-call';
 import { call } from '@/lib/ubus';
 
-/** A setting the DNS chain needs that's not as MilkFlint wrote it (changed in AdGuard Home's own web interface, or by hand). */
+/** A setting the DNS chain needs that's not as LinkWRT wrote it (changed in AdGuard Home's own web interface, or by hand). */
 const settingSchema = z.object({
   key: z.string(),
   have: z.unknown(),
@@ -169,11 +169,11 @@ const errors: Record<string, string> = {
   access_point: 'In access point mode the main router answers DNS.',
   router_login_off: 'Router sign-in is off: sign in at AdGuard Home with its own password.',
   login: 'The router couldn’t sign in to AdGuard Home.',
-  user: 'The user name: letters, digits and . _ @ - (not “milkflint”, MilkFlint’s own).',
+  user: 'The user name: letters, digits and . _ @ - (not “milkflint”, LinkWRT’s own).',
   password: 'The password: 8 to 72 characters, on one line.',
   hash: 'The router couldn’t make the password’s hash.',
   write: 'The router couldn’t write AdGuard Home’s settings.',
-  version: 'That version isn’t in MilkFlint’s package feed.',
+  version: 'That version isn’t in LinkWRT’s package feed.',
   busy: 'An update is running already.',
 };
 
@@ -208,7 +208,7 @@ export async function setCredentials(user: string, password: string): Promise<vo
   await logoutAdGuard();
 }
 
-/** Switches to signing in through MilkFlint's router login (drops the separate password). */
+/** Switches to signing in through LinkWRT's router login (drops the separate password). */
 export async function enableRouterLogin(): Promise<void> {
   await act('router_login', { on: true });
   await logoutAdGuard();
@@ -246,14 +246,14 @@ export async function repairAdGuard(): Promise<string[]> {
 
 /**
  * Feed check/install stubs (rpcd `update_check` / `update`). Kept for when
- * MilkFlint4 publishes its own @milkflint index (`PACKAGE_FEED_READY`); the
+ * LinkWRT publishes its own @milkflint index (`PACKAGE_FEED_READY`); the
  * Updates card does not call these until then — no foreign/empty feed upgrades.
  */
 export async function checkUpdates(): Promise<void> {
   await act('update_check', {});
 }
 
-/** Installs that version from MilkFlint's feed ('' for the newest), in the background. */
+/** Installs that version from LinkWRT's feed ('' for the newest), in the background. */
 export async function installVersion(version: string): Promise<void> {
   await act('update', { version });
 }

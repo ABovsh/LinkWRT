@@ -1,5 +1,5 @@
 // The first-boot apk pins (features/apk-pins/uci-defaults) run for real, over
-// a pretend package database and world: what MilkFlint builds itself is pinned
+// a pretend package database and world: what LinkWRT builds itself is pinned
 // at the version installed, by origin or by name, so OpenWrt's package feeds
 // can't replace it; the rest of the world stays as it was.
 import assert from 'node:assert/strict';
@@ -79,7 +79,7 @@ const world = [
   '',
 ].join('\n');
 
-test('what MilkFlint changes is pinned at the version installed, by origin or by name', () => {
+test('what LinkWRT changes is pinned at the version installed, by origin or by name', () => {
   const r = run(world);
   assert.equal(r.status, 0);
   const got = lines(r.world);

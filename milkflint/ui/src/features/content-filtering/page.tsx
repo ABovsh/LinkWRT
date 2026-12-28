@@ -350,7 +350,7 @@ export function ContentFilteringPage(): ReactElement {
                   <AlertTitle>AdGuard Home is required for DNS content filtering</AlertTitle>
                   <AlertDescription className="flex flex-wrap items-center gap-3">
                     <span>
-                      MilkFlint filters adult sites, SafeSearch, categories, apps and domain rules through the built-in AdGuard
+                      LinkWRT filters adult sites, SafeSearch, categories, apps and domain rules through the built-in AdGuard
                       Home engine while keeping hardware acceleration active.
                     </span>
                     <GoLink href={href('adguardhome')}>Open AdGuard Home</GoLink>
@@ -822,7 +822,7 @@ export function ContentFilteringPage(): ReactElement {
                     <CardHeading
                       icon={ShieldCheckIcon}
                       title="Anti-bypass enforcement"
-                      description="Stops apps, browsers and phones from bypassing MilkFlint filtering using encrypted DNS or Private Relay—without disabling 10G or Wi-Fi hardware acceleration."
+                      description="Stops apps, browsers and phones from bypassing LinkWRT filtering using encrypted DNS or Private Relay—without disabling 10G or Wi-Fi hardware acceleration."
                     />
 
                     <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-xs">
@@ -921,7 +921,7 @@ export function ContentFilteringPage(): ReactElement {
                       <CardHeading
                         icon={ListFilterIcon}
                         title="Curated category blocklists"
-                        description="Lightweight open-source AdGuard-compatible lists managed directly by MilkFlint alongside your custom AdGuard Home lists."
+                        description="Lightweight open-source AdGuard-compatible lists managed directly by LinkWRT alongside your custom AdGuard Home lists."
                       />
                       <Button
                         type="button"

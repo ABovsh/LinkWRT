@@ -150,7 +150,7 @@ export interface FirewallConfig {
   /** sections this page leaves to LuCI */
   ipsets: number;
   includes: number;
-  /** what MilkFlint's other pages call some zones: a guest network's label */
+  /** what LinkWRT's other pages call some zones: a guest network's label */
   labels: Partial<Record<string, string>>;
 }
 
@@ -398,14 +398,14 @@ export function zonePhrase(name: string | undefined, end: 'src' | 'dest', cfg: F
 /** OpenWrt's own rules, what each is for. */
 export const builtInRules: Record<string, string> = {
   'Allow-DHCP-Renew': 'Lets your internet provider give the router its IPv4 address (DHCP).',
-  'Allow-Ping': 'Answers pings from the internet (IPv4). MilkFlint turns it off, so the router stays quiet.',
+  'Allow-Ping': 'Answers pings from the internet (IPv4). LinkWRT turns it off, so the router stays quiet.',
   'Allow-IGMP': 'Lets the router join multicast streams on the internet side, which some providers use for TV.',
   'Allow-DHCPv6': 'Lets your provider give the router its IPv6 address and your network’s IPv6 prefix (DHCPv6).',
   'Allow-MLD': 'IPv6 multicast listening on the internet side (MLD), from the provider’s link only.',
   'Allow-ICMPv6-Input':
-    'The control messages IPv6 needs to work (neighbour discovery, “packet too big”, errors), rate-limited. Pings only with echo-request listed: MilkFlint takes it out.',
+    'The control messages IPv6 needs to work (neighbour discovery, “packet too big”, errors), rate-limited. Pings only with echo-request listed: LinkWRT takes it out.',
   'Allow-ICMPv6-Forward':
-    'The same IPv6 control messages on to your devices, rate-limited. Pings only with echo-request listed: MilkFlint takes it out.',
+    'The same IPv6 control messages on to your devices, rate-limited. Pings only with echo-request listed: LinkWRT takes it out.',
   'Allow-IPSec-ESP': 'Lets IPsec VPN traffic from the internet reach a VPN server on your home network.',
   'Allow-ISAKMP': 'Lets IPsec VPNs from the internet set up their connection to your home network (UDP 500).',
 };
@@ -414,7 +414,7 @@ export function isBuiltIn(r: Rule): boolean {
   return r.name !== undefined && r.name in builtInRules;
 }
 
-/** Sections another MilkFlint page made and keeps up. */
+/** Sections another LinkWRT page made and keeps up. */
 export const managedBy: Record<string, { page: FeatureId; title: string }> = {
   // every guest network's zone, forwarding and rules
   ...Object.fromEntries(
@@ -605,7 +605,7 @@ export function moveTo(current: readonly string[], section: string, target: stri
 // Connections through the router aren't counted.
 /** fw4's rate when synflood_rate is unset (25/second, 50 at once). */
 export const SYN_RATE_FW4 = 25;
-/** what MilkFlint sets (its uci-defaults): 200/second, 400 at once */
+/** what LinkWRT sets (its uci-defaults): 200/second, 400 at once */
 export const SYN_RATE_MILKFLINT = 200;
 export const SYN_RATE_MAX = 10_000;
 const SYN_UNITS = [

@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in MilkFlint4 does not work on a Flint 4 (GL-BE14000)
+description: Something in LinkWRT does not work on a Flint 4 (GL-BE14000)
 type: Bug
 labels:
   - bug
@@ -8,13 +8,13 @@ body:
   - type: markdown
     attributes:
       value: |
-        Write one report for each problem. The [contribution guide](https://github.com/REFFIXX/MilkFlint4/blob/main/CONTRIBUTING.md#report-a-bug) shows an example of a useful report.
+        Write one report for each problem. The [contribution guide](https://github.com/REFFIXX/LinkWRT/blob/main/CONTRIBUTING.md#report-a-bug) shows an example of a useful report.
 
         **This report is public.** Remove passwords, keys, tokens, Wi-Fi names, and public IP addresses.
   - type: input
     id: versions
     attributes:
-      label: MilkFlint4 version
+      label: LinkWRT version
       description: See System → About This Router.
       placeholder: "3.2.11"
     validations:

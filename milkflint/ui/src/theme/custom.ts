@@ -208,8 +208,8 @@ export const TOKEN_LABELS: Readonly<Record<ColorToken, string>> = {
   'ramp-3': 'Amount, middle',
   'ramp-4': 'Amount, high',
   'ramp-5': 'Amount, most',
-  'brand-stone': 'Logo drop',
-  'brand-milk': 'Logo milk',
+  'brand-green': 'Logo, first link',
+  'brand-cyan': 'Logo, second link',
 };
 
 /** The full list in groups, in the order a person thinks of them. */
@@ -286,7 +286,7 @@ export const TOKEN_GROUPS: readonly { title: string; tokens: readonly ColorToken
       'ramp-5',
     ],
   },
-  { title: 'Logo', tokens: ['brand-stone', 'brand-milk'] },
+  { title: 'Logo', tokens: ['brand-green', 'brand-cyan'] },
 ];
 
 /**

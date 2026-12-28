@@ -1,9 +1,9 @@
 #!/usr/bin/ucode
-// MilkFlint network quality probe (procd service milkflint-network-quality, ui
+// LinkWRT network quality probe (procd service milkflint-network-quality, ui
 // feature "network-quality"). Every `interval` seconds it times a ping to
 // the WAN gateway, a ping to an internet target and a DNS lookup at each DNS
 // server devices use (dns-path.uc: where dnsmasq sends their lookups, which
-// may be a DNS program set up outside MilkFlint, or a program answering on
+// may be a DNS program set up outside LinkWRT, or a program answering on
 // port 53 instead of dnsmasq), and keeps the last hour of samples in RAM for the
 // milkflint.netquality rpcd object, with whether the gateway has ever
 // answered (many providers' gateways never answer pings: the page and the

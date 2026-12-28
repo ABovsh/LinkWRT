@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { call } from '@/lib/ubus';
 
-// Where the network work runs (milkflint.pipeline in MilkFlint's rpcd
+// Where the network work runs (milkflint.pipeline in LinkWRT's rpcd
 // plugin): counters, so two samples make rates.
 
 const irq = z.object({

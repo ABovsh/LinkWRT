@@ -1,12 +1,12 @@
 #!/bin/sh
-# MilkFlint's own builds of OpenWrt packages stay installed. OpenWrt's
-# package feeds keep newer builds of packages MilkFlint changes (its fixes to
+# LinkWRT's own builds of OpenWrt packages stay installed. OpenWrt's
+# package feeds keep newer builds of packages LinkWRT changes (its fixes to
 # hostapd, the firewall, dnsmasq, the Wi-Fi scripts, its own Smart Queue
 # scripts...) without those changes, and `apk upgrade`, or an upgrade on
-# LuCI's Software page, would install them over MilkFlint's. So apk's world
+# LuCI's Software page, would install them over LinkWRT's. So apk's world
 # asks for the version installed of each, as OpenWrt's image build does for
 # base-files, libc and the kernel (whose pin keeps every other kernel's
-# modules out too). MilkFlint's own upgrades bring new builds: sysupgrade
+# modules out too). LinkWRT's own upgrades bring new builds: sysupgrade
 # starts from the new image's world, and this runs again.
 #
 # Only a bare name is pinned: one with a repository tag or a version asked for
@@ -16,9 +16,9 @@ world=/etc/apk/world
 db=/lib/apk/db/installed
 [ -s "$world" ] && [ -s "$db" ] || exit 0
 
-# The packages: by origin, the OpenWrt tree's package folders MilkFlint's
+# The packages: by origin, the OpenWrt tree's package folders LinkWRT's
 # patches change (kernel modules aside); by name, the packages-feed packages
-# MilkFlint builds itself (AdGuard Home ships in-image), and banIP, which its
+# LinkWRT builds itself (AdGuard Home ships in-image), and banIP, which its
 # page drives in detail.
 # BEGIN generated
 origins='

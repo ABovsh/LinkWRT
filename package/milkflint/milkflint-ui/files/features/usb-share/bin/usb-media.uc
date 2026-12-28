@@ -31,7 +31,7 @@ export function apply_media() {
 	c.set('minidlna', 'config', 'enabled', length(dirs) ? '1' : '0');
 	if (length(dirs)) {
 		c.set('minidlna', 'config', 'user', 'root');
-		c.set('minidlna', 'config', 'friendly_name', 'MilkFlint');
+		c.set('minidlna', 'config', 'friendly_name', 'LinkWRT');
 		c.set('minidlna', 'config', 'interface', 'br-lan');
 		c.set('minidlna', 'config', 'port', '8200');
 		c.set('minidlna', 'config', 'inotify', '1');

@@ -555,7 +555,7 @@ export function BackupResetPage(): ReactElement {
                 </DialogDescription>
               </DialogHeader>
               <Note tone="warning" icon={<TriangleAlertIcon />} title="Check the backup before restoring">
-                Use a backup from this router or a compatible MilkFlint/OpenWrt build. Your current settings will be replaced, and
+                Use a backup from this router or a compatible LinkWRT/OpenWrt build. Your current settings will be replaced, and
                 the router will restart.
               </Note>
               <DialogFooter>

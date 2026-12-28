@@ -1,6 +1,6 @@
 {
 	"milkflint-wifi-health": {
-		"description": "MilkFlint web interface: Wi-Fi health, roaming, steering, and link quality",
+		"description": "LinkWRT web interface: Wi-Fi health, roaming, steering, and link quality",
 		"read": {
 			"ubus": {
 				"milkflint.wifi_health": [ "status" ],

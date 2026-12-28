@@ -4,12 +4,12 @@ name: Network tests
 # through. This is not in Router tests, because it must also run when the source of a page
 # changes, and those jobs do not use that source.
 on:
-  workflow_call: # a release waits for these (build-openwrt.yml)
+  workflow_call: # a release waits for these (build.yml)
   pull_request:
     paths:
       - .github/workflows/network-tests.yml
       - include/rootfs.mk
-      - milkflint/boot-policy.txt
+      - targets/gl-be14000/boot-policy.txt
       - milkflint/router-tests/Dockerfile
       - milkflint/router-tests/home-network
       - milkflint/router-tests/network-boot.sh
@@ -27,7 +27,7 @@ on:
     paths:
       - .github/workflows/network-tests.yml
       - include/rootfs.mk
-      - milkflint/boot-policy.txt
+      - targets/gl-be14000/boot-policy.txt
       - milkflint/router-tests/Dockerfile
       - milkflint/router-tests/home-network
       - milkflint/router-tests/network-boot.sh
@@ -43,7 +43,7 @@ on:
 permissions:
   contents: read
 
-# After a merge, the ref of a pull request is main, and build-openwrt.yml calls this
+# After a merge, the ref of a pull request is main, and build.yml calls this
 # file too. The names of the workflow and the event keep those runs from stopping the
 # run of the push, which would put a red mark on a good commit.
 concurrency:

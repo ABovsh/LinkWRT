@@ -11,7 +11,7 @@ include $(INCLUDE_DIR)/package.mk
 define Package/milkflint-ui
   SECTION:=luci
   CATEGORY:=LuCI
-  TITLE:=MilkFlint web interface (dashboard and main settings)
+  TITLE:=LinkWRT web interface (dashboard and main settings)
   DEPENDS:=+luci-base +luci-theme-footstrap +rpcd +rpcd-mod-ucode +rpcd-mod-iwinfo +uhttpd +uhttpd-mod-ubus +uhttpd-mod-ucode \
 	+ucode +ucode-mod-fs +ucode-mod-uci +ucode-mod-resolv +ucode-mod-nl80211 +ucode-mod-socket +ucode-mod-rtnl +ucode-mod-uloop +ucode-mod-io +ethtool \
 	+wpad-mbedtls +usteer +mesh11sd
@@ -22,7 +22,7 @@ define Package/milkflint-ui
 endef
 
 define Package/milkflint-ui/description
-  MilkFlint's web interface for managing the router, served at its address.
+  LinkWRT's web interface for managing the router, served at its address.
   OpenWrt RPC and system libraries provide its backend services.
   htdocs/ is built from milkflint/ui/ (pnpm package).
 endef
@@ -109,10 +109,11 @@ define Package/milkflint-ui/install
 	$(INSTALL_DATA) ./files/keep.d/milkflint $(1)/lib/upgrade/keep.d/milkflint
 	$(INSTALL_BIN) ./files/features/startup/uci-defaults-upgrade $(1)/etc/uci-defaults/05-milkflint-services
 	$(INSTALL_BIN) ./files/features/mesh/uci-defaults-migrate $(1)/etc/uci-defaults/92-milkflint-mesh-migrate
-	# Footstrap Monokai milk overlays: ship privately, then copy in postinst so we
+	# Our colours and logo for Footstrap: ship privately, then copy in postinst so we
 	# do not fight luci-theme-footstrap's apk ownership of the same paths.
 	$(INSTALL_DIR) $(1)/usr/share/milkflint/luci-footstrap
 	$(INSTALL_DATA) ./files/luci-footstrap/cascade.css $(1)/usr/share/milkflint/luci-footstrap/cascade.css
+	$(INSTALL_DATA) ./files/luci-footstrap/logo.svg $(1)/usr/share/milkflint/luci-footstrap/logo.svg
 	$(INSTALL_DATA) ./files/luci-footstrap/appearance.js $(1)/usr/share/milkflint/luci-footstrap/appearance.js
 	$(INSTALL_DATA) ./files/luci-footstrap/partials/head.ut $(1)/usr/share/milkflint/luci-footstrap/head.ut
 	for f in ./files/features/*/; do \
@@ -131,7 +132,7 @@ define Package/milkflint-ui/install
 	done
 endef
 
-# Apply Monokai milk Footstrap overlays after luci-theme-footstrap is on the rootfs
+# Put our colours and logo in Footstrap after luci-theme-footstrap is on the rootfs
 # (apk refuses two packages owning the same path).
 define Package/milkflint-ui/postinst
 #!/bin/sh
@@ -146,9 +147,10 @@ fi
 mkdir -p "$${root}/www/luci-static/footstrap" "$${root}/www/luci-static/resources" \
 	"$${root}/usr/share/ucode/luci/template/themes/footstrap/partials"
 cp -f "$$src/cascade.css" "$${root}/www/luci-static/footstrap/cascade.css"
+cp -f "$$src/logo.svg" "$${root}/www/luci-static/footstrap/logo.svg"
 [ -f "$$src/head.ut" ] && cp -f "$$src/head.ut" \
 	"$${root}/usr/share/ucode/luci/template/themes/footstrap/partials/head.ut"
-# Monokai milk is the look. The Footstrap Appearance page calls prefs.listAxis,
+# Our own colours are the look. The Footstrap Appearance page calls prefs.listAxis,
 # which this theme no longer provides, and it is not a place to restyle the router.
 mkdir -p "$${root}/www/luci-static/resources/view/footstrap" "$${root}/usr/share/luci/menu.d"
 cp -f "$$src/appearance.js" "$${root}/www/luci-static/resources/view/footstrap/appearance.js"

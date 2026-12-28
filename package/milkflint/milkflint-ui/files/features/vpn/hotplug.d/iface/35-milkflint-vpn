@@ -1,5 +1,5 @@
 #!/bin/sh
-# MilkFlint (ui feature "vpn"): refresh the VPN DNS nftables interface sets
+# LinkWRT (ui feature "vpn"): refresh the VPN DNS nftables interface sets
 # when an interface comes up or down (e.g. a guest bridge starting after boot),
 # only while milkflint-vpn's forwarder is running.
 [ "$INTERFACE" = loopback ] && exit 0

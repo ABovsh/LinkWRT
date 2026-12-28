@@ -10,7 +10,7 @@
 // in turn: mt76 arms the chip's radar detector in monitor mode on radar
 // channels (mt76_phy_dfs_state), so radar there is handled as in normal
 // use. The kernel puts the block's channels off limits for 30 minutes (DFS
-// state unavailable), which this watches for, and with the MilkFlint driver
+// state unavailable), which this watches for, and with the LinkWRT driver
 // the chip's reports (debugfs rdd_reports) say which radar pattern matched
 // and give its pulses: width, power, interval. Each block is listened to
 // for the whole time, keeping every report in it. (A radar check, the
@@ -73,7 +73,7 @@ function newly_off(now, before, ch) {
 		(before[ch]?.state != 'unavailable' || now[ch].since > before[ch].since + 1);
 }
 
-// the chip's radar reports (MilkFlint's mt7915 driver), oldest first; null
+// the chip's radar reports (LinkWRT's mt7915 driver), oldest first; null
 // when the driver doesn't keep them
 function reports(phy) {
 	const text = readfile(`/sys/kernel/debug/ieee80211/${phy}/mt76/rdd_reports`);

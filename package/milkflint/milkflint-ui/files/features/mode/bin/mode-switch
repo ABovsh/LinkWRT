@@ -1,5 +1,5 @@
 #!/usr/bin/ucode
-// Switches MilkFlint between router and access point mode (ui feature
+// Switches LinkWRT between router and access point mode (ui feature
 // "mode"). The feature's rpcd plugin starts this in the background with the
 // request in /tmp/milkflint/mode-request.json; it writes its progress to
 // /tmp/milkflint/mode.json.

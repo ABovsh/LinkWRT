@@ -1,4 +1,4 @@
-// MilkUI: the newest OpenWrt with the owner's own packages in it, made by the
+// LinkUI: the newest OpenWrt with the owner's own packages in it, made by the
 // build service of OpenWrt (the one behind LuCI's "Attended Sysupgrade" and
 // owut). This browser asks the service, because only a browser gets its
 // reasons when it says no; the router fetches the finished image itself and
@@ -90,7 +90,7 @@ export function planPackages({
   const packages = new Set<string>();
   const missing: string[] = [];
   for (const name of installed) {
-    // MilkUI comes back by itself, from its own source
+    // LinkUI comes back by itself, from its own source
     if (name === 'milkflint') continue;
     const change = changes.find((c) => c.source === name && c.revision <= revision && !available.has(name));
     if (change !== undefined) {

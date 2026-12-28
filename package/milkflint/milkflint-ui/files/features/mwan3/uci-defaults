@@ -1,6 +1,6 @@
 #!/bin/sh
 # Keep mwan3 disabled on fresh flash so single-WAN setups have zero overhead
-# until the user enables Multi-WAN in the MilkFlint UI. Uses a UCI one-shot
+# until the user enables Multi-WAN in the LinkWRT UI. Uses a UCI one-shot
 # marker (milkflint.defaults.mwan3_off) so keep-settings upgrades never
 # wipe it and disable an active Multi-WAN setup.
 [ -f /etc/config/milkflint ] || touch /etc/config/milkflint

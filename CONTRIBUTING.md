@@ -1,4 +1,4 @@
-# Contribute to MilkFlint4
+# Contribute to LinkWRT
 
 Thank you for your help. You do not need to write code. A clear report is a large help.
 
@@ -6,18 +6,18 @@ Thank you for your help. You do not need to write code. A clear report is a larg
 
 | You have | Go to |
 | --- | --- |
-| A bug in MilkFlint4 on a Flint 4 (GL-BE14000) | [Bug report](https://github.com/REFFIXX/MilkFlint4/issues/new?template=bug-report.yml) |
-| An idea | [Feature request](https://github.com/REFFIXX/MilkFlint4/issues/new?template=feature-request.yml) |
-| A question, or help with your setup | [Wiki](https://github.com/REFFIXX/MilkFlint4/wiki), then [Q&A](https://github.com/REFFIXX/MilkFlint4/discussions/categories/q-a) |
-| A problem with MilkUI on a different OpenWrt router | [MilkUI issues](https://github.com/REFFIXX/MilkUI/issues) |
-| A problem on a Flint 2 | [MilkFlint2 issues](https://github.com/REFFIXX/MilkFlint2/issues) |
+| A bug in LinkWRT on a Flint 4 (GL-BE14000) | [Bug report](https://github.com/REFFIXX/LinkWRT/issues/new?template=bug-report.yml) |
+| An idea | [Feature request](https://github.com/REFFIXX/LinkWRT/issues/new?template=feature-request.yml) |
+| A question, or help with your setup | [Wiki](https://github.com/REFFIXX/LinkWRT/wiki), then [Q&A](https://github.com/REFFIXX/LinkWRT/discussions/categories/q-a) |
+| A problem with LinkUI on a different OpenWrt router | [LinkUI issues](https://github.com/REFFIXX/LinkUI/issues) |
+| A problem on a Flint 2 | [LinkWRT issues](https://github.com/REFFIXX/LinkWRT/issues) |
 
 ## Report a bug
 
 Before you write the report:
 
-1. Install the [latest release](https://github.com/REFFIXX/MilkFlint4/releases/latest), if you can. Then try again.
-2. Search the [open and closed issues](https://github.com/REFFIXX/MilkFlint4/issues?q=is%3Aissue). If your problem is there, add your details to that issue.
+1. Install the [latest release](https://github.com/REFFIXX/LinkWRT/releases/latest), if you can. Then try again.
+2. Search the [open and closed issues](https://github.com/REFFIXX/LinkWRT/issues?q=is%3Aissue). If your problem is there, add your details to that issue.
 3. Write one report for each problem.
 
 Give us these details:

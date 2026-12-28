@@ -1,5 +1,5 @@
-// MilkUI on someone's own OpenWrt: a page whose package isn't there offers to
-// install it. MilkFlint's images have them all, so there the page says what to
+// LinkUI on someone's own OpenWrt: a page whose package isn't there offers to
+// install it. LinkWRT's images have them all, so there the page says what to
 // do in its own words (`children`).
 import { DownloadIcon, LoaderCircleIcon, PackageIcon } from 'lucide-react';
 import { type ReactElement, type ReactNode, useEffect, useEffectEvent, useState } from 'react';
@@ -31,7 +31,7 @@ export function NeedsPackage({
   what: string;
   /** it is there now: load the page again */
   onDone: () => void;
-  /** in its place on MilkFlint */
+  /** in its place on LinkWRT */
   children?: ReactNode;
   addon?: boolean;
 }): ReactElement {

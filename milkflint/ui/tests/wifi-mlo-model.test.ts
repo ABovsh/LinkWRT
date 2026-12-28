@@ -106,7 +106,7 @@ test('mloOf: none yet is a new one, off, on 5 and 6 GHz', () => {
   assert.deepEqual(mloOf([], [band('radio0', '2g'), band('radio1', '5g')]).radios, ['radio1']);
 });
 
-test('mloOf: MilkFlint’s own section comes first, its radios in band order', () => {
+test('mloOf: LinkWRT’s own section comes first, its radios in band order', () => {
   const sections = [
     ...bandIfaces(),
     iface('cfg_hand', { device: ['radio0', 'radio1'], mlo: '1', ssid: 'by hand' }),
@@ -198,7 +198,7 @@ test('keep-radio-on: a band’s own network off keeps the radio the MLO network 
   assert.deepEqual(mloRadiosNeeded(saved({ enabled: false }), three()), []);
 });
 
-test('mloChanges: a new one turned on adds MilkFlint’s section, WPA3 only', () => {
+test('mloChanges: a new one turned on adds LinkWRT’s section, WPA3 only', () => {
   const before = mloOf([], three());
   const m = { ...before, enabled: true, ssid: 'home-7', key: 'seven links' };
   assert.deepEqual(mloChanges(m, before, three()), [

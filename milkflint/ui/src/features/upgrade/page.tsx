@@ -1,7 +1,7 @@
 // The Upgrade page: what the router runs now, then the image to install.
 // An image is uploaded to the router's RAM and checked there; nothing is
 // installed until Install is confirmed. Keeping the settings starts on when
-// a MilkFlint router gets a MilkFlint image (./keep.ts), and off otherwise
+// a LinkWRT router gets a LinkWRT image (./keep.ts), and off otherwise
 // with the reason; erasing them is the destructive choice, and the
 // confirmation offers a backup first.
 import { CheckCircle2Icon, CloudUploadIcon, FileIcon, LoaderCircleIcon, TriangleAlertIcon, XCircleIcon } from 'lucide-react';
@@ -51,8 +51,8 @@ const UPGRADE_SECONDS = 120;
 const MAX_IMAGE_BYTES = 128 * 1024 * 1024;
 /** When Install was pressed (ms since 1970), kept over the reload so the page can tell how it went. */
 const STARTED_KEY = 'milkflint.upgrade-started';
-/** MilkFlint4's published images */
-const RELEASES = 'https://github.com/REFFIXX/MilkFlint4/releases';
+/** LinkWRT's published images */
+const RELEASES = 'https://github.com/REFFIXX/LinkWRT/releases';
 
 const PHASES: Record<RestartPhase, string> = {
   starting: 'Starting the upgrade…',
@@ -340,8 +340,8 @@ export function UpgradePage(): ReactElement {
         title="Upgrade"
         description={
           ADDON
-            ? 'Update MilkUI, or OpenWrt below it. MilkUI comes back by itself after an upgrade of OpenWrt that keeps your settings.'
-            : 'Install a new firmware image. Upgrading from MilkFlint keeps your settings, unless you choose to erase them.'
+            ? 'Update LinkUI, or OpenWrt below it. LinkUI comes back by itself after an upgrade of OpenWrt that keeps your settings.'
+            : 'Install a new firmware image. Upgrading from LinkWRT keeps your settings, unless you choose to erase them.'
         }
       />
       <div className="flex flex-col gap-4">
@@ -362,7 +362,7 @@ export function UpgradePage(): ReactElement {
             description={
               ADDON
                 ? 'A sysupgrade image of OpenWrt for this router.'
-                : 'A sysupgrade image for this router: a MilkFlint release, your own build, or one from openwrt.org.'
+                : 'A sysupgrade image for this router: a LinkWRT release, your own build, or one from openwrt.org.'
             }
           />
           <CardContent className="flex flex-col gap-4">
@@ -425,7 +425,7 @@ export function UpgradePage(): ReactElement {
                           {erasedText(ready.choice.kind)}
                         </p>
                         <p>
-                          Settings kept from another firmware or version may not suit it, which is why only a MilkFlint image
+                          Settings kept from another firmware or version may not suit it, which is why only a LinkWRT image
                           keeps them to start with.
                         </p>
                         <p className="text-muted-foreground">
@@ -491,7 +491,7 @@ export function UpgradePage(): ReactElement {
                   <input type="file" className="sr-only" accept=".bin,.img,.gz,.itb" onChange={choose} />
                 </label>
                 <p className="text-sm text-muted-foreground">
-                  {ADDON ? 'Find the image for your model in the ' : 'MilkFlint’s images are on its '}
+                  {ADDON ? 'Find the image for your model in the ' : 'LinkWRT’s images are on its '}
                   <a href={ADDON ? OPENWRT_IMAGES : RELEASES} target="_blank" rel="noreferrer" className="font-medium link">
                     {ADDON ? 'firmware selector of OpenWrt' : 'releases page'}
                   </a>

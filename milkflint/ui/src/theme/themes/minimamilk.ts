@@ -82,8 +82,8 @@ export const minimamilk = {
         'ramp-3': mono[65],
         'ramp-4': mono[45],
         'ramp-5': mono[22],
-        'brand-stone': mono[30],
-        'brand-milk': mono[100],
+        'brand-green': mono[30],
+        'brand-cyan': mono[60],
       },
       elevation: flat,
       more: {
@@ -154,8 +154,8 @@ export const minimamilk = {
         'ramp-3': mono[55],
         'ramp-4': mono[75],
         'ramp-5': mono[95],
-        'brand-stone': mono[40],
-        'brand-milk': mono[100],
+        'brand-green': mono[55],
+        'brand-cyan': mono[100],
       },
       elevation: flat,
       more: {

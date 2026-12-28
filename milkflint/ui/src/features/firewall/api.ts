@@ -30,7 +30,7 @@ export interface Network {
 
 export interface FirewallData {
   sections: Section[];
-  /** MilkFlint's own config: the guest networks' labels, Device control's people */
+  /** LinkWRT's own config: the guest networks' labels, Device control's people */
   milkflint: Section[];
   cfg: FirewallConfig;
   networks: Network[];

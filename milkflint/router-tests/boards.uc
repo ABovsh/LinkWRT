@@ -40,7 +40,7 @@ for (let line = f.read('line'); length(line); line = f.read('line')) {
 }
 f.close();
 
-// each MilkFlint has the image of only its own router in its tree, and the files of both
+// each LinkWRT has the image of only its own router in its tree, and the files of both
 const flints = [ 'glinet,gl-be14000', 'glinet,gl-mt6000' ];
 let own_files = 0;
 

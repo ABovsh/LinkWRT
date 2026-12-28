@@ -1,4 +1,4 @@
-// "The newest OpenWrt, with your packages": MilkUI only. See ./build.ts.
+// "The newest OpenWrt, with your packages": LinkUI only. See ./build.ts.
 import { CheckCircle2Icon, LoaderCircleIcon, PackageIcon, SparklesIcon, TriangleAlertIcon } from 'lucide-react';
 import { type ReactElement, useEffect, useRef, useState } from 'react';
 import { CardHeading } from '@/components/card-heading';
@@ -73,7 +73,7 @@ export function BuildCard({
     <Card>
       <CardHeading
         title="New OpenWrt, with your packages"
-        description="OpenWrt’s own build service makes an image for this router with the packages you have now. Your settings stay, and MilkFlint4 comes back by itself."
+        description="OpenWrt’s own build service makes an image for this router with the packages you have now. Your settings stay, and LinkWRT comes back by itself."
       />
       <CardContent className="flex flex-col gap-4">
         {offer !== undefined && (

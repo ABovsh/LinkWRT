@@ -3,66 +3,66 @@
 # when the file changed since: then look whether it is right on a router that is not ours.
 #
 # feature/file          sha256 (first 12)   in MilkUI
-adguardhome/init                                               fe66793d1918  its owner's until the page is saved (milkflint.theirs); else only while it is on
-adguardhome/uci-defaults                                       1c79254cd0ab  not packed; first-start sets the two values
-adguardhome/nftables.d/chain-pre/input/30-milkflint-adguardhome.nft bee9c3aa54b9  only lets in what our own redirect sent there
-airtime/init                                                   c14f7ee2f107  idles until a band is turned on
+adguardhome/init                                               9d462c527656  its owner's until the page is saved (milkflint.theirs); else only while it is on
+adguardhome/uci-defaults                                       c4b28e43c842  not packed; first-start sets the two values
+adguardhome/nftables.d/chain-pre/input/30-milkflint-adguardhome.nft ed89133b3b5b  only lets in what our own redirect sent there
+airtime/init                                                   53674cb091ec  idles until a band is turned on
 airtime/uci-defaults                                           cb0475f66b93  not packed; the package enables services
-apk-pins/uci-defaults                                          5f5a1255e5c4  not packed; no pins on someone's packages
-banip/init                                                     2bd3451b6349  its owner's until the page is saved (milkflint.theirs)
-banip/uci-defaults                                             ecd3cd6c69ce  not packed; it changes banIP's own config
+apk-pins/uci-defaults                                          94a81fdc088e  not packed; no pins on someone's packages
+banip/init                                                     2f0147294292  its owner's until the page is saved (milkflint.theirs)
+banip/uci-defaults                                             8c0cc409bab5  not packed; it changes banIP's own config
 cloudflared/init                                               cf725e22968f  does nothing without a token of the page
-dashboard/init                                                 1c087d96da3c  reads only
+dashboard/init                                                 4bb99a8e7c1a  reads only
 dashboard/uci-defaults                                         d13303ad2d72  not packed
-data-statistics/init                                           8d83d9652eec  first-start sets it off when nlbwmon was off
+data-statistics/init                                           5713aefd1710  first-start sets it off when nlbwmon was off
 data-statistics/uci-defaults                                   2697d3452411  not packed; it changes nlbwmon's config
-device-control/init                                            b5a249c396e1  does nothing without a rule of the page
+device-control/init                                            8c1f3e6681ad  does nothing without a rule of the page
 device-control/uci-defaults                                    5e699f0a9286  not packed
 device-control/hotplug.d/ntp/30-milkflint-device-control       2cf183270331  tells our own service the clock is right
 device-limits/init                                             4f3da85e29e3  does nothing without a limit of the page
 device-limits/hotplug.d/net/95-milkflint-device-limits         e4498d593ed1  does nothing without a limit of the page
-dns/init                                                       9c030144138e  follows dnsproxy's own config
+dns/init                                                       14b094c0fc6d  follows dnsproxy's own config
 dns/uci-defaults                                               bcba05f4025f  not packed; it changes DHCP and DNS
 firewall-log/init                                              4601780ed2e6  its log programs are not there; the country download is off (first-start)
 firewall-log/uci-defaults                                      d1e2c003a558  not packed
-ipv6/init                                                      d1991040e786  only starts an odhcpd that its owner has turned on
-logs/init                                                      cf71dd8dd292  saves nothing until it is turned on (first-start)
+ipv6/init                                                      170aa003af61  only starts an odhcpd that its owner has turned on
+logs/init                                                      c50b0051ea5b  saves nothing until it is turned on (first-start)
 logs/uci-defaults                                              0cafed4d6d80  not packed; it turns logs on
 luci-access/init                                               08f95a07095e  goes through start-page
-luci-access/uci-defaults                                       21178d9fe149  not packed
-mesh/init                                                      a9950748c100  leaves a mesh11sd alone that was here first, and an odhcpd that is off
+luci-access/uci-defaults                                       87ba4ce09b77  not packed
+mesh/init                                                      24dcc105ff52  leaves a mesh11sd alone that was here first, and an odhcpd that is off
 mesh/uci-defaults                                              6414e7e7e0ca  not packed; it turns mesh11sd off
 mesh/uci-defaults-migrate                                      1acde91d6466  not packed; for older images
 modem/uci-defaults                                             6a13b6f637b1  not packed; the page turns usbmuxd on and off
-mwan3/uci-defaults                                             694dac839fbd  not packed; it changes mwan3
-network-quality/init                                           7dce6389eff4  off until it is turned on (first-start)
+mwan3/uci-defaults                                             53a6bb437df5  not packed; it changes mwan3
+network-quality/init                                           802ab9f0ea87  off until it is turned on (first-start)
 network-quality/uci-defaults                                   134155cda690  not packed
 notifications/hotplug.d/dhcp/95-milkflint-notifications        97dbbaaf5906  leaves a note for watch, nothing else
 notifications/hotplug.d/iface/95-milkflint-notifications       e775f4924c68  leaves a note for watch, nothing else
 packages/init                                                  059c64cab918  puts back what the page added, after an upgrade
 packages/uci-defaults                                          87cbf613b25c  not packed; first-start does it
 packages/upgrade.sh                                            55ec425851cd  saves the list of added packages
-schedules/uci-defaults                                         37556e9e36af  not packed
+schedules/uci-defaults                                         870c05b6e1f7  not packed
 sqm/uci-defaults                                               0d6c7750b002  not packed; it changes SQM
 startup/init                                                   e4743fc32043  not packed
 startup/uci-defaults-upgrade                                   ec804ee0e402  not packed
 tailscale/uci-defaults                                         cec4afc768f4  not packed; it turns Tailscale off
-tuning/init                                                    9409fb8c8245  writes nothing until something is chosen; the fan is not ours
+tuning/init                                                    bff8c1855d41  writes nothing until something is chosen; the fan is not ours
 tuning/uci-defaults                                            5b94a0f0807a  not packed; it changes firewall and network
 undo/init                                                      ffa441e4c43e  only undoes a change of a page
 upnp/init                                                      7821d38e1102  follows the config of UPnP itself
 upnp/uci-defaults                                              71ebb47cb87b  not packed; it changes UPnP
 usb-share/uci-defaults                                         341843393125  not packed; it stops Samba
 usb-share/preinit                                              fd29c67261aa  not packed; a folder can be the owner's
-usb-share/hotplug.d/block/20-milkflint-usb-share               7d9d069b31ca  does nothing without a share of the page
-vpn/init                                                       c4762f247417  only its own wg_out rules
-vpn/uci-defaults                                               ac4f5b030d59  not packed
-vpn/hotplug.d/iface/35-milkflint-vpn                           078aacfe50f8  only while the VPN of the page is on
-vpn/nftables.d/chain-pre/input/35-milkflint-vpn-dns.nft        2f3be8a81126  only lets in what our own redirect sent there
+usb-share/hotplug.d/block/20-milkflint-usb-share               2beeb6ff20c4  does nothing without a share of the page
+vpn/init                                                       87242330b975  only its own wg_out rules
+vpn/uci-defaults                                               191517c1145d  not packed
+vpn/hotplug.d/iface/35-milkflint-vpn                           b15456433fa0  only while the VPN of the page is on
+vpn/nftables.d/chain-pre/input/35-milkflint-vpn-dns.nft        8b573deadda6  only lets in what our own redirect sent there
 watch/init                                                     79cc96c00913  reads only; no firmware news
-wifi/init                                                      c1d5309510fa  off (first-start)
+wifi/init                                                      3f92d5c43ede  off (first-start)
 wifi/uci-defaults                                              8a38847a3fa8  not packed; it changes Wi-Fi
-wifi/hotplug.d/ieee80211/35-milkflint-muru-flags               2056deb25097  does nothing without a choice of the page
+wifi/hotplug.d/ieee80211/35-milkflint-muru-flags               44a7be8d4a0e  does nothing without a choice of the page
 wifi-guest/uci-defaults                                        fe41db486290  not packed; it changes networks
-wifi-roaming/uci-defaults                                      d9d9e6666411  not packed; it changes usteer
+wifi-roaming/uci-defaults                                      86a9d952b08d  not packed; it changes usteer
 wifi-uplink/init                                               15d8e765e73c  does nothing until the page has joined a network

@@ -19,7 +19,7 @@ function hostOf(url: string): string | undefined {
 export function providerName(key: string): string | undefined {
   // the probe's line for AdGuard Home on the router, in front of the servers
   if (key === 'adguardhome') return 'AdGuard Home (this router)';
-  // a DNS program on the router set up outside MilkFlint (ctrld, ...): timed through it
+  // a DNS program on the router set up outside LinkWRT (ctrld, ...): timed through it
   const local = parseLocalKey(key);
   if (local !== undefined)
     return `${local.program === undefined ? `Port ${String(local.port)}` : programName(local.program)} (this router)`;

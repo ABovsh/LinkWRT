@@ -175,7 +175,7 @@ export function MeshPage(): ReactElement {
         <Alert variant="destructive" className="mb-4">
           <AlertTitle>OpenWrt 25.x required</AlertTitle>
           <AlertDescription>
-            mesh11sd rapid deploy targets OpenWrt 25.12+ (or MilkFlint4 on main). This device reports{' '}
+            mesh11sd rapid deploy targets OpenWrt 25.12+ (or LinkWRT on main). This device reports{' '}
             <code className="font-mono">{data.versionLabel}</code>.
           </AlertDescription>
         </Alert>
@@ -236,7 +236,7 @@ export function MeshPage(): ReactElement {
                 <AlertTitle>Keep WAN unplugged on this Access point</AlertTitle>
                 <AlertDescription>
                   <p>
-                    MilkFlint stores “Access point” as <code className="font-mono">milkflint.mesh.role=peer</code> while mesh11sd
+                    LinkWRT stores “Access point” as <code className="font-mono">milkflint.mesh.role=peer</code> while mesh11sd
                     still uses <code className="font-mono">portal_detect=1</code> (same as Main · auto). That is intentional: code{' '}
                     <code className="font-mono">5</code> is a specialised TPE trunk peer, not a home AP. With WAN up, mesh11sd may
                     promote this node to Main — leave WAN empty so it stays a Mesh Peer.
@@ -358,7 +358,7 @@ export function MeshPage(): ReactElement {
               id={`${id}-ssid`}
               label="Gate SSID base"
               {...explain(
-                'The Wi-Fi name guests and phones see on the mesh gate APs. Recommended: your household name (for example MilkFlint). Keep it under 22 characters if the MAC suffix is On; spaces are stripped.',
+                'The Wi-Fi name guests and phones see on the mesh gate APs. Recommended: your household name (for example LinkWRT). Keep it under 22 characters if the MAC suffix is On; spaces are stripped.',
                 ['mesh11sd.setup.mesh_gate_base_ssid'],
               )}
             >

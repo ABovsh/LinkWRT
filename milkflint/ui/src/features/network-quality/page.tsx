@@ -471,7 +471,7 @@ export function NetworkQualityPage(): ReactElement {
                 id="nq-dns"
                 label="DNS test domain"
                 {...explain(
-                  'Looked up at each DNS server your devices’ lookups go to. Works with MilkFlint’s DNS page, your ISP’s servers, or AdGuard Home / Unbound.',
+                  'Looked up at each DNS server your devices’ lookups go to. Works with LinkWRT’s DNS page, your ISP’s servers, or AdGuard Home / Unbound.',
                   ['milkflint.netquality.dns_domain'],
                   { recommended: 'Leave at default' },
                 )}

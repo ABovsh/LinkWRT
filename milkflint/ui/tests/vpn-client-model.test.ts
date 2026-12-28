@@ -576,9 +576,9 @@ test('the devices to pick from: home-network ones, not the router’s own or wha
       '02:00:00:00:00:02': { name: 'printer.lan', ipaddrs: ['192.168.1.130'] },
       '02:00:00:00:00:04': { name: 'tv.lan', ipaddrs: ['192.168.1.140'], ip6addrs: ['fe80::1'] },
       // the router's own bridges and internet port
-      '02:00:00:00:00:10': { name: 'MilkFlint.lan', ipaddrs: ['192.168.1.1'] },
-      '02:00:00:00:00:11': { name: 'MilkFlint.lan', ipaddrs: ['192.168.9.1'] },
-      '02:00:00:00:00:12': { name: 'MilkFlint.lan', ipaddrs: ['192.168.10.1'] },
+      '02:00:00:00:00:10': { name: 'LinkWRT.lan', ipaddrs: ['192.168.1.1'] },
+      '02:00:00:00:00:11': { name: 'LinkWRT.lan', ipaddrs: ['192.168.9.1'] },
+      '02:00:00:00:00:12': { name: 'LinkWRT.lan', ipaddrs: ['192.168.10.1'] },
       '02:00:00:00:00:13': { ipaddrs: ['203.0.113.30'] },
       // the internet provider's gateway, and Smart Queue's ifb interfaces
       '00:00:5E:00:00:20': { ipaddrs: ['203.0.113.1'], ip6addrs: ['fe80::2'] },

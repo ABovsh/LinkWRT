@@ -1,4 +1,4 @@
-// Live Traffic Flow telemetry for MilkFlint4.
+// Live Traffic Flow telemetry for LinkWRT.
 // Returns a single lightweight snapshot per poll combining:
 //   - every active conntrack flow, counted by country, ASN, TCP/UDP port and device,
 //     and the busiest of them (all, or those of one country, network, device or port)

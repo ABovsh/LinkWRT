@@ -1,6 +1,6 @@
 {
 	"milkflint-banip": {
-		"description": "MilkFlint web interface: banIP",
+		"description": "LinkWRT web interface: banIP",
 		"read": {
 			"ubus": { "milkflint.banip": [ "status", "config", "list_get", "search", "survey", "report", "drops", "log", "mail_get" ] },
 			"uci": [ "banip", "milkflint" ]

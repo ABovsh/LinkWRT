@@ -4,7 +4,7 @@
 // expected shape gives undefined.
 
 export interface Certificate {
-  /** The subject's common name (CN), e.g. "MilkFlint". */
+  /** The subject's common name (CN), e.g. "LinkWRT". */
   commonName: string | undefined;
   /** The names it's valid for (subjectAltName): host names, then addresses. */
   altNames: string[];

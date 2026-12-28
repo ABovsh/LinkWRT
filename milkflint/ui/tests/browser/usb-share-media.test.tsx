@@ -106,7 +106,7 @@ test('Start sharing sends the folder, and then the card says what to do on the T
   await expect.element(screen.getByRole('heading', { name: '“Films” is ready for TVs and players' })).toHaveFocus();
   expect(sent('share_save')).toMatchObject({ type: 'media', dev: 'sda', id: disk.id, path: 'Films', make: false });
   await expect
-    .element(screen.getByText('On the TV or player, open the media app and choose “MilkFlint”. No password is needed.'))
+    .element(screen.getByText('On the TV or player, open the media app and choose “LinkWRT”. No password is needed.'))
     .toBeVisible();
   await press(screen, 'Done');
   await expect.element(screen.getByText(/On the TV or player/)).not.toBeInTheDocument();
@@ -200,7 +200,7 @@ test('details say how to play it, and offer a shared folder for the same folder'
   const dialog = screen.getByRole('dialog');
   await expect.element(dialog.getByText('Samsung T7, folder Films/Old')).toBeVisible();
   await expect.element(dialog.getByText('Not needed. Nobody can change the files.')).toBeVisible();
-  await expect.element(dialog.getByText(/choose “MilkFlint”/)).toBeVisible();
+  await expect.element(dialog.getByText(/choose “LinkWRT”/)).toBeVisible();
   await expect.element(dialog.getByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
   await expect.element(dialog.getByText('Network list')).not.toBeInTheDocument();
   await press(screen, 'Also share it as a Shared folder…');

@@ -72,8 +72,8 @@ export const plainMilk = {
         'ramp-3': blue[400],
         'ramp-4': blue[600],
         'ramp-5': blue[800],
-        'brand-stone': logo.stone,
-        'brand-milk': logo.milk,
+        'brand-green': logo.light.green,
+        'brand-cyan': logo.light.cyan,
       },
       elevation: {
         'shadow-xs': `0 1px 2px ${ink(0.05)}`,
@@ -149,8 +149,8 @@ export const plainMilk = {
         'ramp-3': blue[600],
         'ramp-4': blue[400],
         'ramp-5': blue[200],
-        'brand-stone': logo.stoneOnDark,
-        'brand-milk': logo.milk,
+        'brand-green': logo.dark.green,
+        'brand-cyan': logo.dark.cyan,
       },
       elevation: {
         'shadow-xs': `0 1px 2px ${shade(0.35)}`,

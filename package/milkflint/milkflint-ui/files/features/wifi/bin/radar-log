@@ -1,5 +1,5 @@
 #!/usr/bin/ucode
-// MilkFlint radar log (procd service milkflint-wifi, ui feature "wifi").
+// LinkWRT radar log (procd service milkflint-wifi, ui feature "wifi").
 // Keeps hostapd's radar events for the Radios & SSIDs page, on the router's
 // storage so a reboot doesn't lose them: radar checks started and finished
 // (DFS-CAC-*), radar heard (DFS-RADAR-DETECTED), the moves to another

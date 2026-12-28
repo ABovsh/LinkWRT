@@ -136,7 +136,7 @@ function loginField(
       return {
         key: 'token',
         label: 'Access token',
-        help: 'Paste the provider token. MilkFlint sends it to Burrow, which stores it in its protected account store.',
+        help: 'Paste the provider token. LinkWRT sends it to Burrow, which stores it in its protected account store.',
       };
     case 'account_number':
       if (provider.id === 'ivpn') {
@@ -354,7 +354,7 @@ export function BurrowVpnPage(): ReactElement {
     <Card>
       <CardHeading
         title="VPN accounts"
-        description="Add provider accounts and manage their sign-in state. Credentials are stored by Burrow, not returned to MilkFlint."
+        description="Add provider accounts and manage their sign-in state. Credentials are stored by Burrow, not returned to LinkWRT."
       />
       <CardContent className="flex flex-col gap-4 pt-4">
         <div className="grid items-end gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">

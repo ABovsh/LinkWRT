@@ -21,7 +21,7 @@ const NAMES: Record<string, string> = {
   usteer: 'Wi-Fi roaming',
   tailscale: 'Tailscale',
   adguardhome: 'AdGuard Home',
-  milkflint: 'MilkFlint',
+  milkflint: 'LinkWRT',
 };
 
 export function configName(config: string): string {

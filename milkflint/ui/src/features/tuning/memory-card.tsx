@@ -1,4 +1,4 @@
-// Compressed memory (OpenWrt's zram-swap), for a small router with MilkUI. The
+// Compressed memory (OpenWrt's zram-swap), for a small router with LinkUI. The
 // package has it all: it starts by itself, with half of the memory as its limit.
 import type { ReactElement } from 'react';
 import { CardHeading } from '@/components/card-heading';

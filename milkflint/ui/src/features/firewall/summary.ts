@@ -1,12 +1,12 @@
 // The Firewall page's answer, worked out from the config: what the internet
 // can start connections to (the router itself, your devices), and whose
-// rules there are (yours, MilkFlint's other pages', OpenWrt's own). Also how
+// rules there are (yours, LinkWRT's other pages', OpenWrt's own). Also how
 // the rules table folds OpenWrt's standard rules away for a newcomer and
 // where a rule moves to when they're folded.
 import { type FirewallConfig, isBuiltIn, isDmz, isInternetForward, isInternetZone, managerOf, type Rule } from './model';
 import { deviceRules } from '../device-control/model';
 
-/** Who made a rule: you, another MilkFlint page, or OpenWrt (its standard rules). */
+/** Who made a rule: you, another LinkWRT page, or OpenWrt (its standard rules). */
 export type Origin = 'own' | 'page' | 'openwrt';
 
 export function ruleOrigin(r: Rule): Origin {
@@ -53,7 +53,7 @@ export interface FirewallSummary {
   /** the internet to the router itself */
   router: {
     reach: Reach;
-    /** rules of yours or MilkFlint's pages that let the internet in to the router */
+    /** rules of yours or LinkWRT's pages that let the internet in to the router */
     opened: Rule[];
     /** OpenWrt's standard rules that do */
     openwrt: number;
@@ -71,7 +71,7 @@ export interface FirewallSummary {
     dmz: boolean;
     /** ports devices opened themselves (UPnP), when known */
     upnp: number;
-    /** rules of yours or MilkFlint's pages that let the internet through to a zone */
+    /** rules of yours or LinkWRT's pages that let the internet through to a zone */
     opened: Rule[];
     openwrt: number;
   };

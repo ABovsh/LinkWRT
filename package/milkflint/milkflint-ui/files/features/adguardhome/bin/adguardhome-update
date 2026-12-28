@@ -1,5 +1,5 @@
 #!/usr/bin/ucode
-// AdGuard Home's updates (ui feature "adguardhome"), from MilkFlint's own
+// AdGuard Home's updates (ui feature "adguardhome"), from LinkWRT's own
 // package feed only: its repository is tagged @milkflint
 // (/etc/apk/repositories.d/milkflint.list) and apk's world has
 // adguardhome@milkflint, so OpenWrt's feed, which has a package of the same

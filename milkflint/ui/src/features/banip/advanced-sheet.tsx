@@ -107,7 +107,7 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
         {
           name: 'ban_trigger',
           label: 'Start when these come up',
-          hint: 'banIP starts (or refreshes its own addresses) when these interfaces come up. MilkFlint sets the internet zone’s.',
+          hint: 'banIP starts (or refreshes its own addresses) when these interfaces come up. LinkWRT sets the internet zone’s.',
           now: (c) => c.runtime?.triggers.join(' '),
         },
         {
@@ -141,7 +141,7 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
         {
           name: 'ban_allowflag',
           label: 'Always let through',
-          hint: 'Protocols and ports coming in that no list blocks, e.g. “tcp 22 443”. MilkFlint adds WireGuard’s UDP port only when Let WireGuard through country blocks is on.',
+          hint: 'Protocols and ports coming in that no list blocks, e.g. “tcp 22 443”. LinkWRT adds WireGuard’s UDP port only when Let WireGuard through country blocks is on.',
           placeholder: 'tcp udp 443',
         },
         {
@@ -691,7 +691,7 @@ function CustomFile({ c, onChanged }: { c: BanipConfig; onChanged: () => void })
     <section className="flex flex-col gap-3 border-t pt-5">
       <h3 className="text-sm font-semibold">Your own lists’ file</h3>
       <p className="text-xs text-muted-foreground">
-        banIP reads /etc/banip/banip.custom.feeds instead of its own catalogue when it isn’t empty. MilkFlint keeps it as banIP’s
+        banIP reads /etc/banip/banip.custom.feeds instead of its own catalogue when it isn’t empty. LinkWRT keeps it as banIP’s
         catalogue with your lists added, and again after an upgrade brings a new catalogue.{' '}
         {c.custom?.state === 'edited'
           ? 'It was changed outside this page: take it over to edit your lists here, or restore banIP’s defaults.'

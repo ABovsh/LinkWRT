@@ -137,7 +137,7 @@ export function toChanges(form: MeshForm, mesh: Section[], milkflint: Section[] 
  */
 export function firstBootScript(form: MeshForm): string {
   const lines = [
-    '# MilkFlint4 mesh — paste into Firmware Selector "Script to run on first boot"',
+    '# LinkWRT mesh — paste into Firmware Selector "Script to run on first boot"',
     '# OpenWrt 25.12+. Same auto_mesh_id / gate SSID / key on every node.',
     '# The daemon stays stopped until this node has a mesh interface or auto-config is enabled.',
     "# To let mesh11sd create the interface after WAN is unplugged: set auto_config='1' and enabled='1', then restart it.",
@@ -161,7 +161,7 @@ export function firstBootScript(form: MeshForm): string {
   lines.push(
     `uci set mesh11sd.setup.ssid_suffix_enable='${form.ssidSuffix ? '1' : '0'}'`,
     'uci commit mesh11sd',
-    // Its role is MilkFlint's own setting. Plain OpenWrt has no such config, and
+    // Its role is LinkWRT's own setting. Plain OpenWrt has no such config, and
     // a first-boot script that ends in an error runs again at every start, which
     // would turn the mesh off each time.
     'if [ -e /etc/config/milkflint ]; then',

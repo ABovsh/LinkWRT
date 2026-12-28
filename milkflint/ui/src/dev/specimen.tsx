@@ -78,7 +78,7 @@ function Sample(): ReactElement {
             </label>
             <Switch id="sample-switch" checked={on} onCheckedChange={setOn} />
           </div>
-          <Input aria-label="Network name" defaultValue="MilkFlint" />
+          <Input aria-label="Network name" defaultValue="LinkWRT" />
           <div className="flex gap-2">
             <Button size="sm">Save &amp; apply</Button>
             <Button size="sm" variant="outline">
@@ -221,7 +221,7 @@ export function SpecimenPage(): ReactElement {
         <Card className="py-2">
           <CardContent className="divide-y">
             <Field id="sp-name" label="Network name" hint="What devices see when they look for Wi-Fi.">
-              <Input id="sp-name" defaultValue="MilkFlint" />
+              <Input id="sp-name" defaultValue="LinkWRT" />
             </Field>
             <Field
               id="sp-vlan"

@@ -70,7 +70,7 @@ const EVENTS: readonly { alert: Alert; label: string; why: string; recommended: 
   },
   {
     alert: 'firmware',
-    label: 'New MilkFlint firmware is out',
+    label: 'New LinkWRT firmware is out',
     why: 'The router asks GitHub once a day for the newest version. It installs nothing by itself.',
     recommended: 'On',
   },

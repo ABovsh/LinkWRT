@@ -37,7 +37,7 @@ export function parse(low, medium, high) {
 
 // The fan and the files of its temperatures. null: this router has no fan that we know.
 export function find(sys) {
-	// MilkUI: another router's fan has its own temperatures
+	// LinkUI: another router's fan has its own temperatures
 	if (access('/usr/share/milkflint/addon'))
 		return null;
 	const base = `${sys ?? '/sys'}/class/thermal`;

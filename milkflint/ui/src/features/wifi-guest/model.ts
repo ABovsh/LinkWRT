@@ -3,7 +3,7 @@
 // with a bridge, a DHCP pool, a firewall zone out to the internet only, an
 // optional speed limit (SQM) and an access point per band; a band can share
 // the network's name, security and password or have its own. What the page
-// calls a network ("Guests", "Smart home") is MilkFlint's own setting
+// calls a network ("Guests", "Smart home") is LinkWRT's own setting
 // (milkflint.<id>.label): OpenWrt has nowhere for it.
 import { radioLabel } from '../wifi/model';
 import { ipToInt, isValidUnicastMac, normalizeMac } from '@/lib/api/network';
@@ -150,7 +150,7 @@ export interface GuestData {
   lan: Range | undefined;
   /** Other networks' addresses (the internet port's, a VPN's…), so a guest network isn't put on one. */
   taken: (Range & { name: string })[];
-  /** Copied from the main access points (MilkFlint sets 1). */
+  /** Copied from the main access points (LinkWRT sets 1). */
   dtim: string | undefined;
   /** SQM is installed. */
   sqm: boolean;

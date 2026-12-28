@@ -1,4 +1,4 @@
-// Shared helpers for MilkFlint "content-filtering" (used by both rpcd.uc
+// Shared helpers for LinkWRT "content-filtering" (used by both rpcd.uc
 // and adguardhome-monitor). Reads UCI (/etc/config/milkflint), reconciles
 // AdGuard Home global safety settings, per-person profiles, scheduled blocked
 // services, curated category blocklists, managed custom rules, and fw4/nftables
@@ -554,23 +554,23 @@ export function enforcement_rules(cfg, profile_ips, allowed) {
 	const match_src6 = scope_profiles ? 'ip6 saddr @cf_v6' : 'iifname @home';
 	for (let family, addresses in ok)
 		if (length(addresses))
-			text += `\t\t${family} daddr @cf_ok_${family} meta l4proto { tcp, udp } th dport 853 counter accept comment "MilkFlint: allowed DNS servers"\n`;
+			text += `\t\t${family} daddr @cf_ok_${family} meta l4proto { tcp, udp } th dport 853 counter accept comment "LinkWRT: allowed DNS servers"\n`;
 	if (cfg.block_dot) {
 		if (!scope_profiles) {
-			text += '\t\tiifname @home meta l4proto { tcp, udp } th dport 853 counter reject with icmpx admin-prohibited comment "MilkFlint: block encrypted DNS bypass (DoT/DoQ)"\n';
+			text += '\t\tiifname @home meta l4proto { tcp, udp } th dport 853 counter reject with icmpx admin-prohibited comment "LinkWRT: block encrypted DNS bypass (DoT/DoQ)"\n';
 		}
 		else {
 			if (length(v4))
-				text += '\t\tip saddr @cf_v4 meta l4proto { tcp, udp } th dport 853 counter reject with icmpx admin-prohibited comment "MilkFlint: block encrypted DNS bypass (DoT/DoQ)"\n';
+				text += '\t\tip saddr @cf_v4 meta l4proto { tcp, udp } th dport 853 counter reject with icmpx admin-prohibited comment "LinkWRT: block encrypted DNS bypass (DoT/DoQ)"\n';
 			if (length(v6))
-				text += '\t\tip6 saddr @cf_v6 meta l4proto { tcp, udp } th dport 853 counter reject with icmpx admin-prohibited comment "MilkFlint: block encrypted DNS bypass (DoT/DoQ)"\n';
+				text += '\t\tip6 saddr @cf_v6 meta l4proto { tcp, udp } th dport 853 counter reject with icmpx admin-prohibited comment "LinkWRT: block encrypted DNS bypass (DoT/DoQ)"\n';
 		}
 	}
 	if (cfg.block_doh) {
 		if (!scope_profiles || length(v4))
-			text += `\t\t${match_src4} ip daddr @cf_doh4 meta l4proto { tcp, udp } th dport 443 counter reject with icmpx admin-prohibited comment "MilkFlint: block DoH IPv4 resolver bypass"\n`;
+			text += `\t\t${match_src4} ip daddr @cf_doh4 meta l4proto { tcp, udp } th dport 443 counter reject with icmpx admin-prohibited comment "LinkWRT: block DoH IPv4 resolver bypass"\n`;
 		if (!scope_profiles || length(v6))
-			text += `\t\t${match_src6} ip6 daddr @cf_doh6 meta l4proto { tcp, udp } th dport 443 counter reject with icmpx admin-prohibited comment "MilkFlint: block DoH IPv6 resolver bypass"\n`;
+			text += `\t\t${match_src6} ip6 daddr @cf_doh6 meta l4proto { tcp, udp } th dport 443 counter reject with icmpx admin-prohibited comment "LinkWRT: block DoH IPv6 resolver bypass"\n`;
 	}
 	return text + '\t}\n';
 };

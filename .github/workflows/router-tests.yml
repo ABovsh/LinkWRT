@@ -1,10 +1,10 @@
 name: Router tests
 
 # Runs the real router plugins in OpenWrt in Docker. This is not part of Check
-# MilkFlint, because it needs an image from Docker Hub and packages from
+# LinkWRT, because it needs an image from Docker Hub and packages from
 # downloads.openwrt.org.
 on:
-  workflow_call: # a release waits for these (build-openwrt.yml)
+  workflow_call: # a release waits for these (build.yml)
   pull_request:
     paths:
       - .github/workflows/router-tests.yml
@@ -23,7 +23,7 @@ on:
 permissions:
   contents: read
 
-# After a merge, the ref of a pull request is main, and build-openwrt.yml calls this
+# After a merge, the ref of a pull request is main, and build.yml calls this
 # file too. The names of the workflow and the event keep those runs from stopping the
 # run of the push, which would put a red mark on a good commit.
 concurrency:

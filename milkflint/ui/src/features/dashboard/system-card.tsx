@@ -64,7 +64,7 @@ export function SystemCard({ d }: { d: Dashboard }): ReactElement {
           <Row label={narrow ? 'Up for' : 'Router up for'}>{formatDuration(d.info.uptime)}</Row>
           <Row label="Router time">{time}</Row>
           <Row label="Firmware">
-            {/* MilkFlint's own version, without the OpenWrt it's built on (About has both) */}
+            {/* LinkWRT's own version, without the OpenWrt it's built on (About has both) */}
             {release?.replace(/\s*\(.*\)$/, '') ?? '—'}
           </Row>
           <Row label="Kernel">{d.board.kernel ?? '—'}</Row>

@@ -81,7 +81,7 @@ export function NewestCard({ releases, onImage }: { releases: string; onImage: (
       />
       <CardContent className="flex flex-col gap-4">
         {found?.newer === true && found.version !== null && (
-          <Note tone="info" icon={<SparklesIcon />} title={`MilkFlint ${found.version} is out`}>
+          <Note tone="info" icon={<SparklesIcon />} title={`LinkWRT ${found.version} is out`}>
             You have {found.running}.{' '}
             <a href={`${releases}/tag/v${found.version}`} target="_blank" rel="noreferrer" className="font-medium link">
               What is new

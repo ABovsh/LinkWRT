@@ -23,7 +23,7 @@
 //          down to a floor,
 //          only a frame or two of it queued in the radio at a time, and each
 //          frame sent fewer times before it's given up on (where the driver
-//          can: the MilkFlint mt76's per-device tx_tries)
+//          can: the LinkWRT mt76's per-device tx_tries)
 //   lost   frames keep failing and none gets through, while the device is
 //          awake: the smallest share, one frame in the radio at a time and
 //          sent only twice, until one is answered. (Frames sent to a phone as it dozes off
@@ -46,7 +46,7 @@
 //
 // A share by itself is weak, though: the radio takes turns between the
 // devices it has frames for, a transmission each, and one at a low rate is
-// long. So where the driver can (the MilkFlint mt76's per-device tx_pace),
+// long. So where the driver can (the LinkWRT mt76's per-device tx_pace),
 // a slow device below PACE, a weak and a lost one are paced: while a device
 // that isn't paced has traffic waiting, the paced one's ordinary traffic
 // (not its voice or video) is sent for no more than a part of the time, its

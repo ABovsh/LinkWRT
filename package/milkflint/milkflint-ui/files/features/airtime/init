@@ -1,5 +1,5 @@
 #!/bin/sh /etc/rc.common
-# MilkFlint airtime fairness (ui feature "airtime"): the service that gives
+# LinkWRT airtime fairness (ui feature "airtime"): the service that gives
 # devices with a poor Wi-Fi link a smaller share of the air, per band from
 # milkflint.wifi.airtime_2g / _5g / _6g ("1" on). It reads the setting
 # itself every second, so a change needs no restart; with every band off (as

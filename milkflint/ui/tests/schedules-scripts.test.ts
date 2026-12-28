@@ -1,5 +1,5 @@
 // The Scheduled tasks' first-boot step, run for real with a pretend crontab
-// and config: an older MilkFlint's tasks (milkflint.schedule sections, and
+// and config: an older LinkWRT's tasks (milkflint.schedule sections, and
 // the marked block its init script kept in root's crontab for a runner)
 // become plain cron lines once, as the page and LuCI write them.
 import assert from 'node:assert/strict';

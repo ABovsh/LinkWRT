@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * High-res MilkFlint4 1.10 README screenshots (3200x2000 Monokai milk dark):
+ * High-res LinkWRT 1.10 README screenshots (3200x2000 Monokai milk dark):
  * serves built package/milkflint/milkflint-ui/htdocs + rich ubus mock and
  * captures the 6 flagship 1.10 feature pages into milkflint/docs/readme/.
  *
@@ -310,7 +310,7 @@ function uciConfig(name) {
           {
             device: 'radio0',
             mode: 'ap',
-            ssid: 'MilkFlint',
+            ssid: 'LinkWRT',
             network: ['lan'],
             encryption: 'sae-mixed',
             ieee80211r: '1',
@@ -326,7 +326,7 @@ function uciConfig(name) {
           {
             device: 'radio1',
             mode: 'ap',
-            ssid: 'MilkFlint',
+            ssid: 'LinkWRT',
             network: ['lan'],
             encryption: 'sae-mixed',
             ieee80211r: '1',
@@ -342,7 +342,7 @@ function uciConfig(name) {
           {
             device: 'radio2',
             mode: 'ap',
-            ssid: 'MilkFlint-6G',
+            ssid: 'LinkWRT-6G',
             network: ['lan'],
             encryption: 'sae',
             ieee80211r: '1',
@@ -355,7 +355,7 @@ function uciConfig(name) {
       ]);
 
     case 'system':
-      return uci([['@system[0]', 'system', { hostname: 'MilkFlint4', timezone: 'UTC' }]]);
+      return uci([['@system[0]', 'system', { hostname: 'LinkWRT', timezone: 'UTC' }]]);
 
     default:
       return uci([]);
@@ -371,17 +371,17 @@ function handleCall(object, method, params = {}) {
 
   if (object === 'system' && method === 'board') {
     return ok({
-      hostname: 'MilkFlint4',
+      hostname: 'LinkWRT',
       model: 'GL.iNet GL-BE14000',
       board_name: 'glinet,gl-be14000',
       kernel: '6.18.64',
       system: 'ARMv8 Processor rev 0',
       rootfs_type: 'squashfs',
       release: {
-        distribution: 'MilkFlint4',
+        distribution: 'LinkWRT',
         version: '1.10',
         revision: 'r33311-981c978eff',
-        description: 'MilkFlint4 1.10',
+        description: 'LinkWRT 1.10',
       },
     });
   }
@@ -483,21 +483,21 @@ function handleCall(object, method, params = {}) {
         disabled: false,
         config: { band: '2g', channel: '6', htmode: 'HE20', country: 'US', txpower: '20' },
         iwinfo: { phy: 'phy0', htmodes: ['HT20', 'HE20'] },
-        interfaces: [ap('wifinet0', 'phy0-ap0', 'MilkFlint')],
+        interfaces: [ap('wifinet0', 'phy0-ap0', 'LinkWRT')],
       },
       radio1: {
         up: true,
         disabled: false,
         config: { band: '5g', channel: '36', htmode: 'HE160', country: 'US', txpower: '24' },
         iwinfo: { phy: 'phy1', htmodes: ['VHT80', 'HE80', 'HE160'] },
-        interfaces: [ap('wifinet1', 'phy1-ap0', 'MilkFlint')],
+        interfaces: [ap('wifinet1', 'phy1-ap0', 'LinkWRT')],
       },
       radio2: {
         up: true,
         disabled: false,
         config: { band: '6g', channel: '37', htmode: 'EHT320', country: 'US', txpower: '18' },
         iwinfo: { phy: 'phy2', htmodes: ['HE160', 'EHT160', 'EHT320'] },
-        interfaces: [ap('wifinet2', 'phy2-ap0', 'MilkFlint-6G')],
+        interfaces: [ap('wifinet2', 'phy2-ap0', 'LinkWRT-6G')],
       },
     });
   }
@@ -505,9 +505,9 @@ function handleCall(object, method, params = {}) {
   if (object === 'iwinfo' && method === 'info') {
     const dev = String(params.device ?? '');
     const map = {
-      'phy0-ap0': { phy: 'phy0', ssid: 'MilkFlint', channel: 6, frequency: 2437, txpower: 20, htmode: 'HE20' },
-      'phy1-ap0': { phy: 'phy1', ssid: 'MilkFlint', channel: 36, frequency: 5180, txpower: 24, htmode: 'HE160' },
-      'phy2-ap0': { phy: 'phy2', ssid: 'MilkFlint-6G', channel: 37, frequency: 6135, txpower: 18, htmode: 'EHT320' },
+      'phy0-ap0': { phy: 'phy0', ssid: 'LinkWRT', channel: 6, frequency: 2437, txpower: 20, htmode: 'HE20' },
+      'phy1-ap0': { phy: 'phy1', ssid: 'LinkWRT', channel: 36, frequency: 5180, txpower: 24, htmode: 'HE160' },
+      'phy2-ap0': { phy: 'phy2', ssid: 'LinkWRT-6G', channel: 37, frequency: 6135, txpower: 18, htmode: 'EHT320' },
     };
     const info = map[dev] ?? map['phy1-ap0'];
     return ok({ ...info, bssid: '94:83:c4:00:11:21', country: 'US', mode: 'Master', noise: -93, quality: 70, quality_max: 70 });
@@ -886,7 +886,7 @@ function handleCall(object, method, params = {}) {
         {
           name: 'wifinet0',
           device: 'radio0',
-          ssid: 'MilkFlint',
+          ssid: 'LinkWRT',
           disabled: false,
           ieee80211r: true,
           ieee80211k: true,
@@ -897,7 +897,7 @@ function handleCall(object, method, params = {}) {
         {
           name: 'wifinet1',
           device: 'radio1',
-          ssid: 'MilkFlint',
+          ssid: 'LinkWRT',
           disabled: false,
           ieee80211r: true,
           ieee80211k: true,
@@ -908,7 +908,7 @@ function handleCall(object, method, params = {}) {
         {
           name: 'wifinet2',
           device: 'radio2',
-          ssid: 'MilkFlint-6G',
+          ssid: 'LinkWRT-6G',
           disabled: false,
           ieee80211r: true,
           ieee80211k: true,
@@ -918,8 +918,8 @@ function handleCall(object, method, params = {}) {
         },
       ],
       neighbors: [
-        { bssid: '94:83:c4:11:22:33', ssid: 'MilkFlint', freq: 5180, signal: -58, load: 14, roam_events: 5 },
-        { bssid: '94:83:c4:44:55:66', ssid: 'MilkFlint', freq: 6135, signal: -64, load: 9, roam_events: 3 },
+        { bssid: '94:83:c4:11:22:33', ssid: 'LinkWRT', freq: 5180, signal: -58, load: 14, roam_events: 5 },
+        { bssid: '94:83:c4:44:55:66', ssid: 'LinkWRT', freq: 6135, signal: -64, load: 9, roam_events: 3 },
       ],
       mesh: {
         installed: true,

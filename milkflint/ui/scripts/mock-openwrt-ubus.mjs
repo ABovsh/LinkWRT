@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Simulated OpenWrt 25.x ubus/uhttpd for local MilkFlint UI testing.
+ * Simulated OpenWrt 25.x ubus/uhttpd for local LinkWRT UI testing.
  * Serves JSON-RPC at /ubus with wireless, usteer, mesh11sd, milkflint.*, and
  * enough system/network stubs so every sidebar page can load.
  *
@@ -60,7 +60,7 @@ const configs = {
       device: 'radio0',
       mode: 'ap',
       network: 'lan',
-      ssid: 'MilkFlint',
+      ssid: 'LinkWRT',
       encryption: 'sae-mixed',
       key: 'milkflint-demo',
       ieee80211r: '0',
@@ -74,7 +74,7 @@ const configs = {
       device: 'radio1',
       mode: 'ap',
       network: 'lan',
-      ssid: 'MilkFlint',
+      ssid: 'LinkWRT',
       encryption: 'sae-mixed',
       key: 'milkflint-demo',
       ieee80211r: '0',
@@ -88,7 +88,7 @@ const configs = {
       device: 'radio2',
       mode: 'ap',
       network: 'lan',
-      ssid: 'MilkFlint',
+      ssid: 'LinkWRT',
       encryption: 'sae',
       key: 'milkflint-demo',
       ieee80211r: '0',
@@ -272,7 +272,7 @@ const configs = {
       '.type': 'system',
       '.name': '@system[0]',
       '.index': 0,
-      hostname: 'MilkFlint-Sim',
+      hostname: 'LinkWRT-Sim',
       timezone: 'UTC',
     },
   },
@@ -629,21 +629,21 @@ function wirelessDevices() {
       disabled: false,
       config: { band: '2g', channel: '1', htmode: 'HE20', country: 'US', txpower: '20' },
       iwinfo: { phy: 'phy0', htmodes: ['HT20', 'HE20'] },
-      interfaces: [ap('wifinet0', 'phy0-ap0', 'MilkFlint')],
+      interfaces: [ap('wifinet0', 'phy0-ap0', 'LinkWRT')],
     },
     radio1: {
       up: true,
       disabled: false,
       config: { band: '5g', channel: '36', htmode: 'HE80', country: 'US', txpower: '23' },
       iwinfo: { phy: 'phy1', htmodes: ['VHT80', 'HE80'] },
-      interfaces: [ap('wifinet1', 'phy1-ap0', 'MilkFlint')],
+      interfaces: [ap('wifinet1', 'phy1-ap0', 'LinkWRT')],
     },
     radio2: {
       up: true,
       disabled: false,
       config: { band: '6g', channel: '37', htmode: 'EHT160', country: 'US', txpower: '18' },
       iwinfo: { phy: 'phy2', htmodes: ['HE160', 'EHT160'] },
-      interfaces: [ap('wifinet2', 'phy2-ap0', 'MilkFlint')],
+      interfaces: [ap('wifinet2', 'phy2-ap0', 'LinkWRT')],
     },
   };
 }
@@ -1451,9 +1451,9 @@ function milkflintStub(object, method, params = {}) {
           { phy: 'phy1', ifname: 'phy1-ap0', band: '5g', mhz: 5180, error: null, duration_ms: 5100 },
         ],
         networks: [
-          ['94:83:c4:11:22:33', 'MilkFlint', '2g', 1, 2412, -48],
+          ['94:83:c4:11:22:33', 'LinkWRT', '2g', 1, 2412, -48],
           ['02:11:22:33:44:01', 'Neighbour', '2g', 1, 2412, -71],
-          ['94:83:c4:11:22:34', 'MilkFlint', '5g', 36, 5180, -55],
+          ['94:83:c4:11:22:34', 'LinkWRT', '5g', 36, 5180, -55],
           ['02:11:22:33:44:02', null, '5g', 100, 5500, -80],
         ].map(([bssid, ssid, band, channel, mhz, signal]) => ({
           bssid,
@@ -1753,7 +1753,7 @@ function milkflintStub(object, method, params = {}) {
           {
             name: 'wifinet1',
             device: 'radio1',
-            ssid: 'MilkFlint',
+            ssid: 'LinkWRT',
             disabled: false,
             ieee80211r: true,
             ieee80211k: true,
@@ -1762,7 +1762,7 @@ function milkflintStub(object, method, params = {}) {
             ft_over_ds: true,
           },
         ],
-        neighbors: [{ bssid: 'aa:bb:cc:dd:ee:01', ssid: 'MilkFlint', freq: 5180, signal: -64, load: 12, roam_events: 2 }],
+        neighbors: [{ bssid: 'aa:bb:cc:dd:ee:01', ssid: 'LinkWRT', freq: 5180, signal: -64, load: 12, roam_events: 2 }],
         mesh: {
           installed: true,
           running: meshRunning,
@@ -1905,7 +1905,7 @@ function milkflintStub(object, method, params = {}) {
       return {
         packages: [
           { name: 'base-files', version: '1664-r33311', description: 'Base filesystem for OpenWrt', size: 124928 },
-          { name: 'milkflint-ui', version: '1.10.2-3', description: 'MilkFlint web interface', size: 524288 },
+          { name: 'milkflint-ui', version: '1.10.2-3', description: 'LinkWRT web interface', size: 524288 },
           { name: 'milkflint4-lcd-control', version: '1.0.0-1', description: 'Front panel LCD service', size: 49152 },
         ],
       };
@@ -1929,7 +1929,7 @@ function milkflintStub(object, method, params = {}) {
           {
             name: 'milkflint-ui',
             version: '1.0.0-4',
-            description: 'MilkFlint web interface',
+            description: 'LinkWRT web interface',
             size: 524288,
             pinned: false,
             locked: true,
@@ -2057,7 +2057,7 @@ function milkflintStub(object, method, params = {}) {
         url: tailscaleOn ? 'https://login.tailscale.com/a/debug' : '',
       };
     case 'milkflint.usb status':
-      return { host: 'MilkFlint4', disks: [], absent: [], shares: [] };
+      return { host: 'LinkWRT', disks: [], absent: [], shares: [] };
     case 'milkflint.firewalllog status':
       return {
         installed: true,
@@ -2136,16 +2136,16 @@ function handleCall(session, object, method, params = {}) {
 
   if (object === 'system' && method === 'board') {
     return ok({
-      hostname: 'MilkFlint-Sim',
+      hostname: 'LinkWRT-Sim',
       model: 'QEMU Standard PC (simulated Flint 4)',
       board_name: 'qemu-x86-64',
       kernel: '6.12.0',
       system: 'x86_64',
       release: {
-        distribution: 'MilkFlint',
+        distribution: 'LinkWRT',
         version: '25.12-SNAPSHOT',
         revision: 'r99999-sim',
-        description: 'MilkFlint 1.x (OpenWrt 25.12 simulated)',
+        description: 'LinkWRT 1.x (OpenWrt 25.12 simulated)',
       },
     });
   }
@@ -2295,7 +2295,7 @@ function handleCall(session, object, method, params = {}) {
     const band = byDev[device] ?? byDev['phy1-ap0'];
     return ok({
       phy: band.phy,
-      ssid: 'MilkFlint',
+      ssid: 'LinkWRT',
       bssid: band.bssid,
       country: 'US',
       mode: 'Master',
@@ -2360,8 +2360,8 @@ function handleCall(session, object, method, params = {}) {
       ftIfaces,
       neighbors: usteerRunning
         ? [
-            { node: '192.168.1.2#hostapd.phy0-ap0', bssid: 'aa:bb:cc:dd:ee:01', ssid: 'MilkFlint', freq: 2412 },
-            { node: '192.168.1.2#hostapd.phy1-ap0', bssid: 'aa:bb:cc:dd:ee:02', ssid: 'MilkFlint', freq: 5180 },
+            { node: '192.168.1.2#hostapd.phy0-ap0', bssid: 'aa:bb:cc:dd:ee:01', ssid: 'LinkWRT', freq: 2412 },
+            { node: '192.168.1.2#hostapd.phy1-ap0', bssid: 'aa:bb:cc:dd:ee:02', ssid: 'LinkWRT', freq: 5180 },
           ]
         : [],
     });
@@ -2380,7 +2380,7 @@ function handleCall(session, object, method, params = {}) {
         portalDetect: String(setup.portal_detect ?? '1'),
         autoConfig: String(setup.auto_config ?? '0'),
         portalType: 'MRP',
-        hostname: 'MilkFlint-Sim',
+        hostname: 'LinkWRT-Sim',
         meshId: setup.auto_mesh_id ?? null,
       },
       peers:
@@ -2424,7 +2424,7 @@ function handleCall(session, object, method, params = {}) {
     });
     const moved = Math.round((Date.now() / 1000) * 9e6);
     return ok({
-      self: { name: 'MilkFlint-Sim', ip: '192.168.1.1', devices: 7 },
+      self: { name: 'LinkWRT-Sim', ip: '192.168.1.1', devices: 7 },
       online: true,
       main: null,
       nodes: [
@@ -2650,5 +2650,5 @@ const server = http.createServer((req, res) => {
 
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`Mock OpenWrt ubus on http://127.0.0.1:${PORT}/ubus`);
-  console.log('Login: any password · board: MilkFlint 25.12 simulated · all sidebar pages stubbed');
+  console.log('Login: any password · board: LinkWRT 25.12 simulated · all sidebar pages stubbed');
 });

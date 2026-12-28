@@ -1,4 +1,4 @@
-// Opt-in native LuCI. Off by default: /www/cgi-bin/luci stays the MilkFlint
+// Opt-in native LuCI. Off by default: /www/cgi-bin/luci stays the LinkWRT
 // redirect. With uhttpd-mod-ucode, ucode_prefix wins over that CGI while
 // LuCI access is on, and removing it restores the redirect. Supports an
 // optional auto-off maintenance timer (milkflint.luci.until) enforced in the
@@ -10,7 +10,7 @@ import { access, lsdir, readfile, stat, unlink } from 'fs';
 import { cursor } from 'uci';
 
 const PREFIX = '/cgi-bin/luci=/usr/share/ucode/luci/uhttpd.uc';
-// MilkUI's own (milkflint/milkui/files): there LuCI is the owner's, and can be the start page
+// LinkUI's own (milkflint/milkui/files): there LuCI is the owner's, and can be the start page
 const START = '/usr/libexec/milkflint/start-page';
 const ADDON = access(START, 'x');
 const MENU_DIR = '/usr/share/luci/menu.d';
@@ -18,7 +18,7 @@ const MAX_MINUTES = 10080;
 const LANG_PID = '/var/run/milkflint-luci-language.pid';
 const LANG_OUT = '/tmp/milkflint-luci-language.log';
 
-// Core LuCI menus handled natively by MilkFlint4 (hidden from the third-party app launcher).
+// Core LuCI menus handled natively by LinkWRT (hidden from the third-party app launcher).
 const CORE_MENUS = {
 	'luci-base.json': true,
 	'luci-mod-status.json': true,

@@ -1,4 +1,4 @@
-// The Operating Mode page's access point settings: the address MilkFlint
+// The Operating Mode page's access point settings: the address LinkWRT
 // takes on the main router's network (from its DHCP server, or fixed), what
 // the router checks before it switches, and the request it gets. Plain
 // functions without the app's imports, so ui/tests can run them.
@@ -91,7 +91,7 @@ export function validate(f: ApForm): Partial<Record<'ipaddr' | 'gateway' | 'dns'
   if (gw === undefined) e.gateway = 'Enter your main router’s address, e.g. 192.168.0.1.';
   else if (ip !== undefined && network(gw) !== network(ip))
     e.gateway = 'Your main router has to be on the same network as this address.';
-  else if (gw === ip) e.gateway = 'That’s the address you picked for MilkFlint.';
+  else if (gw === ip) e.gateway = 'That’s the address you picked for LinkWRT.';
   const dns = dnsList(f.dns);
   if (dns.length > 3) e.dns = 'Up to three.';
   else if (dns.some((d) => ipToInt(d) === undefined)) e.dns = 'IPv4 addresses, separated by spaces.';
@@ -112,7 +112,7 @@ export function toRequest(f: ApForm): ApRequest {
   };
 }
 
-/** Where to open MilkFlint once it has switched to access point mode: its fixed address, if it has one. */
+/** Where to open LinkWRT once it has switched to access point mode: its fixed address, if it has one. */
 export function apAddress(f: ApForm): string | undefined {
   return f.proto === 'static' ? f.ipaddr.trim() : undefined;
 }

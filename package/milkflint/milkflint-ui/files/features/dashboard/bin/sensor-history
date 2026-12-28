@@ -1,5 +1,5 @@
 #!/usr/bin/ucode
-// MilkFlint sensor history (procd service milkflint-dashboard, ui feature
+// LinkWRT sensor history (procd service milkflint-dashboard, ui feature
 // "dashboard"). Every INTERVAL seconds it reads the router's temperatures,
 // through the milkflint ubus object so they're named as the dashboard names
 // them, and keeps the last hour in RAM for the milkflint.sensors rpcd

@@ -13,7 +13,7 @@ import type { LiveBand } from './live';
 import { bandOrder, type Impact, MLO_BAND, networkChanged, radarCheckSeconds, type RadioForm, type RadioOptions } from './model';
 import { keyError } from './security';
 
-/** The wifi-iface section MilkFlint creates for its MLO network. */
+/** The wifi-iface section LinkWRT creates for its MLO network. */
 export const MLO_SECTION = 'milkflint_mlo';
 
 /** An MLO network needs at least two links (bands). */
@@ -50,7 +50,7 @@ export type MloErrors = Partial<Record<'ssid' | 'key' | 'radios', string>>;
 /**
  * The MLO network's security, from its `encryption` (as wifi-scripts'
  * iface.uc reads it, with or without a '+cipher'):
- * - wpa3: WPA3 only (MilkFlint's own, and a new one);
+ * - wpa3: WPA3 only (LinkWRT's own, and a new one);
  * - mixed: WPA2 and WPA3, set up by hand: WPA2-only devices join too;
  * - wpa2: a WPA2 password, set up by hand, which MLO can't use: it becomes
  *   WPA3 only once a save needs it (a new password, or turned on);
@@ -89,7 +89,7 @@ function ordered(radios: readonly string[], forms: readonly RadioForm[]): string
 
 /**
  * The MLO network as the wireless config has it: the first wifi-iface with
- * `mlo` set (MilkFlint's own, or one set up by hand), else a new one, off,
+ * `mlo` set (LinkWRT's own, or one set up by hand), else a new one, off,
  * with MLO_DEFAULT_BANDS' radios picked.
  */
 export function mloOf(sections: readonly Section[], forms: readonly RadioForm[]): MloForm {

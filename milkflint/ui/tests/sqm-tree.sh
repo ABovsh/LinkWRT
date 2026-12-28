@@ -1,6 +1,6 @@
 #!/bin/sh
 # sqm-tree.sh DIR: puts sqm-scripts there as the image has them: the version of
-# the pinned packages feed, with MilkFlint's patches. For sqm-scripts.test.ts.
+# the pinned packages feed, with LinkWRT's patches. For sqm-scripts.test.ts.
 set -eu
 
 # net/sqm-scripts/Makefile in the feed at this commit has this

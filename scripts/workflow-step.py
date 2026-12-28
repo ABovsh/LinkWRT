@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Print the shell script of one step of a workflow.
 
-    python3 scripts/workflow-step.py build-firmware.yml "Configure (GL-BE14000)"
+    python3 scripts/workflow-step.py build-firmware.yml "Configure"
 
-build-openwrt.yml runs the feed, configure, build, and image check steps of
+build.yml runs the feed, configure, build, and image check steps of
 build-firmware.yml this way, so both workflows build and check the same image.
 """
 

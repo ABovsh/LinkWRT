@@ -128,7 +128,7 @@ export function BanipPage(): ReactElement {
             <AlertTitle>Not in this firmware</AlertTitle>
             <AlertDescription>
               <p>
-                banIP’s package isn’t installed on this router. MilkFlint’s images include it, off until you turn it on: install
+                banIP’s package isn’t installed on this router. LinkWRT’s images include it, off until you turn it on: install
                 the newest release to get it.
               </p>
               <Button size="sm" variant="outline" className="mt-2" asChild>

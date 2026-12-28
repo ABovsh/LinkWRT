@@ -215,13 +215,13 @@ export function ruleset(c) {
 		nft_set('intercept', z.intercept) +
 		'\tchain dstnat {\n' +
 		'\t\ttype nat hook prerouting priority dstnat - 2; policy accept;\n' +
-		`\t\t${mark} meta l4proto { tcp, udp } th dport 53 iifname @home fib daddr type local counter redirect to :${VPN_DNS_PORT} comment "MilkFlint: VPN devices' lookups to the router go to VPN DNS"\n` +
-		`\t\t${mark} meta l4proto { tcp, udp } th dport 53 iifname @intercept counter redirect to :${VPN_DNS_PORT} comment "MilkFlint: caught lookups from VPN devices go to VPN DNS"\n` +
+		`\t\t${mark} meta l4proto { tcp, udp } th dport 53 iifname @home fib daddr type local counter redirect to :${VPN_DNS_PORT} comment "LinkWRT: VPN devices' lookups to the router go to VPN DNS"\n` +
+		`\t\t${mark} meta l4proto { tcp, udp } th dport 53 iifname @intercept counter redirect to :${VPN_DNS_PORT} comment "LinkWRT: caught lookups from VPN devices go to VPN DNS"\n` +
 		'\t}\n' +
 		'\tchain vpn_out {\n' +
 		'\t\ttype route hook output priority mangle; policy accept;\n' +
 		'\t\tfib daddr type local return\n' +
-		`\t\tmeta skuid ${uid} meta mark set meta mark & 0x0fffffff | ${VPN_MARK} counter comment "MilkFlint: VPN DNS lookups go out through the tunnel"\n` +
+		`\t\tmeta skuid ${uid} meta mark set meta mark & 0x0fffffff | ${VPN_MARK} counter comment "LinkWRT: VPN DNS lookups go out through the tunnel"\n` +
 		'\t}\n' +
 		'}\n';
 };

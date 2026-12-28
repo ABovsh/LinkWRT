@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { call } from '@/lib/ubus';
 
-// MilkFlint's own rpcd plugin (source/feed/milkflint-ui/files/rpcd.uc):
+// LinkWRT's own rpcd plugin (source/feed/milkflint-ui/files/rpcd.uc):
 // every process, as top lists them. CPU time is in clock ticks; two
 // readings make each process's share of the processor (processes/model.ts).
 const processSchema = z.object({

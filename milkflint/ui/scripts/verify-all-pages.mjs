@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Crawl every MilkFlint sidebar route against the mock ubus and verify:
+ * Crawl every LinkWRT sidebar route against the mock ubus and verify:
  * 1. Monokai milk dark defaults cleanly on initial load.
  * 2. Every route renders without errors or Zod/RPC failures at 1440x900 AND 4K (3840x2160).
  * 3. Zero horizontal overflow and proper 4K rem + container scaling on 3840x2160.

@@ -22,8 +22,8 @@ const boardSchema = z.object({
 export type Board = z.output<typeof boardSchema>;
 
 /**
- * The firmware's name, e.g. "MilkFlint 0.1a (OpenWrt 25.12.6) r33311-981c978eff".
- * release.version carries the OpenWrt release under MilkFlint's own number;
+ * The firmware's name, e.g. "LinkWRT 0.1a (OpenWrt 25.12.6) r33311-981c978eff".
+ * release.version carries the OpenWrt release under LinkWRT's own number;
  * release.description (OPENWRT_RELEASE) leaves it out.
  */
 export function firmwareName(release: Board['release']): string | undefined {

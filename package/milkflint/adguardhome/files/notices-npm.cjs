@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// MilkFlint: the licenses of the npm packages AdGuard Home's web interface is
+// LinkWRT: the licenses of the npm packages AdGuard Home's web interface is
 // built from, for its THIRD-PARTY-NOTICES.txt. Reads <client>/package-lock.json
 // (lockfile v2/v3): every package not marked "dev" (devOptional ones are
 // development tools too) is in the production dependency tree, so webpack may

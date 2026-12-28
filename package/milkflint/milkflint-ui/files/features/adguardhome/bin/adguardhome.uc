@@ -1,6 +1,6 @@
-// AdGuard Home on MilkFlint (ui feature "adguardhome"): what the page's
+// AdGuard Home on LinkWRT (ui feature "adguardhome"): what the page's
 // rpcd methods (milkflint.adguardhome) and the monitor (adguardhome-monitor)
-// share. AdGuard Home does the filtering, in its own web interface; MilkFlint
+// share. AdGuard Home does the filtering, in its own web interface; LinkWRT
 // keeps the DNS chain around it:
 //
 //   devices ──53──> redirect ──> AdGuard Home :3053 ──> dnsmasq :53 ──> the DNS page's servers
@@ -11,10 +11,10 @@
 // to AdGuard Home, keeping their address, while it answers, and takes the
 // redirect away when it doesn't (dnsmasq answers them unfiltered meanwhile).
 //
-// MilkFlint writes AdGuard Home's settings the first time (yaml_config) and
+// LinkWRT writes AdGuard Home's settings the first time (yaml_config) and
 // afterwards only the ones the chain needs (repair), with AdGuard Home
 // stopped: it rewrites the whole file each time it starts and whenever its
-// own settings change. MilkFlint reads AdGuard Home over its HTTP API as an
+// own settings change. LinkWRT reads AdGuard Home over its HTTP API as an
 // account of its own (API_USER), whose password only root can read (KEY).
 'use strict';
 
@@ -140,11 +140,11 @@ export function web_address() {
 
 const yq = (s) => '"' + replace(replace(`${s}`, '\\', '\\\\'), '"', '\\"') + '"';
 
-// AdGuard Home's settings as MilkFlint first writes them: what the chain
+// AdGuard Home's settings as LinkWRT first writes them: what the chain
 // needs, safe defaults for the rest, no lists (they're chosen in its own web
 // interface). Anything left out takes AdGuard Home's own default; it writes
 // the whole file out when it starts. o: { user, hash, api_hash, address };
-// user and hash are null when signing in through MilkFlint's router login.
+// user and hash are null when signing in through LinkWRT's router login.
 export function yaml_config(o) {
 	const users = (o.user != null && o.hash != null)
 		? [ `  - name: ${yq(o.user)}`, `    password: ${yq(o.hash)}` ]
@@ -428,10 +428,10 @@ export function yaml_set(text, path, repl) {
 const eq = (a, b) => sprintf('%J', a) == sprintf('%J', b);
 
 // The chain's settings as AdGuard Home's file has them, each one that's not
-// as MilkFlint needs it: { key, have, want: raw value(s) to put back,
+// as LinkWRT needs it: { key, have, want: raw value(s) to put back,
 // breaks: whether lookups or the router suffer (else it's a note), what }.
-// `address`: the web interface's address MilkFlint expects (LAN:3000).
-// `router_login`: whether MilkFlint's router login signs in to AdGuard Home.
+// `address`: the web interface's address LinkWRT expects (LAN:3000).
+// `router_login`: whether LinkWRT's router login signs in to AdGuard Home.
 export function check_settings(tree, address, router_login) {
 	const out = [];
 	const add = (key, have, want, breaks, what) => push(out, { key, have, want, breaks, what });
@@ -473,11 +473,11 @@ export function check_settings(tree, address, router_login) {
 	const users = map(value(tree, 'users') ?? [], (u) => u?.name);
 	if (router_login) {
 		if (!(API_USER in users))
-			add('users.api', null, null, true, 'MilkFlint’s own account in it is gone: anyone on your network can open it, and this page can’t sign you in or show its figures.');
+			add('users.api', null, null, true, 'LinkWRT’s own account in it is gone: anyone on your network can open it, and this page can’t sign you in or show its figures.');
 	}
 	else {
 		if (!(API_USER in users))
-			add('users.api', null, null, false, 'MilkFlint’s own account in it is gone: this page can’t show its figures.');
+			add('users.api', null, null, false, 'LinkWRT’s own account in it is gone: this page can’t show its figures.');
 		if (!length(filter(users, (u) => u != API_USER)))
 			add('users', null, null, true, 'It has no account of yours: anyone on your network can open it. Set a user name and password below.');
 	}
@@ -540,7 +540,7 @@ export function repair_settings(text, fixes, api_hash) {
 };
 
 // The settings with the users replaced: `user` with `hash` (omitted when
-// using MilkFlint's router login), and MilkFlint's own account with
+// using LinkWRT's router login), and LinkWRT's own account with
 // `api_hash` (each other account is dropped). Also sets http.session_ttl to
 // match the login mode (1h for router login, 720h for a password of its own).
 export function set_users(text, user, hash, api_hash) {
@@ -564,9 +564,9 @@ export function set_users(text, user, hash, api_hash) {
 // An AdGuard Home refuses settings in a format newer than it knows (its
 // schema_version: "unknown current schema version N") and doesn't start, so
 // going back to an older version after a newer one rewrote them fails. The
-// formats a step down from which change nothing in MilkFlint's settings, and
+// formats a step down from which change nothing in LinkWRT's settings, and
 // why: going back takes their number down a step.
-//   35 (1.0.0): hosts files off, only for --no-etc-hosts, which MilkFlint's
+//   35 (1.0.0): hosts files off, only for --no-etc-hosts, which LinkWRT's
 //               init never passes
 export const SCHEMA_STEP_DOWN = { '35': 34 };
 
@@ -724,8 +724,8 @@ function http(method, path, body, cookie, secs) {
 	return { status: st ? +st[1] : 0, headers, body: substr(resp, at + 4) };
 }
 
-// A fresh session cookie ("agh_session=...") for MilkFlint's account, without
-// touching MilkFlint's own cached API cookie.
+// A fresh session cookie ("agh_session=...") for LinkWRT's account, without
+// touching LinkWRT's own cached API cookie.
 export function open_session(secs) {
 	const key = trim(readfile(KEY) ?? '');
 	if (key == '')
@@ -741,7 +741,7 @@ export function open_session(secs) {
 	return null;
 };
 
-// End one AdGuard Home web session (best-effort, used on MilkFlint sign-out).
+// End one AdGuard Home web session (best-effort, used on LinkWRT sign-out).
 export function logout_session(cookie, secs) {
 	if (type(cookie) != 'string' || !match(cookie, /^agh_session=[0-9a-fA-F]{32,128}$/s))
 		return false;
@@ -766,7 +766,7 @@ function login(secs) {
 	return c;
 }
 
-// a call to its API as MilkFlint's account: the reply's JSON (true for an
+// a call to its API as LinkWRT's account: the reply's JSON (true for an
 // empty 200), or null. Each read waits up to `secs` (5).
 export function api(method, path, body, secs) {
 	let cookie = trim(readfile(COOKIE) ?? '');
@@ -795,7 +795,7 @@ export function api(method, path, body, secs) {
 // ---- devices sent through the VPN (the VPN client page, wg_out) -------------
 //
 // Their lookups mustn't go out past the tunnel. AdGuard Home knows devices by
-// address only (its own DHCP server isn't on), so MilkFlint keeps a client in
+// address only (its own DHCP server isn't on), so LinkWRT keeps a client in
 // it, VPN_CLIENT, with their addresses (their networks' subnets, or the
 // chosen devices' addresses), whose upstream is a dnsproxy of its own
 // (VPN_PORT, run as VPN_USER by milkflint-adguardhome) whose traffic carries
@@ -813,7 +813,7 @@ export const ROUTER_CLIENT = 'This router (MilkFlint)';
 // Device control's people with SafeSearch on: "Device control: Sam"
 export const DEVCTL_PREFIX = 'Device control: ';
 
-// MilkFlint's own clients, kept up by the monitor (anything else was made in
+// LinkWRT's own clients, kept up by the monitor (anything else was made in
 // AdGuard Home's web interface and is left alone)
 export function own_client(name) {
 	return name in [ VPN_CLIENT, NOVPN_CLIENT, ROUTER_CLIENT ] || index(name ?? '', DEVCTL_PREFIX) == 0;
@@ -976,7 +976,7 @@ export function falls_back(c) {
 	return (c ?? cursor()).get('milkflint', 'adguardhome', 'fallback') == '1';
 };
 
-// Whether AdGuard Home's web interface signs in through MilkFlint's own
+// Whether AdGuard Home's web interface signs in through LinkWRT's own
 // login rather than a separate user name and password
 // (milkflint.adguardhome.router_login): true on a new install (default on);
 // false if AdGuard Home was already set up before this setting existed.

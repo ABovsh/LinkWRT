@@ -2,8 +2,8 @@
 // (/tmp/firmware.bin, uploaded through cgi-io like LuCI does), then start
 // sysupgrade or throw the image away.
 // A firmware can also look for its newest release, and fetch it with the checksum of GitHub.
-// MilkUI only (a package on someone's own OpenWrt): fetch an image that
-// OpenWrt's build service made, and update MilkUI itself.
+// LinkUI only (a package on someone's own OpenWrt): fetch an image that
+// OpenWrt's build service made, and update LinkUI itself.
 'use strict';
 
 import { access, popen, readfile, stat, statvfs, unlink, writefile } from 'fs';
@@ -18,7 +18,7 @@ const UPDATE_STATE = '/tmp/milkflint-addon-update';
 const SERVER = 'https://sysupgrade.openwrt.org';
 // bytes of memory that stay free next to an image
 const SPARE = 16 * 1048576;
-const PROJECT = 'REFFIXX/MilkFlint4';
+const PROJECT = 'REFFIXX/LinkWRT';
 
 function run(cmd) {
 	const fd = popen(cmd + ' 2>&1', 'r');
@@ -85,8 +85,9 @@ function get_image(url, sum, size) {
 // The newest release of this firmware, and its image for this router. Nothing in the answer is
 // trusted: the file has to be one of our own releases, by its address and its name.
 function newest_firmware() {
-	const board = replace(trim(readfile('/tmp/sysinfo/board_name') ?? ''), ',', '_');
-	const running = match(readfile('/etc/openwrt_release') ?? '', /DISTRIB_RELEASE=.([0-9.]+)/)?.[1] ?? '';
+	// glinet,gl-be14000 -> gl-be14000, as in the name of our file
+	const board = match(trim(readfile('/tmp/sysinfo/board_name') ?? ''), /^glinet,(gl-[a-z0-9-]+)$/s)?.[1] ?? '';
+	const running = match(readfile('/etc/openwrt_release') ?? '', /DISTRIB_RELEASE=.([0-9.]+(-beta[0-9]+)?)/)?.[1] ?? '';
 	let answer = null;
 	try {
 		answer = json(run(`curl -fsS -m 15 -H 'Accept: application/vnd.github+json' https://api.github.com/repos/${PROJECT}/releases/latest`).output);
@@ -97,14 +98,13 @@ function newest_firmware() {
 	const tag = answer?.tag_name;
 	if (type(tag) != 'string' || !match(tag, /^v[0-9]+\.[0-9]+\.[0-9]+$/s))
 		return { running, version: null, newer: false, error: 'GitHub does not answer. Is the router online? If it is, try again in a while.' };
-	const from = `https://github.com/${PROJECT}/releases/download/${tag}/`, end = `-${board}-squashfs-sysupgrade.bin`;
+	const from = `https://github.com/${PROJECT}/releases/download/${tag}/`, wanted = `linkwrt-${substr(tag, 1)}-${board}-squashfs-sysupgrade.bin`;
 	const found = { running, version: substr(tag, 1), newer: newer(tag, running), error: '' };
 	for (let a in (type(answer.assets) == 'array') ? answer.assets : []) {
 		if (type(a) != 'object')
 			continue;
-		// GitHub writes the + of a version as %2B
-		const name = `${a.name}`, url = from + replace(name, '+', '%2B'), sum = match(`${a.digest}`, /^sha256:([0-9a-f]{64})$/s)?.[1];
-		if (board != '' && sum && match(name, /^[A-Za-z0-9_.+-]+$/s) && substr(name, -length(end)) == end && replace(`${a.browser_download_url}`, '+', '%2B') == url)
+		const name = `${a.name}`, url = from + name, sum = match(`${a.digest}`, /^sha256:([0-9a-f]{64})$/s)?.[1];
+		if (board != '' && sum && name == wanted && a.browser_download_url == url)
 			return { ...found, image: { name, size: +a.size, url, sha256: sum } };
 	}
 	return { ...found, error: found.newer ? 'The new version has no image for this router yet. Look again later.' : '' };
@@ -196,7 +196,7 @@ return {
 				const status = addon_status();
 				// other sources may fail: what counts is that this one answered
 				return status.available == null && !status.busy
-					? { ...status, error: 'The source of MilkFlint4 does not answer. Is the router online?', output: substr(trim(got.output ?? ''), -600) }
+					? { ...status, error: 'The source of LinkWRT does not answer. Is the router online?', output: substr(trim(got.output ?? ''), -600) }
 					: status;
 			}
 		},

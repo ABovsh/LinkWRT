@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-only
 #
-# MilkFlint: the packages feed's net/adguardhome, changed so that:
+# LinkWRT: the packages feed's net/adguardhome, changed so that:
 # - AdGuard Home is v1.0.3 (source hash verified against the codeload tarball;
 #   its prebuilt frontend archive is not downloaded: the web interface is
 #   built here from client_v2/);
@@ -9,7 +9,7 @@
 #   npm from its lockfile, instead of AdGuardHome_frontend.tar.gz;
 # - its license and the licenses of everything built into it (Go modules and
 #   the npm packages in the web interface) are installed with it;
-# - the init script, its uci settings and the paths are MilkFlint's (files/),
+# - the init script, its uci settings and the paths are LinkWRT's (files/),
 #   and it starts only once turned on (adguardhome.config.enabled).
 #   1.0 removed --host/-h, --port/-p, --no-mem-optimization and --no-etc-hosts.
 #   The web UI (port 3000) and DNS (3053, devices still arrive on 53 via nft)

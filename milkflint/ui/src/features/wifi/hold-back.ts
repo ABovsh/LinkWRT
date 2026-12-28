@@ -4,7 +4,7 @@
 // of traffic: hostapd's he_mu_edca_ac_{be,bk,vi,vo}_timer on the radio, in
 // steps of 8 ms. OpenWrt's own is the longest there is, about 2 seconds, and
 // with the router keeping the air busy a device's sending can then be stuck
-// for a moment at a time. MilkFlint sets the shortest on first boot
+// for a moment at a time. LinkWRT sets the shortest on first boot
 // (uci-defaults.sh); the Wi-Fi driver page offers the two.
 
 /**

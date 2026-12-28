@@ -1,12 +1,12 @@
 #!/bin/sh /etc/rc.common
-# banIP on MilkFlint (ui feature "banip"). banIP itself (/etc/init.d/banip)
+# banIP on LinkWRT (ui feature "banip"). banIP itself (/etc/init.d/banip)
 # does the blocking; this keeps what's around it in step with the router
 # (bin/banip-sync: banIP's own start at boot only while it's on and the
 # router isn't an access point, the update schedule in root's crontab,
 # Remote access's WireGuard ports always let through, the inside networks in
 # its allowlist), and runs the monitor while banIP is on (bin/banip-monitor:
 # its runs, drops and counters for the page; it only reads). Again whenever
-# banIP's, MilkFlint's, the network's or the firewall's settings change.
+# banIP's, LinkWRT's, the network's or the firewall's settings change.
 
 # after banIP's own (95)
 START=96
@@ -22,7 +22,7 @@ wanted() {
 
 start_service() {
 	[ -x /etc/init.d/banip ] || return 0
-	# MilkUI: banIP was here first, and nobody saved its page yet
+	# LinkUI: banIP was here first, and nobody saved its page yet
 	[ "$(uci -q get milkflint.theirs.banip)" != 1 ] || return 0
 	/usr/bin/ucode /usr/libexec/milkflint/banip-sync all
 	wanted || return 0

@@ -572,7 +572,7 @@ function DefaultsSheet({
             <PolicyField
               label="Forward"
               opt="forward"
-              hint="Between zones when no forwarding allows it, the internet to your devices’ IPv6 addresses included. MilkFlint’s default, drop, keeps them silent."
+              hint="Between zones when no forwarding allows it, the internet to your devices’ IPv6 addresses included. LinkWRT’s default, drop, keeps them silent."
               value={f.forward}
               onChange={(p) => {
                 set('forward', p);
@@ -623,7 +623,7 @@ function DefaultsSheet({
               />
               <p className={cn('text-xs', rateError === undefined ? 'text-muted-foreground' : 'text-destructive')}>
                 {rateError ??
-                  `The router accepts this many new connections a second to itself (its pages, SSH, DNS over TCP), and twice as many at once (synflood_burst). fw4 counts them together. Empty is OpenWrt’s ${String(SYN_RATE_FW4)}; MilkFlint sets ${String(SYN_RATE_MILKFLINT)}.`}
+                  `The router accepts this many new connections a second to itself (its pages, SSH, DNS over TCP), and twice as many at once (synflood_burst). fw4 counts them together. Empty is OpenWrt’s ${String(SYN_RATE_FW4)}; LinkWRT sets ${String(SYN_RATE_MILKFLINT)}.`}
               </p>
             </div>
             {toggle(
@@ -636,7 +636,7 @@ function DefaultsSheet({
               'offload',
               'Software flow offloading',
               'flow_offloading',
-              'Established connections take a shortcut through the router: less CPU at high speeds. Smart Queue still shapes them. MilkFlint turns it on.',
+              'Established connections take a shortcut through the router: less CPU at high speeds. Smart Queue still shapes them. LinkWRT turns it on.',
               false,
               <>
                 Once a connection is allowed, later packets skip most firewall and routing work. Recommended: On for home routers.
@@ -991,7 +991,7 @@ export function ZonesTab({
           Your firewall also has {cfg.ipsets > 0 && `${String(cfg.ipsets)} IP set${cfg.ipsets === 1 ? '' : 's'}`}
           {cfg.ipsets > 0 && cfg.includes > 0 && ' and '}
           {cfg.includes > 0 && `${String(cfg.includes)} custom include${cfg.includes === 1 ? '' : 's'}`}; they keep working, but
-          are preserved, but are not editable in this version of MilkFlint.
+          are preserved, but are not editable in this version of LinkWRT.
         </p>
       )}
       {open?.kind === 'zone' && <ZoneSheet zone={open.zone} data={data} onClose={close} onSave={save} />}

@@ -16,62 +16,46 @@ import { PageSearch } from './page-search';
 import { ThemeToggle } from './theme-toggle';
 import { useDecorativeIcons } from '@/lib/presentation';
 
-/** The logo, as in milkflint/logo.svg: a drop, half full of milk, with a smile. */
-const DROP = 'M32 2.4C32 2.4 52.4 29.5 52.4 43A20.4 19.6 0 0 1 11.6 43C11.6 29.5 32 2.4 32 2.4Z';
-const MILK = 'M0 40.6Q8 37.4 16 40.6T32 40.6T48 40.6T64 40.6V66H0Z';
-const SMILE = 'M24.4 51.6Q32 58.6 39.6 51.6';
-/** The number of the router. */
-const NUMBER = 'M33.4 18.6 27 30.2H37M34.2 25V35.4';
+/** The logo, as in milkflint/logo.svg: a green and a cyan link of a chain, with a packet between them. */
+const GREEN = { x: -58, y: -22, width: 76, height: 44, rx: 22 };
+const CYAN = { x: -18, y: -22, width: 76, height: 44, rx: 22 };
 
 export function Logo({ className, ...props }: ComponentProps<'svg'>): ReactElement {
-  const clip = useId();
+  const id = useId();
+  const area = { x: -80, y: -80, width: 160, height: 160 };
   return (
-    <svg viewBox="0 0 64 64" aria-hidden="true" className={cn('size-8', className)} {...props}>
-      <clipPath id={clip}>
-        <path d={DROP} />
-      </clipPath>
-      <path d={DROP} strokeWidth="1.8" strokeLinejoin="round" className="fill-brand-stone stroke-brand-stone" />
-      {/* darker inside than its edge, or the number is hard to read on a dark page */}
-      <path d={DROP} className="fill-black/55" />
-      <path d={MILK} className="fill-brand-milk" clipPath={`url(#${clip})`} />
-      <circle cx="25.6" cy="46.2" r="2" className="fill-black/85" />
-      <circle cx="38.4" cy="46.2" r="2" className="fill-black/85" />
-      <path d={SMILE} fill="none" strokeWidth="2.8" strokeLinecap="round" className="stroke-primary" />
-      {/* MilkUI runs on any router, so its drop has no number */}
-      {!ADDON && (
-        <path
-          d={NUMBER}
-          fill="none"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="stroke-[color-mix(in_oklab,var(--color-primary)_70%,var(--color-brand-milk))]"
-        />
-      )}
+    <svg viewBox="-64 -64 128 128" aria-hidden="true" className={cn('size-8', className)} {...props}>
+      {/* each link goes over the other one once, with a small gap beside it */}
+      <mask id={`${id}g`} maskUnits="userSpaceOnUse" {...area}>
+        <rect {...area} fill="white" />
+        <svg x="-80" y="0" width="160" height="80" viewBox="-80 0 160 80">
+          <rect {...CYAN} fill="none" stroke="black" strokeWidth="21" />
+        </svg>
+      </mask>
+      <mask id={`${id}c`} maskUnits="userSpaceOnUse" {...area}>
+        <rect {...area} fill="white" />
+        <svg x="-80" y="-80" width="160" height="80" viewBox="-80 -80 160 80">
+          <rect {...GREEN} fill="none" stroke="black" strokeWidth="21" />
+        </svg>
+      </mask>
+      <g transform="rotate(-42)" fill="none" strokeWidth="13">
+        <g mask={`url(#${id}g)`}>
+          <rect {...GREEN} className="stroke-brand-green" />
+        </g>
+        <g mask={`url(#${id}c)`}>
+          <rect {...CYAN} className="stroke-brand-cyan" />
+        </g>
+      </g>
+      <circle r="7" className="fill-primary" />
     </svg>
   );
 }
 
-/** MilkFlint's stylized wordmark: tight bold tracking with a primary circle spark over the i in Flint. */
+/** The name: LinkWRT is the firmware, LinkUI the same pages on a firmware of someone else. */
 export function Wordmark({ className }: { className?: string }): ReactElement {
-  if (ADDON) {
-    return (
-      <span className={cn('leading-none font-bold tracking-[-0.042em]', className)}>
-        Milk<span className="text-primary">UI</span>
-      </span>
-    );
-  }
   return (
-    <span className={cn('inline-flex items-baseline leading-none font-bold tracking-[-0.042em]', className)}>
-      <span className="sr-only">MilkFlint</span>
-      <span aria-hidden="true" className="inline-flex items-baseline">
-        MilkFl
-        <span className="relative inline-block">
-          {'\u0131'}
-          <span className="absolute top-[0.07em] left-1/2 size-[0.165em] -translate-x-1/2 rounded-full bg-primary" />
-        </span>
-        nt
-      </span>
+    <span className={cn('leading-none font-bold tracking-[-0.042em]', className)}>
+      Link<span className="text-primary">{ADDON ? 'UI' : 'WRT'}</span>
     </span>
   );
 }
@@ -290,7 +274,7 @@ export function Sidebar({
           </button>
         </div>
         <ThemeToggle />
-        <p className="px-1 text-xs text-sidebar-muted-foreground">{firmwareName(board?.release) ?? 'MilkFlint'}</p>
+        <p className="px-1 text-xs text-sidebar-muted-foreground">{firmwareName(board?.release) ?? 'LinkWRT'}</p>
       </div>
     </div>
   );
@@ -335,7 +319,7 @@ function RebootButton({ className }: { className: string }): ReactElement {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Restart the router?</DialogTitle>
-            <DialogDescription>Internet and Wi-Fi drop for about a minute while MilkFlint restarts.</DialogDescription>
+            <DialogDescription>Internet and Wi-Fi drop for about a minute while LinkWRT restarts.</DialogDescription>
           </DialogHeader>
           {err !== undefined && (
             <p role="alert" className="text-sm text-destructive">

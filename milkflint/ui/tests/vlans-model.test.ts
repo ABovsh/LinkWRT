@@ -42,9 +42,9 @@ function baseInputs(wanDevice = 'wan') {
     wireless: [
       section('wifi-device', 'radio0', { band: '2g' }),
       section('wifi-device', 'radio1', { band: '5g' }),
-      section('wifi-iface', 'main_2g', { device: 'radio0', mode: 'ap', ssid: 'MilkFlint', network: ['lan'] }),
-      section('wifi-iface', 'main_5g', { device: 'radio1', mode: 'ap', ssid: 'MilkFlint', network: ['lan'] }),
-      section('wifi-iface', 'iot_2g', { device: 'radio0', mode: 'ap', ssid: 'MilkFlint-IoT', network: ['lan'] }),
+      section('wifi-iface', 'main_2g', { device: 'radio0', mode: 'ap', ssid: 'LinkWRT', network: ['lan'] }),
+      section('wifi-iface', 'main_5g', { device: 'radio1', mode: 'ap', ssid: 'LinkWRT', network: ['lan'] }),
+      section('wifi-iface', 'iot_2g', { device: 'radio0', mode: 'ap', ssid: 'LinkWRT-IoT', network: ['lan'] }),
     ],
     milkflint: [] as ReturnType<typeof section>[],
     devices: {
@@ -113,7 +113,7 @@ test('saveVlanChanges creates bridge, tagged trunk entry, interface, DHCP, firew
     ipaddr: '192.168.44.1',
     untaggedPorts: ['lan3', 'lan4'],
     taggedPorts: ['lan5'],
-    ssids: ['MilkFlint-IoT::lan'],
+    ssids: ['LinkWRT-IoT::lan'],
     blockWanSubnet: true,
     isolateFromLans: true,
     blockRouterAdmin: true,
@@ -172,7 +172,7 @@ test('deleteVlanChanges safely returns physical ports and Wi-Fi SSIDs back to Ma
   inputs.wireless[4] = section('wifi-iface', 'iot_2g', {
     device: 'radio0',
     mode: 'ap',
-    ssid: 'MilkFlint-IoT',
+    ssid: 'LinkWRT-IoT',
     network: ['vlan44'],
   });
   inputs.milkflint.push(section('vlan', 'vlan44', { label: 'Homelab', vid: '44' }));
@@ -186,7 +186,7 @@ test('deleteVlanChanges safely returns physical ports and Wi-Fi SSIDs back to Ma
 
   const moves = buildPendingChanges(state, { ports: { ['lan6']: 'vlan44' }, ssids: {} });
   assert.ok(moves.some((c) => c.op === 'set' && c.section === 'br_vlan44'));
-  const ssidMoves = buildPendingChanges(state, { ports: {}, ssids: { ['MilkFlint-IoT::vlan44']: 'lan' } });
+  const ssidMoves = buildPendingChanges(state, { ports: {}, ssids: { ['LinkWRT-IoT::vlan44']: 'lan' } });
   assert.deepEqual(ssidMoves, [{ op: 'set', config: 'wireless', section: 'iot_2g', values: { network: 'lan' } }]);
 
   const del = deleteVlanChanges(net44, state);

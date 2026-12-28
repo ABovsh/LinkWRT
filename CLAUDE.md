@@ -7,7 +7,10 @@ One repository for the firmware of all our routers. Build notes: @AGENTS.md
 - Read-only: MilkFlint4, MilkFlint2, MilkBerylAX, MilkBerylBeryl7, MilkBrume2, MilkBeryl,
   MilkUI, GlinetMilkUI. No push, tag, release, issue, comment, setting, deletion, or archive
   there, unless the owner asks for that one thing in a separate message.
-- Both Link repositories are private. Never write their names in a public place.
+- What is pushed here can be read by everyone, now or soon. No address, name, key, serial number,
+  or password of a person's router or home goes in, also not in a commit message or a picture.
+- Do not tell others about LinkWRT or LinkUI (issues, forums, the Milk* repositories) before the
+  owner has.
 - `scripts/hooks/pre-push` blocks other targets. Never go around it.
 
 ## Never without the owner's clear yes
@@ -55,5 +58,5 @@ image does not fit).
   Keep settings works. Renaming those is a step of its own, with an upgrade test.
 
 ## Runner
-- Never `pull_request` on a self-hosted runner, also not while the repository is private.
+- Never `pull_request` on a self-hosted runner: it is a person's own PC.
 - Secrets never go in the repository, a log, or an image.

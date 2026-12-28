@@ -1,6 +1,6 @@
 {
 	"milkflint-dns": {
-		"description": "MilkFlint web interface: DNS",
+		"description": "LinkWRT web interface: DNS",
 		"read": {
 			"ubus": { "milkflint.dns": [ "status" ] },
 			"uci": [ "dhcp", "dnsproxy", "firewall", "milkflint" ]

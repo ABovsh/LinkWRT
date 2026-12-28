@@ -453,7 +453,7 @@ export function DnsPage(): ReactElement {
             const ids = Object.keys(providers) as ProviderId[];
             const [mainTitle, backupTitle] = slotTitles(form.pair);
             const [mainHint, backupHint] = slotHints(form.pair, form.mode, shortName(main));
-            // a DNS program set up outside MilkFlint (ctrld, ...) that devices' lookups reach
+            // a DNS program set up outside LinkWRT (ctrld, ...) that devices' lookups reach
             const outside = status?.outside;
             const now = dnsAnswer(data.form, data.routerIp, aghOn, outside);
             const outsideWarning = outside === undefined ? undefined : outsideNote(outside, data.form.mode);
@@ -476,7 +476,7 @@ export function DnsPage(): ReactElement {
                       <>
                         <Figure>{now.upstream.value}</Figure>
                         {now.upstream.outside === true ? (
-                          <Badge variant="outline">Set up outside MilkFlint</Badge>
+                          <Badge variant="outline">Set up outside LinkWRT</Badge>
                         ) : notRunning ? (
                           <Badge variant="warning">Not running</Badge>
                         ) : now.upstream.encrypted ? (

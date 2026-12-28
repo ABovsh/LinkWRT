@@ -146,7 +146,7 @@ export const ITEMS: Record<ItemKind, string> = {
   logterm: '^[^\\x01-\\x1f\\x7f]{1,200}$',
 };
 
-/** MilkFlint's own banIP settings (milkflint.banip) */
+/** LinkWRT's own banIP settings (milkflint.banip) */
 export const MILKFLINT = {
   schedule: { type: 'enum', default: 'daily', values: ['off', '6h', '12h', 'daily', 'weekly'] },
   time: { type: 'string', default: '04:00', pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' },

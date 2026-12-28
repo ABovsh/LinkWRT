@@ -1,6 +1,6 @@
 {
 	"milkflint-wifi-scan": {
-		"description": "MilkFlint web interface: nearby Wi-Fi networks",
+		"description": "LinkWRT web interface: nearby Wi-Fi networks",
 		"read": {
 			"ubus": { "milkflint.wifiscan": [ "results" ] }
 		},

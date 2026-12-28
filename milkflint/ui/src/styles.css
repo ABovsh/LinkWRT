@@ -83,8 +83,8 @@
   --color-ramp-3: var(--ramp-3);
   --color-ramp-4: var(--ramp-4);
   --color-ramp-5: var(--ramp-5);
-  --color-brand-stone: var(--brand-stone);
-  --color-brand-milk: var(--brand-milk);
+  --color-brand-green: var(--brand-green);
+  --color-brand-cyan: var(--brand-cyan);
 
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);

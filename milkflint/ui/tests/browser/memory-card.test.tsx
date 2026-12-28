@@ -16,7 +16,7 @@ afterEach(async () => {
 const show = (total: number, zram: number, addon: boolean) =>
   render(<MemoryCard memory={{ total, zram, zram_used: 12 }} onDone={() => undefined} addon={addon} />);
 
-test('a small router is offered it, a big one and MilkFlint are not', async () => {
+test('a small router is offered it, a big one and LinkWRT are not', async () => {
   const small = await show(256, 0, true);
   await expect.element(small.getByRole('button', { name: 'Install Compressed memory' })).toBeVisible();
   await cleanup();

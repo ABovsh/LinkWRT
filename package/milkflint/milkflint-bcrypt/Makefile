@@ -16,7 +16,7 @@ endef
 define Package/milkflint-bcrypt/description
   bcrypt < password: prints a bcrypt hash (cost 10) of a password read on
   stdin; bcrypt check HASH < password: whether it matches. Through musl's
-  crypt(). MilkFlint's AdGuard Home page sets AdGuard Home's password with it.
+  crypt(). LinkWRT's AdGuard Home page sets AdGuard Home's password with it.
 endef
 
 define Build/Prepare

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Scheduled tasks are plain lines of root's crontab: the Scheduled tasks page
 # and LuCI's Scheduled Tasks both edit the file, and cron runs it. An older
-# MilkFlint kept them as milkflint.schedule sections, which its own init
+# LinkWRT kept them as milkflint.schedule sections, which its own init
 # script wrote into a marked block of the crontab for a runner script: they
 # become plain lines here, once (a task switched off as a commented-out
 # line), and the block and the sections go. Nothing to do: nothing changes.

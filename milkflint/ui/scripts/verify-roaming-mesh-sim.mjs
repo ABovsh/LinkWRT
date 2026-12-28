@@ -26,7 +26,7 @@ const sid = login.ubus_rpc_session;
 assert(sid?.length === 32, 'session id');
 
 const board = await call(sid, 'system', 'board', {});
-assert(/^25\./.test(board.release.version) || /milkflint/i.test(board.release.distribution), '25.x / MilkFlint gate');
+assert(/^25\./.test(board.release.version) || /milkflint/i.test(board.release.distribution), '25.x / LinkWRT gate');
 
 // --- Roaming apply ---
 await call(sid, 'uci', 'set', {

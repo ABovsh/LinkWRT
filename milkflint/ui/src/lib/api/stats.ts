@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { call } from '@/lib/ubus';
 
-// MilkFlint's own rpcd plugin (source/feed/milkflint-ui/files/rpcd.uc).
+// LinkWRT's own rpcd plugin (source/feed/milkflint-ui/files/rpcd.uc).
 const statsSchema = z.object({
   cpu: z.array(
     z.object({
@@ -81,7 +81,7 @@ export type CakeQdisc = z.output<typeof cakeQdisc>;
 
 export const sqmStatusSchema = z.object({
   qdiscs: z.array(cakeQdisc),
-  /** which CPUs handle the WAN port's packets (MilkFlint's packet steering) */
+  /** which CPUs handle the WAN port's packets (LinkWRT's packet steering) */
   steering: z
     .object({
       cpus: z.number(),

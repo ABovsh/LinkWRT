@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * High-res MilkFlint4 0.5a forum screenshots: serve built UI + rich ubus mock
+ * High-res LinkWRT 0.5a forum screenshots: serve built UI + rich ubus mock
  * shaped like a busy GL-BE14000 on Monokai milk, capture with Playwright.
  *
  * Run from milkflint/ui after `pnpm package` (copies dist → package/.../htdocs):
@@ -53,7 +53,7 @@ function uci(sections) {
 }
 
 const GUESTS = [
-  { id: 'guest', label: 'Visitors', ssid: 'MilkFlint-Guest', key: 'welcome-guests', subnet: 9 },
+  { id: 'guest', label: 'Visitors', ssid: 'LinkWRT-Guest', key: 'welcome-guests', subnet: 9 },
   { id: 'guest2', label: 'Kids', ssid: 'Kids-WiFi', key: 'K7#pQ2!vLm9', subnet: 10 },
 ];
 
@@ -97,17 +97,17 @@ function handle(object, method, params) {
 
   if (key === 'system board') {
     return ok({
-      hostname: 'MilkFlint4',
+      hostname: 'LinkWRT',
       model: 'GL.iNet GL-BE14000',
       board_name: 'glinet,gl-be14000',
       kernel: '6.18.64',
       system: 'ARMv8 Processor rev 0',
       rootfs_type: 'squashfs',
       release: {
-        distribution: 'MilkFlint4',
+        distribution: 'LinkWRT',
         version: '0.5a',
         revision: 'r33311-981c978eff',
-        description: 'MilkFlint4 0.5a',
+        description: 'LinkWRT 0.5a',
       },
     });
   }
@@ -294,7 +294,7 @@ function handle(object, method, params) {
               device: 'radio0',
               mode: 'ap',
               network: ['lan'],
-              ssid: 'MilkFlint',
+              ssid: 'LinkWRT',
               encryption: 'sae-mixed',
               key: 'secret-home-key',
               ieee80211w: '1',
@@ -323,7 +323,7 @@ function handle(object, method, params) {
               device: 'radio1',
               mode: 'ap',
               network: ['lan'],
-              ssid: 'MilkFlint-5G',
+              ssid: 'LinkWRT-5G',
               encryption: 'sae-mixed',
               key: 'secret-home-key',
               ieee80211w: '1',
@@ -351,7 +351,7 @@ function handle(object, method, params) {
               device: 'radio2',
               mode: 'ap',
               network: ['lan'],
-              ssid: 'MilkFlint-6G',
+              ssid: 'LinkWRT-6G',
               encryption: 'sae',
               key: 'secret-home-key',
               ieee80211w: '2',
@@ -437,7 +437,7 @@ function handle(object, method, params) {
             ],
           ]),
           ['lan_wan', 'forwarding', { src: 'lan', dest: 'wan' }],
-          // OpenWrt standard (Allow-Ping disabled — MilkFlint stealth)
+          // OpenWrt standard (Allow-Ping disabled — LinkWRT stealth)
           [
             'allow_dhcp_renew',
             'rule',
@@ -785,7 +785,7 @@ function handle(object, method, params) {
         disabled: false,
         config: { band: '2g', channel: '6', htmode: 'HE40', country: 'US' },
         iwinfo: { phy: 'phy0', htmodes: ht['2g'], channel: 6, frequency: 2437, txpower: 20, noise: -92 },
-        interfaces: [iface('default_radio0', 'phy0-ap0', 'MilkFlint', 'lan')],
+        interfaces: [iface('default_radio0', 'phy0-ap0', 'LinkWRT', 'lan')],
       },
       radio1: {
         up: true,
@@ -793,7 +793,7 @@ function handle(object, method, params) {
         config: { band: '5g', channel: '36', htmode: 'EHT80', country: 'US' },
         iwinfo: { phy: 'phy1', htmodes: ht['5g'], channel: 36, frequency: 5180, txpower: 20, noise: -92 },
         interfaces: [
-          iface('default_radio1', 'phy1-ap0', 'MilkFlint-5G', 'lan'),
+          iface('default_radio1', 'phy1-ap0', 'LinkWRT-5G', 'lan'),
           ...GUESTS.map((g, i) => iface(`guest_ap${i}`, `phy1-ap${i + 1}`, g.ssid, g.id)),
         ],
       },
@@ -802,7 +802,7 @@ function handle(object, method, params) {
         disabled: false,
         config: { band: '6g', channel: '5', htmode: 'EHT80', country: 'US' },
         iwinfo: { phy: 'phy2', htmodes: ht['6g'], channel: 5, frequency: 5975, txpower: 20, noise: -92 },
-        interfaces: [iface('default_radio2', 'phy2-ap0', 'MilkFlint-6G', 'lan')],
+        interfaces: [iface('default_radio2', 'phy2-ap0', 'LinkWRT-6G', 'lan')],
       },
     });
   }
@@ -843,9 +843,9 @@ function handle(object, method, params) {
   if (key === 'iwinfo info') {
     const device = String(params.device ?? '');
     const byPhy = {
-      phy0: { phy: 'phy0', ssid: 'MilkFlint', channel: 6, frequency: 2437, htmode: 'HE40', bitrate: 573_000 },
-      phy1: { phy: 'phy1', ssid: 'MilkFlint-5G', channel: 36, frequency: 5180, htmode: 'EHT80', bitrate: 2_401_000 },
-      phy2: { phy: 'phy2', ssid: 'MilkFlint-6G', channel: 5, frequency: 5975, htmode: 'EHT80', bitrate: 2_881_000 },
+      phy0: { phy: 'phy0', ssid: 'LinkWRT', channel: 6, frequency: 2437, htmode: 'HE40', bitrate: 573_000 },
+      phy1: { phy: 'phy1', ssid: 'LinkWRT-5G', channel: 36, frequency: 5180, htmode: 'EHT80', bitrate: 2_401_000 },
+      phy2: { phy: 'phy2', ssid: 'LinkWRT-6G', channel: 5, frequency: 5975, htmode: 'EHT80', bitrate: 2_881_000 },
     };
     const phy = device.startsWith('phy2') ? 'phy2' : device.startsWith('phy1') ? 'phy1' : 'phy0';
     const base = byPhy[phy];
@@ -1179,7 +1179,7 @@ const browser = await chromium.launch({
 });
 
 /**
- * MilkFlint themes key off data-theme + data-darkmode (not class="dark").
+ * LinkWRT themes key off data-theme + data-darkmode (not class="dark").
  * Seed localStorage before first paint so apply() picks Monokai milk.
  */
 async function preparePage(scheme) {

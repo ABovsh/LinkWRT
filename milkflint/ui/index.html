@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#2d2a2e" />
+    <meta name="theme-color" content="#090c0f" />
     <link rel="icon" href="/milkflint/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/milkflint/favicon.svg" />
     <title>Router</title>
@@ -64,7 +64,7 @@
         var dark =
           scheme === 'light' ? false : scheme === 'dark' ? true : window.matchMedia('(prefers-color-scheme: dark)').matches;
         var root = document.documentElement;
-        root.setAttribute('data-theme', theme && /^[a-z][a-z0-9-]*$/.test(theme) ? theme : 'monokai-milk');
+        root.setAttribute('data-theme', theme && /^[a-z][a-z0-9-]*$/.test(theme) ? theme : 'link');
         root.setAttribute('data-darkmode', dark ? 'true' : 'false');
         // Temporary paint before CSS loads (OS-light browsers otherwise flash white).
         // theme.ts removes #mf-boot-paint once the real theme CSS is applied.
@@ -72,7 +72,7 @@
         boot.id = 'mf-boot-paint';
         boot.textContent =
           'html,body{background-color:' +
-          (dark ? 'oklch(15% 0.016 320)' : 'oklch(97.4% 0.008 320)') +
+          (dark ? 'oklch(15% 0.008 250)' : 'oklch(97.4% 0.004 250)') +
           ';color-scheme:' +
           (dark ? 'dark' : 'light') +
           '}';
@@ -80,7 +80,7 @@
         var meta = document.querySelector('meta[name="color-scheme"]');
         if (meta) meta.setAttribute('content', dark ? 'dark' : 'light dark');
         var themeMeta = document.querySelector('meta[name="theme-color"]');
-        if (themeMeta) themeMeta.setAttribute('content', dark ? '#2d2a2e' : '#faf8f6');
+        if (themeMeta) themeMeta.setAttribute('content', dark ? '#090c0f' : '#f5f7f9');
       })();
     </script>
   </head>

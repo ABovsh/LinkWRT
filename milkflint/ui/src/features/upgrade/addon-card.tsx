@@ -1,4 +1,4 @@
-// MilkUI itself: its version, and a newer one from its signed source.
+// LinkUI itself: its version, and a newer one from its signed source.
 import { CheckCircle2Icon, LoaderCircleIcon, SparklesIcon, TriangleAlertIcon } from 'lucide-react';
 import { type ReactElement, useEffect, useState } from 'react';
 import { z } from 'zod';
@@ -91,13 +91,13 @@ export function AddonCard({
   return (
     <Card>
       <CardHeading
-        title="MilkFlint4"
+        title="LinkWRT"
         description="This interface. It comes from its own signed source, and your settings stay with an update."
       />
       <CardContent className="flex flex-col gap-4">
         {status?.newer === true && status.available !== null && (
-          <Note tone="info" icon={<SparklesIcon />} title={`MilkFlint4 ${addonVersion(status.available)} is out`}>
-            <a href="https://github.com/REFFIXX/MilkUI/releases" target="_blank" rel="noreferrer" className="font-medium link">
+          <Note tone="info" icon={<SparklesIcon />} title={`LinkWRT ${addonVersion(status.available)} is out`}>
+            <a href="https://github.com/REFFIXX/LinkUI/releases" target="_blank" rel="noreferrer" className="font-medium link">
               What is new
             </a>
           </Note>

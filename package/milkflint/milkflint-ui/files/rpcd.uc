@@ -75,7 +75,7 @@ function session_port(dev) {
 	return lsdir(`/sys/class/net/${port}`) == null ? split(port, '.')[0] : port;
 }
 
-// Which CPUs do the network work (MilkFlint's packet steering): the CPUs
+// Which CPUs do the network work (LinkWRT's packet steering): the CPUs
 // the Ethernet receive (mtk_eth NAPI) threads may run on, and the CPUs the
 // packets a port receives are spread over (RPS). `dev` is SQM's WAN device
 // (on a PPPoE line, the port under it).

@@ -141,13 +141,15 @@ export function size_text(bytes) {
 
 // "3.2.10" is newer than "3.2.9"; anything that is not a plain version is not.
 export function newer(a, b) {
-	const x = match(a ?? '', /^v?([0-9]+)\.([0-9]+)\.([0-9]+)$/s), y = match(b ?? '', /^v?([0-9]+)\.([0-9]+)\.([0-9]+)$/s);
+	const form = /^v?([0-9]+)\.([0-9]+)\.([0-9]+)(-beta([0-9]+))?$/s;
+	const x = match(a ?? '', form), y = match(b ?? '', form);
 	if (!x || !y)
 		return false;
 	for (let i = 1; i <= 3; i++)
 		if (+x[i] != +y[i])
 			return +x[i] > +y[i];
-	return false;
+	// 4.0.0-beta1, 4.0.0-beta2, 4.0.0
+	return y[4] != null && (x[4] == null || +x[5] > +y[5]);
 };
 
 export function mac_ok(mac) {

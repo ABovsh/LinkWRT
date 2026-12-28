@@ -1,6 +1,6 @@
 {
 	"milkflint-themes": {
-		"description": "MilkFlint web interface: themes",
+		"description": "LinkWRT web interface: themes",
 		"read": {
 			"ubus": { "milkflint.themes": [ "get" ] }
 		},

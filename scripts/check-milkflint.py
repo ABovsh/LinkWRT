@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static gate for MilkFlint wiring. No firmware build.
+"""Static gate for LinkWRT wiring. No firmware build.
 
 Catches the misses that compiled and still shipped:
 
@@ -32,12 +32,15 @@ The known 2.1.x fixes are locked as source contracts at the bottom.
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# the router that is built: a folder in targets/
+BOARD = os.environ.get("LINKWRT_BOARD", "gl-be14000")
 PKG = ROOT / "package" / "milkflint"
 UI = ROOT / "milkflint" / "ui" / "src"
 
@@ -403,7 +406,7 @@ def module_exports(text: str) -> set[str]:
 
 
 def import_problems(text: str, exports: dict[str, set[str]]) -> list[str]:
-    """Names a script takes from a MilkFlint module that the module does not export."""
+    """Names a script takes from a LinkWRT module that the module does not export."""
     found: list[str] = []
     for clause, target in re.findall(
         r"\bimport\s+(\*\s*as\s+\w+|\{[^}]*\})\s*from\s*'/usr/libexec/milkflint/([^']+)'", text
@@ -775,7 +778,7 @@ def device_profile_packages() -> set[str]:
 
 def enabled_packages() -> set[str]:
     names: set[str] = set()
-    for line in (ROOT / "milkflint" / "diffconfig").read_text().splitlines():
+    for line in (ROOT / "targets" / BOARD / "diffconfig").read_text().splitlines():
         match = re.match(r"^CONFIG_PACKAGE_([A-Za-z0-9+-]+)=y\s*$", line)
         if match and "_" not in match.group(1):
             names.add(match.group(1))
@@ -800,9 +803,9 @@ def boot_disabled() -> set[str]:
 
 def boot_policy() -> dict[str, str]:
     policy: dict[str, str] = {}
-    path = ROOT / "milkflint" / "boot-policy.txt"
+    path = ROOT / "targets" / BOARD / "boot-policy.txt"
     if not path.is_file():
-        fail("milkflint/boot-policy.txt is missing")
+        fail("targets/gl-be14000/boot-policy.txt is missing")
         return policy
     for lineno, raw in enumerate(path.read_text().splitlines(), 1):
         line = raw.split("#", 1)[0].strip()
@@ -810,7 +813,7 @@ def boot_policy() -> dict[str, str]:
             continue
         parts = line.split()
         if len(parts) != 2 or parts[1] not in {"on", "off"}:
-            fail(f"milkflint/boot-policy.txt:{lineno}: expected `name on` or `name off`")
+            fail(f"targets/gl-be14000/boot-policy.txt:{lineno}: expected `name on` or `name off`")
             continue
         policy[parts[0]] = parts[1]
     return policy
@@ -827,7 +830,7 @@ def check_image_packages() -> None:
         record = records.get(name)
         if record is None:
             fail(
-                f"milkflint/diffconfig selects {name} with no makefile in this tree "
+                f"targets/gl-be14000/diffconfig selects {name} with no makefile in this tree "
                 "or milkflint/feed-packages.mk"
             )
             continue
@@ -835,18 +838,18 @@ def check_image_packages() -> None:
             if kmod not in enabled:
                 fail(
                     f"{name} depends on {kmod}, which is not CONFIG_PACKAGE_{kmod}=y "
-                    "in milkflint/diffconfig"
+                    "in targets/gl-be14000/diffconfig"
                 )
         for init in sorted(record["inits"]):
             mode = policy.get(init)
             if mode is None:
                 fail(
                     f"{name} installs init script {init}; add `{init} on` or `{init} off` "
-                    "to milkflint/boot-policy.txt"
+                    "to targets/gl-be14000/boot-policy.txt"
                 )
             elif mode == "off" and init not in disabled:
                 fail(
-                    f"{init} is off in milkflint/boot-policy.txt, and a prepare_rootfs "
+                    f"{init} is off in targets/gl-be14000/boot-policy.txt, and a prepare_rootfs "
                     "call in include/image.mk or package/Makefile does not disable it"
                 )
     for name in sorted(device_profile_packages() - enabled):
@@ -859,21 +862,21 @@ def check_image_packages() -> None:
             if policy.get(init) is None:
                 fail(
                     f"{name} is in the GL-BE14000 device profile and installs init script "
-                    f"{init}; add `{init} on` or `{init} off` to milkflint/boot-policy.txt"
+                    f"{init}; add `{init} on` or `{init} off` to targets/gl-be14000/boot-policy.txt"
                 )
     for init, mode in sorted(policy.items()):
         if mode == "off" and init not in disabled:
             fail(
-                f"{init} is off in milkflint/boot-policy.txt, and a prepare_rootfs "
+                f"{init} is off in targets/gl-be14000/boot-policy.txt, and a prepare_rootfs "
                 "call in include/image.mk or package/Makefile does not disable it"
             )
 
 
 def check_version() -> None:
-    diff = (ROOT / "milkflint" / "diffconfig").read_text()
+    diff = (ROOT / "targets" / BOARD / "diffconfig").read_text()
     match = re.search(r'^CONFIG_VERSION_NUMBER="([^"]+)"', diff, re.M)
     if match is None:
-        fail("milkflint/diffconfig has no CONFIG_VERSION_NUMBER")
+        fail("targets/gl-be14000/diffconfig has no CONFIG_VERSION_NUMBER")
         return
     notes = ROOT / "docs" / f"RELEASE-{match.group(1)}.md"
     if not notes.is_file():
@@ -974,7 +977,7 @@ def check_vm_tests() -> None:
 
 def check_release_gate() -> None:
     """A release has to wait for the test in the VM, the router tests, and the packet tests."""
-    for name, job in {"build-openwrt.yml": "release", "build-firmware.yml": "publish"}.items():
+    for name, job in {"build.yml": "release"}.items():
         for test in release_without(strip_hash_comments((ROOT / ".github/workflows" / name).read_text()), job):
             fail(f".github/workflows/{name}: the {job} job must need {test}, which uses {test}.yml")
 
@@ -1008,7 +1011,7 @@ def check_undo() -> None:
 
 
 def check_milkui() -> None:
-    """MilkUI, the package for someone's own OpenWrt, is made from this source (milkflint/milkui).
+    """LinkUI, the package for someone's own OpenWrt, is made from this source (milkflint/milkui).
 
     What it does otherwise hangs on two files that only its package has. In a firmware they would
     turn off the fan's own temperatures and the start page.
@@ -1022,7 +1025,7 @@ def check_milkui() -> None:
     package = ROOT / "package/milkflint/milkflint-ui"
     for name in ("addon", "start-page"):
         if any(path.name == name for path in package.rglob(name)) or f"milkflint/{name}" in (package / "Makefile").read_text():
-            fail(f"package/milkflint/milkflint-ui: {name} is only for the package of MilkUI, never for a firmware")
+            fail(f"package/milkflint/milkflint-ui: {name} is only for the package of LinkUI, never for a firmware")
     if "VITE_ADDON" in "".join(p.read_text() for p in (ROOT / "milkflint/ui").glob("*.*") if p.is_file() and p.suffix in {".ts", ".json"}):
         fail("milkflint/ui: only milkflint/milkui/build.py sets VITE_ADDON")
 
@@ -1055,13 +1058,13 @@ def check_boot_policy_rcd() -> None:
 
 
 def check_apk_feeds_and_footstrap() -> None:
-    diff = (ROOT / "milkflint" / "diffconfig").read_text()
+    diff = (ROOT / "targets" / BOARD / "diffconfig").read_text()
     if 'CONFIG_FEED_burrow=m' not in diff:
-        fail("milkflint/diffconfig must set CONFIG_FEED_burrow=m so apk does not fetch a missing OpenWrt burrow index")
+        fail("targets/gl-be14000/diffconfig must set CONFIG_FEED_burrow=m so apk does not fetch a missing OpenWrt burrow index")
     if 'CONFIG_FEED_logviewer=m' not in diff:
-        fail("milkflint/diffconfig must set CONFIG_FEED_logviewer=m so apk does not fetch a missing firewall-log index")
+        fail("targets/gl-be14000/diffconfig must set CONFIG_FEED_logviewer=m so apk does not fetch a missing firewall-log index")
     if 'CONFIG_PACKAGE_openwrt-keyring=y' not in diff:
-        fail("milkflint/diffconfig must install openwrt-keyring so snapshot apk indexes are trusted")
+        fail("targets/gl-be14000/diffconfig must install openwrt-keyring so snapshot apk indexes are trusted")
     postinst = (ROOT / "package/milkflint/milkflint-ui/Makefile").read_text()
     if "fs-axes.js" in postinst:
         fail("milkflint-ui still installs fs-axes.js, which calls prefs.listAxis and breaks the LuCI Footstrap page")
@@ -1313,7 +1316,7 @@ def check_wifi_makefiles_and_pins() -> None:
 
 
 def check_firmware_build_config() -> None:
-    diff = (ROOT / "milkflint" / "diffconfig").read_text()
+    diff = (ROOT / "targets" / BOARD / "diffconfig").read_text()
     for opt in (
         "CONFIG_DEVEL=y",
         "CONFIG_AUTOREMOVE=y",
@@ -1327,7 +1330,7 @@ def check_firmware_build_config() -> None:
         "CONFIG_PACKAGE_wpad-mbedtls=y",
     ):
         if opt not in diff.splitlines():
-            fail(f"milkflint/diffconfig must set {opt}")
+            fail(f"targets/gl-be14000/diffconfig must set {opt}")
     workflow = (ROOT / ".github/workflows/build-firmware.yml").read_text()
     if "path: .ccache" not in workflow:
         fail(".github/workflows/build-firmware.yml must cache OpenWrt's .ccache directory")

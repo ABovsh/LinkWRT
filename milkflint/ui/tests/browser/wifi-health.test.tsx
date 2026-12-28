@@ -16,7 +16,7 @@ const sampleData: Api.WifiHealthData = {
       {
         name: 'default_radio1',
         device: 'radio1',
-        ssid: 'MilkFlint',
+        ssid: 'LinkWRT',
         disabled: false,
         ieee80211r: true,
         ieee80211k: true,
@@ -25,7 +25,7 @@ const sampleData: Api.WifiHealthData = {
         ft_over_ds: true,
       },
     ],
-    neighbors: [{ bssid: 'aa:bb:cc:dd:ee:01', ssid: 'MilkFlint', freq: 5180, signal: -64, load: 12, roam_events: 2 }],
+    neighbors: [{ bssid: 'aa:bb:cc:dd:ee:01', ssid: 'LinkWRT', freq: 5180, signal: -64, load: 12, roam_events: 2 }],
     mesh: {
       installed: true,
       running: true,
@@ -53,7 +53,7 @@ const sampleData: Api.WifiHealthData = {
       mac: '11:22:33:44:55:66',
       name: 'Hallway-Phone',
       ip: '192.168.1.42',
-      ssid: 'MilkFlint',
+      ssid: 'LinkWRT',
       band: '5 GHz',
       ifname: 'phy1-ap0',
       signal: -77,

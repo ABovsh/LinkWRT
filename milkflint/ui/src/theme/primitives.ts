@@ -93,7 +93,7 @@ export const sky = ramp(240, {
   950: [22, 0.045],
 } as const);
 
-/** Warm paper greys (Honey milk): MilkFlint's original surfaces, text and lines. */
+/** Warm paper greys (Honey milk): LinkWRT's original surfaces, text and lines. */
 export const paper = ramp(95, {
   0: [98.5, 0.005],
   50: [96.7, 0.007],
@@ -117,7 +117,7 @@ export const paper = ramp(95, {
   975: [15, 0.004],
 } as const);
 
-/** Rust (Honey milk's action colour): MilkFlint's original accent. */
+/** Rust (Honey milk's action colour): LinkWRT's original accent. */
 export const rust = ramp(40, {
   50: [96.5, 0.02],
   100: [92.5, 0.04],
@@ -161,8 +161,8 @@ export const honeySeries = {
   wine: { light: 'oklch(36.5% 0.13 4)', dark: 'oklch(62% 0.115 341)' },
 } as const;
 
-/** The logo as drawn (milkflint/logo.svg): Monokai charcoal + milk (+ pink 4). */
-export const logo = { stone: '#2d2a2e', stoneOnDark: '#727072', milk: '#fcfcfa', pink: '#ff6188' } as const;
+/** The two links of the logo (milkflint/logo.svg), darker on a light page. */
+export const logo = { light: { green: '#7fb51c', cyan: '#2fb4cf' }, dark: { green: '#a6e22e', cyan: '#66d9ef' } } as const;
 
 /** Font lists. The system ones cost the router nothing to serve. */
 export const fonts = {

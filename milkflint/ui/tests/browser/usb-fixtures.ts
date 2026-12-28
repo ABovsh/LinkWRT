@@ -70,7 +70,7 @@ export const formatting = (more: Partial<FormatStatus> = {}): FormatStatus => ({
 });
 
 export const status = (more: Partial<UsbStatus>): UsbStatus => ({
-  host: 'MilkFlint4',
+  host: 'LinkWRT',
   disks: [disk],
   absent: [],
   shares: [],

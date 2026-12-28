@@ -1,11 +1,15 @@
-name: Build OpenWrt (self-hosted)
+name: Build LinkWRT
 
-# Builds the GL-BE14000 firmware on our own runner, in a tree that stays between
-# runs, so only what changed is compiled again. A push to main uploads the
-# firmware as an artifact. A v* tag also publishes the GitHub release.
+# Builds the firmware of every router in targets/ on our own runner, one after another.
+# Each router has a tree of its own that stays between runs, so only what changed is
+# compiled again.
+#   main, or by hand   the images are artifacts of the run. Nothing is published.
+#   v4.0.0-beta1       a pre-release
+#   v4.0.0             the latest release
+# A release has every router or does not happen, and scripts/linkwrt.py checks its files.
 #
-# Never add pull_request here: this repository is public, and the runner is a
-# person's own PC. The release job has the write token and does not run there.
+# Never add pull_request here: the runner is a person's own PC. The release job has the
+# write token and does not run there.
 on:
   push:
     branches:
@@ -16,11 +20,9 @@ on:
     # for a tag, so a release always builds.
     paths-ignore:
       - .claude/**
-      - .cursor/**
       - .github/ISSUE_TEMPLATE/**
       - .github/pull_request_template.md
       - .github/workflows/check.yml
-      - .github/workflows/milkui.yml
       - .github/workflows/network-tests.yml
       - .github/workflows/router-tests.yml
       - AGENTS.md
@@ -49,6 +51,37 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # A copy of this repository builds and publishes nothing.
+  guard:
+    name: Guards
+    runs-on: ubuntu-latest
+    outputs:
+      kind: ${{ steps.kind.outputs.kind }}
+      boards: ${{ steps.kind.outputs.boards }}
+    steps:
+      - name: Only in REFFIXX/LinkWRT
+        run: |
+          if [ "$GITHUB_REPOSITORY" != REFFIXX/LinkWRT ]; then
+            echo "::error::This builds and publishes only in REFFIXX/LinkWRT, not in $GITHUB_REPOSITORY"
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: The firmware looks for updates only here
+        run: |
+          python3 scripts/linkwrt.py --self-test
+          python3 scripts/linkwrt.py source
+
+      - name: What this run makes
+        id: kind
+        run: |
+          kind=artifact
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then kind=$(python3 scripts/linkwrt.py tag "$GITHUB_REF_NAME"); fi
+          echo "kind=$kind" >> "$GITHUB_OUTPUT"
+          echo "boards=$(python3 scripts/linkwrt.py boards)" >> "$GITHUB_OUTPUT"
+
   # A release pushes main and its tag together. The run of the tag builds and
   # tests that commit, so the run of main has nothing to add.
   plan:
@@ -70,9 +103,16 @@ jobs:
           echo "build=$build" >> "$GITHUB_OUTPUT"
 
   build:
-    name: Build glinet_gl-be14000
-    needs: plan
-    if: github.repository == 'REFFIXX/MilkFlint4' && needs.plan.outputs.build == 'true'
+    name: Build ${{ matrix.board }}
+    needs: [guard, plan]
+    if: github.repository == 'REFFIXX/LinkWRT' && needs.plan.outputs.build == 'true'
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        board: ${{ fromJSON(needs.guard.outputs.boards) }}
+    env:
+      LINKWRT_BOARD: ${{ matrix.board }}
     runs-on: [self-hosted, linux, x64, openwrt]
     timeout-minutes: 720
     defaults:
@@ -92,9 +132,9 @@ jobs:
       - name: Version, notes, and tag agree
         run: |
           python3 scripts/release-prep.py --check
-          cfg=$(sed -n 's/^CONFIG_VERSION_NUMBER="\([^"]*\)"/\1/p' milkflint/diffconfig)
+          cfg=$(sed -n 's/^CONFIG_VERSION_NUMBER="\([^"]*\)"/\1/p' "targets/$LINKWRT_BOARD/diffconfig")
           if [[ "$GITHUB_REF" == refs/tags/v* && "${GITHUB_REF_NAME#v}" != "$cfg" ]]; then
-            echo "::error::Tag ${GITHUB_REF_NAME} does not match CONFIG_VERSION_NUMBER=${cfg} in milkflint/diffconfig"
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match CONFIG_VERSION_NUMBER=${cfg} in "targets/$LINKWRT_BOARD/diffconfig""
             exit 1
           fi
 
@@ -103,7 +143,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/upstream-watch.py
 
-      - name: Wait for a build of MilkFlint2 on this PC
+      - name: Wait for another build on this PC
         run: scripts/wait-for-pc.sh
 
       # git writes only the files that changed, so make sees what is new
@@ -111,35 +151,36 @@ jobs:
         env:
           CLEAN: ${{ inputs.clean }}
         run: |
-          tree="$HOME/openwrt-build"
-          cache="$HOME/openwrt-cache"
+          tree="$HOME/linkwrt-build/$LINKWRT_BOARD"
+          cache="$HOME/linkwrt-cache"
+          own="$cache/$LINKWRT_BOARD"
           echo "TREE=$tree" >> "$GITHUB_ENV"
-          mkdir -p "$tree" "$cache/dl" "$cache/ccache"
+          mkdir -p "$tree" "$cache/dl" "$own/ccache"
           cd "$tree"
           [ -d .git ] || git init -q
           git fetch -q --no-tags "$GITHUB_WORKSPACE" HEAD
           git checkout -q -f --detach FETCH_HEAD
           git clean -q -fd
           # OpenWrt always uses .ccache in its own tree, whatever CCACHE_DIR says
-          for link in dl:dl .ccache:ccache; do
+          for link in "dl:dl" ".ccache:$LINKWRT_BOARD/ccache"; do
             if [ -e "${link%%:*}" ] && [ ! -L "${link%%:*}" ]; then
               echo "::error::$tree/${link%%:*} is a real folder. Move it to $cache/${link#*:} first."
               exit 1
             fi
             ln -sfn "$cache/${link#*:}" "${link%%:*}"
           done
-          CCACHE_DIR="$cache/ccache" ccache -M 20G
+          CCACHE_DIR="$own/ccache" ccache -M 20G
           # nothing of an older build may end up in this image. A release, and a
           # run that asks for it, also compiles everything again.
           rm -rf files bin/targets
           # A tag on the commit that was just built from nothing needs no second time.
-          if [ "$CLEAN" = true ] || { [[ "$GITHUB_REF" == refs/tags/v* ]] && [ "$(cat "$cache/clean-commit" 2>/dev/null)" != "$GITHUB_SHA" ]; }; then
+          if [ "$CLEAN" = true ] || { [[ "$GITHUB_REF" == refs/tags/v* ]] && [ "$(cat "$own/clean-commit" 2>/dev/null)" != "$GITHUB_SHA" ]; }; then
             rm -rf bin build_dir staging_dir tmp
           fi
           if [ ! -e build_dir ] && [ ! -e staging_dir ]; then
-            echo "$GITHUB_SHA" > "$cache/clean-commit"
-          elif [ "$(cat "$cache/clean-commit" 2>/dev/null)" != "$GITHUB_SHA" ]; then
-            rm -f "$cache/clean-commit"
+            echo "$GITHUB_SHA" > "$own/clean-commit"
+          elif [ "$(cat "$own/clean-commit" 2>/dev/null)" != "$GITHUB_SHA" ]; then
+            rm -f "$own/clean-commit"
           fi
           # the feed step patches and moves these; put them back as they were
           for feed in feeds/*/; do
@@ -158,7 +199,7 @@ jobs:
           cd "$TREE"
           export GITHUB_WORKSPACE="$TREE"
           case "$PATH" in *" "*) echo "::error::PATH has a space: $PATH"; exit 1 ;; esac
-          for step in "Feeds (packages / luci / …)" "Bundle offline GeoIP + ASN (DB-IP Lite, CC BY 4.0)" "Configure (GL-BE14000)"; do
+          for step in "Feeds (packages / luci / …)" "Bundle offline GeoIP + ASN (DB-IP Lite, CC BY 4.0)" "Configure"; do
             echo "::group::$step"
             python3 scripts/workflow-step.py build-firmware.yml "$step" > "$RUNNER_TEMP/step.sh"
             bash -eo pipefail "$RUNNER_TEMP/step.sh"
@@ -188,36 +229,30 @@ jobs:
         if: failure() && steps.build.outcome == 'failure'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: openwrt-build-log
+          name: build-log-${{ matrix.board }}
           path: ${{ runner.temp }}/build.log
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Collect the firmware and sha256sums.txt
+      - name: Collect the firmware, with the names of a release
         run: |
-          rm -rf out && mkdir out
-          shopt -s nullglob
-          bins=("$TREE"/bin/targets/mediatek/filogic/*glinet_gl-be14000*.bin)
-          if [ ${#bins[@]} -eq 0 ]; then
-            echo "::error::No glinet_gl-be14000 images under bin/targets/mediatek/filogic/"
-            exit 1
-          fi
-          cp -v "${bins[@]}" out/
-          cd out
-          sha256sum -- *.bin | tee sha256sums.txt
+          rm -rf out
+          cfg=$(sed -n 's/^CONFIG_VERSION_NUMBER="\([^"]*\)"/\1/p' "targets/$LINKWRT_BOARD/diffconfig")
+          python3 scripts/linkwrt.py collect "$LINKWRT_BOARD" "$cfg" "$TREE/bin/targets/mediatek/filogic" out
+          ls -l out
 
       - name: Upload the firmware
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: openwrt-gl-be14000
+          name: firmware-${{ matrix.board }}
           path: out/*
           if-no-files-found: error
 
   # every feature on in a virtual machine, a restart, and an upgrade
   vm-test:
     name: VM test
-    needs: plan
-    if: github.repository == 'REFFIXX/MilkFlint4' && needs.plan.outputs.build == 'true'
+    needs: [guard, plan]
+    if: github.repository == 'REFFIXX/LinkWRT' && needs.plan.outputs.build == 'true'
     uses: ./.github/workflows/vm-test.yml
 
   # the router's plugins, and real packets through its firewall
@@ -233,8 +268,8 @@ jobs:
 
   release:
     name: Publish release
-    needs: [build, vm-test, router-tests, network-tests]
-    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [guard, build, vm-test, router-tests, network-tests]
+    if: github.repository == 'REFFIXX/LinkWRT' && startsWith(github.ref, 'refs/tags/v') && contains(fromJSON('["beta", "release"]'), needs.guard.outputs.kind)
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -253,18 +288,24 @@ jobs:
       - name: Download the firmware
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: openwrt-gl-be14000
+          pattern: firmware-*
+          merge-multiple: true
           path: out
 
       - name: Check the files and find the notes
         id: rel
         run: |
+          version=${GITHUB_REF_NAME#v}
+          # every router, the right names, nothing else; then it writes sha256sums.txt
+          python3 scripts/linkwrt.py release "$version" out
           (cd out && sha256sum -c sha256sums.txt)
-          notes="docs/RELEASE-${GITHUB_REF_NAME#v}.md"
+          notes="docs/RELEASE-${version%%-*}.md"
           test -f "$notes"
           echo "notes=$notes" >> "$GITHUB_OUTPUT"
 
+      # GitHub signs for a private repository only on a paid plan
       - name: Sign where the firmware comes from
+        if: ${{ !github.event.repository.private }}
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: out/*.bin
@@ -272,10 +313,11 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
-          name: MilkFlint4 ${{ github.ref_name }}
+          name: LinkWRT ${{ github.ref_name }}
           body_path: ${{ steps.rel.outputs.notes }}
           files: |
             out/*.bin
             out/sha256sums.txt
           fail_on_unmatched_files: true
-          make_latest: true
+          prerelease: ${{ needs.guard.outputs.kind != 'release' }}
+          make_latest: ${{ needs.guard.outputs.kind == 'release' }}

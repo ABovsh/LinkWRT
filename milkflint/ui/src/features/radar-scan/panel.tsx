@@ -530,7 +530,7 @@ export function RadarScanPanel(): ReactElement {
             <p className="text-sm text-muted-foreground">Reading them…</p>
           ) : reports.data === null ? (
             <p className="text-sm text-muted-foreground">
-              This Wi-Fi driver doesn’t keep them (MilkFlint’s own driver does): radar is still detected and logged, without the
+              This Wi-Fi driver doesn’t keep them (LinkWRT’s own driver does): radar is still detected and logged, without the
               details.
             </p>
           ) : reports.data.length === 0 ? (
@@ -558,7 +558,7 @@ export function RadarScanPanel(): ReactElement {
               The router listens for radar on {chosen.length === 1 ? 'one block' : `${String(chosen.length)} blocks`},{' '}
               {minutes(plan.ok ? seconds : 0)} each, with the 5 GHz network off. Devices on it lose it until the scan ends; if
               this browser is one of them, the page catches up afterwards. You can stop the scan early. Hearing radar (or a false
-              detect) puts those channels off limits for about 30 minutes; if that includes your home channel, MilkFlint moves 5
+              detect) puts those channels off limits for about 30 minutes; if that includes your home channel, LinkWRT moves 5
               GHz to channel 36 so the band returns.
             </DialogDescription>
           </DialogHeader>

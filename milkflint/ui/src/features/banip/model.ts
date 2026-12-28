@@ -394,7 +394,7 @@ export function formatEntry(value: string, comment?: string | null): string {
   return comment !== undefined && comment !== null && comment !== '' ? `${value.padEnd(45)}# ${comment}` : value;
 }
 
-/** Who keeps a line up: MilkFlint (the inside networks), banIP (the uplink, looked-up names, the log monitor) or you. */
+/** Who keeps a line up: LinkWRT (the inside networks), banIP (the uplink, looked-up names, the log monitor) or you. */
 export function lineOwner(comment: string | null | undefined): 'milkflint' | 'uplink' | 'lookup' | 'monitor' | 'you' {
   const c = comment ?? '';
   if (c.startsWith('milkflint: ')) return 'milkflint';

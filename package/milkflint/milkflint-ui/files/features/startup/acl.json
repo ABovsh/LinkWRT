@@ -1,6 +1,6 @@
 {
 	"milkflint-startup": {
-		"description": "MilkFlint web interface: Startup (init.d services and /etc/rc.local)",
+		"description": "LinkWRT web interface: Startup (init.d services and /etc/rc.local)",
 		"read": {
 			"ubus": { "milkflint.startup": [ "list", "rc_local" ] }
 		},

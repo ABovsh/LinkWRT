@@ -1,4 +1,4 @@
-# MilkFlint: a radio's multi-user (OFDMA / MU-MIMO) flags
+# LinkWRT: a radio's multi-user (OFDMA / MU-MIMO) flags
 # (milkflint.wifi.muru_<band>_*, the Wi-Fi driver page) for the Wi-Fi driver,
 # on every radio as it appears: at boot, or when the driver loads again.
 # Nothing to do with none set: the driver starts with downlink on and uplink

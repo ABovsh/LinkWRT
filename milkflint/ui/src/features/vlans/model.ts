@@ -1,4 +1,4 @@
-// VLAN networks & physical port / Wi-Fi binding model for MilkFlint4.
+// VLAN networks & physical port / Wi-Fi binding model for LinkWRT.
 // Each custom VLAN uses a dedicated Linux bridge (br-vlan<vid>) with:
 //   - untagged access ports directly in `ports` (e.g. `lan4`)
 //   - optional 802.1Q tagged trunk ports as `<port>.<vid>` (e.g. `lan3.44`)
@@ -984,7 +984,7 @@ function ensureFirewallForVlan(d: VlanDraft, id: string, zoneName: string, state
       });
     }
   } else {
-    // Only delete MilkFlint's own VLAN rules; never remove guest_dhcp/guest_dns or user-created rules.
+    // Only delete LinkWRT's own VLAN rules; never remove guest_dhcp/guest_dns or user-created rules.
     if (ownedDhcp !== undefined) changes.push({ op: 'delete', config: 'firewall', section: ownedDhcp['.name'] });
     if (ownedDns !== undefined) changes.push({ op: 'delete', config: 'firewall', section: ownedDns['.name'] });
   }

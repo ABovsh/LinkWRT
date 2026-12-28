@@ -1,6 +1,6 @@
 {
 	"milkflint-mwan3": {
-		"description": "MilkFlint web interface: Multi-WAN (mwan3) status, policy, and service management",
+		"description": "LinkWRT web interface: Multi-WAN (mwan3) status, policy, and service management",
 		"read": {
 			"ubus": {
 				"mwan3": [ "status" ],

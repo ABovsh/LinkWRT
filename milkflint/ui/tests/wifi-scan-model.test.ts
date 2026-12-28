@@ -253,7 +253,7 @@ test('a network with one of this router’s Wi-Fi names is told apart, on any ba
   assert.equal(a.sameName, 1);
 });
 
-test('one loud neighbour is worse than many faint ones: by power, not by count (MilkUI issue 11)', () => {
+test('one loud neighbour is worse than many faint ones: by power, not by count (LinkUI issue 11)', () => {
   // what a router heard: channel 1 with two of about -54, 11 with one of -43, 6 with a wide one beside it
   const nets = [
     heard('2g', 1, -53),

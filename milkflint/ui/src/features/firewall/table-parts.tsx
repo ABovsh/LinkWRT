@@ -64,7 +64,7 @@ export function OffBadge(): ReactElement {
   );
 }
 
-/** Who made a row: OpenWrt (its standard rules) or another MilkFlint page (a link to it). */
+/** Who made a row: OpenWrt (its standard rules) or another LinkWRT page (a link to it). */
 export function OriginMark({
   origin,
   to,

@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
-# MilkFlint: the licenses of the Go modules linked into AdGuard Home, for its
+# LinkWRT: the licenses of the Go modules linked into AdGuard Home, for its
 # THIRD-PARTY-NOTICES.txt. Run in the module's source tree with the build's Go
 # environment (GOOS/GOARCH, GOMODCACHE...): `go list -deps` of the main package
 # lists what the binary is built from, without the modules of AdGuard Home's

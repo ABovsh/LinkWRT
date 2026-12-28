@@ -1,6 +1,6 @@
-name: Check MilkFlint
+name: Check LinkWRT
 
-# Fast gate. The world build stays on tags (build-firmware.yml).
+# Fast gate. The firmware is built by build.yml.
 on:
   pull_request:
   push:
@@ -29,6 +29,8 @@ jobs:
 
       - name: UI calls, rpcd, ACLs, imports, queues
         run: |
+          python3 scripts/linkwrt.py --self-test
+          python3 scripts/linkwrt.py source
           python3 scripts/check-milkflint.py --self-test
           python3 scripts/check-milkflint.py
           python3 scripts/check-image.py --self-test

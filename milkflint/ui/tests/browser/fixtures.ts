@@ -97,13 +97,13 @@ const sensors = [
 ];
 
 const board: Dashboard['board'] = {
-  hostname: 'MilkFlint',
+  hostname: 'LinkWRT',
   model: 'GL.iNet GL-BE14000',
   board_name: 'glinet,gl-be14000',
   kernel: '6.12.115',
   system: 'ARMv8 Processor rev 4',
   release: {
-    distribution: 'MilkFlint',
+    distribution: 'LinkWRT',
     version: '0.82a (OpenWrt 25.12.6)',
     revision: 'r33311-981c978eff',
     description: 'OpenWrt 25.12.6 r33311-981c978eff',

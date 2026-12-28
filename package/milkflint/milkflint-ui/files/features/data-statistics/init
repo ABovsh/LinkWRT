@@ -1,5 +1,5 @@
 #!/bin/sh /etc/rc.common
-# MilkFlint data statistics (ui feature "data-statistics"): nlbwmon counts
+# LinkWRT data statistics (ui feature "data-statistics"): nlbwmon counts
 # each device's traffic while the Data Statistics page has it on
 # (milkflint.datastats.enabled, on unless '0'), and is stopped and disabled
 # otherwise. Stopping it writes its database, so the counts so far are kept

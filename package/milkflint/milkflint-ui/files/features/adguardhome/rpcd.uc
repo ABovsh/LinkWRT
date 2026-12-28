@@ -1,8 +1,8 @@
 // rpcd plugin for the "adguardhome" feature (ubus milkflint.adguardhome):
 // AdGuard Home's state for its page and the Dashboard, its first settings,
-// on and off, its sign-in (MilkFlint's router login or its own password),
+// on and off, its sign-in (LinkWRT's router login or its own password),
 // putting back the settings the DNS chain needs, and its updates from
-// MilkFlint's package feed. The filtering itself is set in AdGuard Home's own
+// LinkWRT's package feed. The filtering itself is set in AdGuard Home's own
 // web interface. Shared code: bin/adguardhome.uc.
 'use strict';
 
@@ -49,7 +49,7 @@ function enabled() {
 	return cursor().get('adguardhome', 'config', 'enabled') == '1';
 }
 
-// An AdGuard Home that its owner set up without this page, as MilkUI can meet one on an OpenWrt:
+// An AdGuard Home that its owner set up without this page, as LinkUI can meet one on an OpenWrt:
 // it runs, with a settings file of its own. OpenWrt starts a new package at once, so one without
 // that file is nobody's yet. It stays as it is: null when there is none.
 function theirs() {
@@ -227,7 +227,7 @@ function save_config(text) {
 	return true;
 }
 
-// MilkFlint's own account's password (root only), made the first time
+// LinkWRT's own account's password (root only), made the first time
 function api_key(make) {
 	let key = trim(readfile(agh.KEY) ?? '');
 	if (key == '' && make) {
@@ -260,7 +260,7 @@ function start_all() {
 }
 
 function set_enabled(on) {
-	// MilkUI: one that was here first is its owner's until its page is saved (init)
+	// LinkUI: one that was here first is its owner's until its page is saved (init)
 	const own = cursor();
 	if (own.get('milkflint', 'theirs', 'adguardhome') != null) {
 		own.delete('milkflint', 'theirs', 'adguardhome');
@@ -394,9 +394,9 @@ return {
 			}
 		},
 
-		// The first time: AdGuard Home's settings (yaml_config), with MilkFlint's
+		// The first time: AdGuard Home's settings (yaml_config), with LinkWRT's
 		// router login (router_login: true, no separate password) or the page's
-		// user name and password, plus MilkFlint's own account; then on.
+		// user name and password, plus LinkWRT's own account; then on.
 		// Settings already there (kept by an upgrade, say): only on.
 		setup: {
 			args: { user: '', password: '', router_login: false },
@@ -464,7 +464,7 @@ return {
 		},
 
 		// its user name and password (turns off router login, drops every
-		// other account but MilkFlint's own, and clears old sessions)
+		// other account but LinkWRT's own, and clears old sessions)
 		credentials: {
 			args: { user: '', password: '' },
 			call: function(req) {
@@ -491,8 +491,8 @@ return {
 			}
 		},
 
-		// Switch to MilkFlint's router login: drops the separate account,
-		// keeps only MilkFlint's random-key account, and revokes old sessions.
+		// Switch to LinkWRT's router login: drops the separate account,
+		// keeps only LinkWRT's random-key account, and revokes old sessions.
 		// Turning it off goes through `credentials` so a password is always set.
 		router_login: {
 			args: { on: false },
@@ -543,7 +543,7 @@ return {
 			}
 		},
 
-		// the chain's settings put back as MilkFlint needs them (see
+		// the chain's settings put back as LinkWRT needs them (see
 		// check_settings), with AdGuard Home stopped meanwhile
 		repair: {
 			call: function() {
@@ -565,7 +565,7 @@ return {
 			}
 		},
 
-		// the versions MilkFlint's package feed has, in the background
+		// the versions LinkWRT's package feed has, in the background
 		update_check: {
 			call: function() {
 				if (!agh.installed())

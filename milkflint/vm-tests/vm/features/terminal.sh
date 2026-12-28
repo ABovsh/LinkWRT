@@ -2,7 +2,7 @@
 # and nothing is kept: a shell ends with its login.
 on() { :; }
 # web SESSION OBJECT METHOD ARGUMENTS: the answer of uhttpd
-# a plain OpenWrt (MilkUI) has no curl
+# a plain OpenWrt (LinkUI) has no curl
 web() {
 	set -- "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"call\",\"params\":[\"$1\",\"$2\",\"$3\",$4]}"
 	if command -v curl >/dev/null; then curl -s -m 40 http://192.168.1.1/ubus -d "$1"

@@ -229,7 +229,7 @@ test('an export has everything, and no public address anywhere in it', () => {
   const text = JSON.stringify(x);
   assert.equal(x.format, EXPORT_FORMAT);
   assert.equal(x.exported, '2026-01-02T03:04:05.000Z');
-  assert.deepEqual(x.router, { model: 'Test router', firmware: 'MilkFlint test' });
+  assert.deepEqual(x.router, { model: 'Test router', firmware: 'LinkWRT test' });
   assert.ok(!text.includes('2a00:1450') && !text.includes('203.0.113.7'));
   assert.equal(x.run.members[1]?.ip, 'hidden');
   assert.equal(x.run.members[0]?.ip, '192.168.1.10');

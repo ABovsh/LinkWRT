@@ -31,7 +31,7 @@ export function HttpsCard({ h, id }: { h: Https; id: string }): ReactElement | n
     <Card id={id} className="scroll-mt-6">
       <CardHeading
         title="HTTPS"
-        description="An encrypted connection to MilkFlint, with the router’s own certificate. On by default, as on OpenWrt."
+        description="An encrypted connection to LinkWRT, with the router’s own certificate. On by default, as on OpenWrt."
         action={
           <Switch
             checked={form.https}
@@ -76,7 +76,7 @@ export function HttpsCard({ h, id }: { h: Https; id: string }): ReactElement | n
             <a href={href('upgrade')} className="font-medium link underline-offset-4">
               Upgrade
             </a>{' '}
-            to a MilkFlint release, which includes it.
+            to a LinkWRT release, which includes it.
           </Note>
         )}
         {serve && form.https && (

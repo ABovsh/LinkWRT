@@ -492,7 +492,7 @@ function Body(): ReactElement {
             </div>
           ) : unsupported(error) ? (
             <Note tone="info" icon={<TriangleAlertIcon />} className="px-5 py-4">
-              Process list requires a newer MilkFlint image.{' '}
+              Process list requires a newer LinkWRT image.{' '}
               <a href={href('upgrade')} className="font-medium link">
                 Upgrade
               </a>

@@ -6,6 +6,7 @@ import { erasedText, imageKind, keepChoice } from '../src/features/upgrade/keep.
 
 const MILKFLINT = 'milkflint4-2.0.0-mediatek-filogic-glinet_gl-be14000-squashfs-sysupgrade.bin';
 const MILKFLINT4 = 'milkflint4-1.14.1-mediatek-filogic-glinet_gl-be14000-squashfs-sysupgrade.bin';
+const LINKWRT = 'linkwrt-4.0.0-gl-be14000-squashfs-sysupgrade.bin';
 const OPENWRT = 'openwrt-25.12.0-mediatek-filogic-glinet_gl-be14000-squashfs-sysupgrade.bin';
 const SNAPSHOT = 'openwrt-mediatek-filogic-glinet_gl-be14000-squashfs-sysupgrade.bin';
 const GLINET = 'openwrt-be14000-4.7.0-0925-1727266862.bin';
@@ -14,12 +15,20 @@ test('the image is told by its name', () => {
   assert.equal(imageKind(MILKFLINT), 'milkflint');
   assert.equal(imageKind(MILKFLINT4), 'milkflint');
   assert.equal(imageKind('MilkFlint-2.0.0-sysupgrade.bin'), 'milkflint');
+  assert.equal(imageKind(LINKWRT), 'milkflint');
+  assert.equal(imageKind('milkbrume2-0.9.2-mediatek-filogic-glinet_gl-mt2500-squashfs-sysupgrade.bin'), 'milkflint');
   assert.equal(imageKind(OPENWRT), 'openwrt');
   assert.equal(imageKind(SNAPSHOT), 'openwrt');
   assert.equal(imageKind(GLINET), 'glinet');
   assert.equal(imageKind('gl-be14000-4.7.0.bin'), 'glinet');
   assert.equal(imageKind('firmware.bin'), 'unknown');
   assert.equal(imageKind('immortalwrt-24.10.0-mediatek-filogic-glinet_gl-be14000-squashfs-sysupgrade.bin'), 'unknown');
+});
+
+test('LinkWRT keeps the settings, also of the firmware it was before', () => {
+  for (const running of ['LinkWRT', 'MilkFlint4', 'MilkFlint2', 'MilkBerylAX', 'MilkBeryl7', 'MilkBrume2'])
+    assert.equal(keepChoice({ running, image: LINKWRT, allowBackup: true }).keep, true, running);
+  assert.equal(keepChoice({ running: 'OpenWrt', image: LINKWRT, allowBackup: true }).keep, false);
 });
 
 test('MilkFlint to a MilkFlint image keeps the settings', () => {

@@ -1,5 +1,5 @@
 #!/bin/sh /etc/rc.common
-# MilkFlint encrypted DNS (ui feature "dns"): AdGuard's dnsproxy runs when
+# LinkWRT encrypted DNS (ui feature "dns"): AdGuard's dnsproxy runs when
 # the DNS page turns it on (dnsproxy.global.enabled, written with the rest
 # of its settings), and is stopped and disabled otherwise. dnsproxy has no
 # reload trigger of its own, so this restarts it when its settings change.

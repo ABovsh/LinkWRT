@@ -73,13 +73,13 @@ function stableEntry(): Plugin {
 }
 
 /**
- * What this router does not have (milkflint/router.json). A page that needs it is not
+ * What this router does not have (targets/<board>/router.json). A page that needs it is not
  * in the build, and lib/product.ts keeps it out of the menu. MilkUI runs on every
  * router, so its build (milkflint/milkui/build.py) has all pages.
  */
 function missing(): string[] {
   if (process.env['EVERY_ROUTER'] === '1') return [];
-  const file = readFileSync(new URL('../router.json', import.meta.url), 'utf8');
+  const file = readFileSync(new URL(`../../targets/${process.env['LINKWRT_BOARD'] ?? 'gl-be14000'}/router.json`, import.meta.url), 'utf8');
   const router = JSON.parse(file) as { wifi: string[]; screen: boolean };
   return [...(router.wifi.length === 0 ? ['wifi'] : []), ...(router.screen ? [] : ['display'])];
 }

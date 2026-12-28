@@ -19,7 +19,7 @@ export function ap_dev(obj) {
 	return (substr(obj, 0, 8) == 'hostapd.' && length(obj) > 8) ? substr(obj, 8) : null;
 };
 
-// tx_attempts (the MilkFlint mt76's per-frame counters): a line a count,
+// tx_attempts (the LinkWRT mt76's per-frame counters): a line a count,
 // "<tries> <frames>" ("1 6263", "3-4 1", "9+ 0", "failed 0"), as
 // { '1': 6263, '3-4': 1, failed: 0 }; null without the file
 export function attempts(text) {
@@ -74,7 +74,7 @@ export function backlog(text) {
 	return false;
 };
 
-// tx_pace (the MilkFlint mt76's pacing): "<share> <..> <..> <held us> ...",
+// tx_pace (the LinkWRT mt76's pacing): "<share> <..> <..> <held us> ...",
 // as { share, held }; null without the file or its four numbers
 export function pace(text) {
 	if (!text)

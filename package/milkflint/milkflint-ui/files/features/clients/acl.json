@@ -1,6 +1,6 @@
 {
 	"milkflint-clients": {
-		"description": "MilkFlint web interface: All devices first-seen store",
+		"description": "LinkWRT web interface: All devices first-seen store",
 		"read": {
 			"ubus": { "milkflint.devices": [ "get", "sync" ] }
 		},

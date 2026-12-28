@@ -2,7 +2,7 @@
 # This is free software, licensed under the GNU General Public License v2.
 # See /LICENSE for more information.
 #
-# MilkFlint: the packages feed's gawk 5.3.2 (banIP needs GNU awk), with
+# LinkWRT: the packages feed's gawk 5.3.2 (banIP needs GNU awk), with
 # three changes. It isn't the system's awk: the feed's package makes
 # /usr/bin/awk gawk (ALTERNATIVES), which would hand every script on the
 # router a different, slower-starting awk than the one it was written and

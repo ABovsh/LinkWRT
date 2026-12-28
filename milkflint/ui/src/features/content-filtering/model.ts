@@ -246,7 +246,7 @@ export const PRESET_DESCRIPTIONS: Record<
   Exclude<ProtectionPreset, 'custom'>,
   { readonly label: string; readonly hint: string }
 > = {
-  off: { label: 'Off', hint: 'Do not apply MilkFlint content filtering rules.' },
+  off: { label: 'Off', hint: 'Do not apply LinkWRT content filtering rules.' },
   safe: { label: 'Safe', hint: 'Blocks malware, phishing, ads and known gambling apps.' },
   family: {
     label: 'Family',

@@ -886,13 +886,13 @@ f_getdl() {
 	f_log "debug" "f_getdl   ::: auto/update: ${ban_autodetect}/${update}, cmd: ${ban_fetchcmd:-"-"}, parm: ${ban_fetchparm:-"-"}, rdapparm: ${ban_rdapparm:-"-"}, etagparm: ${ban_etagparm:-"-"}, geoparm: ${ban_geoparm:-"-"}"
 }
 
-# MilkFlint: words in alphabetical order, each once
+# LinkWRT: words in alphabetical order, each once
 #
 f_sorted() {
 	f_trim "$(printf '%s\n' "${@}" | sort -u | tr '\n' ' ')"
 }
 
-# MilkFlint: the interface with the default route finds itself above, one only.
+# LinkWRT: the interface with the default route finds itself above, one only.
 # A second internet line or a USB modem in the firewall's wan zone needs the
 # same protection: add those that have an address of this family now
 #

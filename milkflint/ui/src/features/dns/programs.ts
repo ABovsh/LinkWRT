@@ -1,11 +1,11 @@
 // DNS programs that can run on the router next to dnsmasq, set up outside
-// MilkFlint (ctrld, AdGuard Home installed by hand, Unbound, ...): their
+// LinkWRT (ctrld, AdGuard Home installed by hand, Unbound, ...): their
 // names as people know them, by the process name the router's DNS check
 // finds them by (source/feed/milkflint-ui/files/features/dns/bin/dns-path.uc),
 // and whether they keep a cache of their own as installed.
 // No imports from the app, so the tests (ui/tests) load it as it is.
 
-/** A DNS program on the router that MilkFlint didn't set up, which devices' lookups reach (milkflint.dns status). */
+/** A DNS program on the router that LinkWRT didn't set up, which devices' lookups reach (milkflint.dns status). */
 export interface OutsideDns {
   /** front: it answers on port 53 in place of dnsmasq; forward: dnsmasq sends lookups to it. */
   how: 'front' | 'forward';

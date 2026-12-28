@@ -19,7 +19,7 @@ import type { Section } from '../src/lib/api/uci.ts';
 import { routerUrl } from '../src/lib/router-url.ts';
 
 // Made with openssl as uhttpd's init script makes the router's own (px5g's
-// options): EC P-256, self-signed, 397 days, DNS:MilkFlint. UTCTime dates.
+// options): EC P-256, self-signed, 397 days, DNS:LinkWRT. UTCTime dates.
 const OWN =
   'MIIC1zCCAnygAwIBAgIBATAKBggqhkjOPQQDAjBjMQswCQYDVQQGEwJaWjESMBAGA1UECAwJU29tZXdoZXJlMRAwDgYDVQQHDAdVbmtub3duMRowGAYDVQQKDBFNaWxrRmxpbnQxYTJiM2M0ZDESMBAGA1UEAwwJTWlsa0ZsaW50MB4XDTI2MTExMzE1MzI0MFoXDTI3MTIxNTE1MzI0MFowYzELMAkGA1UEBhMCWloxEjAQBgNVBAgMCVNvbWV3aGVyZTEQMA4GA1UEBwwHVW5rbm93bjEaMBgGA1UECgwRTWlsa0ZsaW50MWEyYjNjNGQxEjAQBgNVBAMMCU1pbGtGbGludDCCAUswggEDBgcqhkjOPQIBMIH3AgEBMCwGByqGSM49AQECIQD/////AAAAAQAAAAAAAAAAAAAAAP///////////////zBbBCD/////AAAAAQAAAAAAAAAAAAAAAP///////////////AQgWsY12Ko6k+ez671VdpiGvGUdBrDMU7D2O848PifSYEsDFQDEnTYIhucEk2pmeOETnSa3gZ9+kARBBGsX0fLhLEJH+Lzm5WOkQPJ3A32BLeszoPShOUXYmMKWT+NC4v4af5uO5+tKfA+eFivOM1drMV7Oy7ZAaDe/UfUCIQD/////AAAAAP//////////vOb6racXnoTzucrC/GMlUQIBAQNCAAQHN4VDPWecme2q7pe42M69OFhVGOueN773oSSJZauBldijzfbbesPlCX6HmKkBO/iDq/YZVztGwjKHlp3brTAKoy0wKzAUBgNVHREEDTALgglNaWxrRmxpbnQwEwYDVR0lBAwwCgYIKwYBBQUHAwEwCgYIKoZIzj0EAwIDSQAwRgIhAInl/H07C3z6ul/jfhsBdDvPt2CKCffTxApHdnlMquD1AiEA87toIL/jRLDu69mKdN1MuO+f0RbqqLOlSQdUSoAYU2M=';
 // One an authority (a made-up "Test CA") issued, RSA, valid until 2052
@@ -30,7 +30,7 @@ const ISSUED =
 
 test('the router’s own certificate: its name, dates and that it issued itself', () => {
   assert.deepEqual(parseCertificate(fromBase64(OWN)), {
-    commonName: 'MilkFlint',
+    commonName: 'MilkFlint', // the certificate below was made then
     altNames: ['MilkFlint'],
     notBefore: new Date('2026-11-13T15:32:40Z'),
     notAfter: new Date('2027-12-15T15:32:40Z'),

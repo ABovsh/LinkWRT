@@ -71,12 +71,12 @@ export function Connect({
   );
 }
 
-/** How a TV plays a media library. MilkFlint is the name of the router in MiniDLNA (usb-media.uc). */
+/** How a TV plays a media library. LinkWRT is the name of the router in MiniDLNA (usb-media.uc). */
 export function ConnectTv({ onAlso }: { /** Not possible without the disk. */ onAlso: (() => void) | undefined }): ReactElement {
   return (
     <>
       <p>
-        On the TV or player, open the media app and choose <b>“MilkFlint”</b>. No password is needed.
+        On the TV or player, open the media app and choose <b>“LinkWRT”</b>. No password is needed.
       </p>
       <p>To add or change files from a computer, also share this folder as a Shared folder.</p>
       <Button variant="outline" className="w-fit" disabled={onAlso === undefined} onClick={onAlso}>

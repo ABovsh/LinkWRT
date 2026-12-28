@@ -39,7 +39,7 @@ test('a fixed address that isn’t one, or is the network or broadcast address, 
   }
 });
 
-test('the main router must be on the same network, and not MilkFlint’s own address', () => {
+test('the main router must be on the same network, and not LinkWRT’s own address', () => {
   assert.match(validate(fixed({ gateway: '192.168.1.1' })).gateway ?? '', /same network/);
   assert.match(validate(fixed({ gateway: '192.168.0.2' })).gateway ?? '', /you picked/);
   assert.notEqual(validate(fixed({ gateway: '' })).gateway, undefined);
@@ -90,7 +90,7 @@ test('the form starts automatic, with the main router and its network size from 
   assert.equal(initialForm({ prefix: 31 }, false).prefix, '24');
 });
 
-test('where to open MilkFlint afterwards: its fixed address, or unknown when the main router picks', () => {
+test('where to open LinkWRT afterwards: its fixed address, or unknown when the main router picks', () => {
   assert.equal(apAddress(fixed({ ipaddr: ' 192.168.0.2 ' })), '192.168.0.2');
   assert.equal(apAddress(fixed({ proto: 'dhcp' })), undefined);
 });

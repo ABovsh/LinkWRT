@@ -1,6 +1,6 @@
 {
 	"milkflint-schedules": {
-		"description": "MilkFlint web interface: Scheduled tasks (root's crontab, as LuCI's Scheduled Tasks reads and writes it)",
+		"description": "LinkWRT web interface: Scheduled tasks (root's crontab, as LuCI's Scheduled Tasks reads and writes it)",
 		"read": {
 			"ubus": { "file": [ "read" ] },
 			"file": { "/etc/crontabs/root": [ "read" ] }

@@ -1,4 +1,4 @@
-// rpcd plugin for the "mode" feature: whether MilkFlint is the main router
+// rpcd plugin for the "mode" feature: whether LinkWRT is the main router
 // or an access point on another router's network, and switching between
 // the two. The switch runs in the background
 // (/usr/libexec/milkflint/mode-switch), since it cuts the browser off: it

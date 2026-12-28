@@ -18,7 +18,7 @@ export function LicenseCard({ s }: { s: BanipStatus }): ReactElement {
           <p className="max-w-4xl">
             banIP, by Dirk Brenken, is free software under the GNU General Public License version 3 or later. It reads its lists
             with GNU awk (gawk), free software under the same license. Both come from OpenWrt’s packages feed: banIP unchanged,
-            gawk built as gawk only (not as the router’s awk). MilkFlint isn’t made or endorsed by banIP’s author.
+            gawk built as gawk only (not as the router’s awk). LinkWRT isn’t made or endorsed by banIP’s author.
           </p>
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             <a href={s.licenses?.banip ?? GPL3} target="_blank" rel="noreferrer" className={link}>

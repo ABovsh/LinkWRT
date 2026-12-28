@@ -69,7 +69,7 @@ export function NoWireGuard({ onDone }: { onDone: () => void }): ReactElement {
         <AlertDescription>
           <p>
             This router’s image has no WireGuard (kmod-wireguard and wireguard-tools), or not the VPN pages’ part of the web
-            interface. MilkFlint’s releases include both: upgrade to get them.
+            interface. LinkWRT’s releases include both: upgrade to get them.
           </p>
           <Button size="sm" className="mt-2" asChild>
             <a href={href('upgrade')}>

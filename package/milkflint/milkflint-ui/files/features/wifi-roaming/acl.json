@@ -1,6 +1,6 @@
 {
 	"milkflint-wifi-roaming": {
-		"description": "MilkFlint web interface: Wi-Fi roaming",
+		"description": "LinkWRT web interface: Wi-Fi roaming",
 		"read": {
 			"ubus": {
 				"milkflint.roaming": [ "status" ],

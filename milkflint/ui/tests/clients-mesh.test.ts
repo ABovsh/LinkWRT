@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import { meshLinks, nodeLabel, signedDbm } from '@/features/clients/mesh';
 
 const remote = {
-  '10.232.85.2#hostapd.phy1-ap0': { ssid: 'MilkFlint', freq: 5180, noise: -95 },
-  '10.232.85.2#hostapd.phy0-ap0': { ssid: 'MilkFlint', freq: 2412, noise: 0 },
+  '10.232.85.2#hostapd.phy1-ap0': { ssid: 'LinkWRT', freq: 5180, noise: -95 },
+  '10.232.85.2#hostapd.phy0-ap0': { ssid: 'LinkWRT', freq: 2412, noise: 0 },
 };
 
 test('a negative dBm that ubus sent as a uint32', () => {
@@ -33,7 +33,7 @@ test('remote usteer stations become Wi-Fi links; this router’s stations stay o
   assert.deepEqual(links, [
     {
       mac: 'aa:00:00:00:00:02',
-      ssid: 'MilkFlint',
+      ssid: 'LinkWRT',
       band: '5 GHz',
       signal: -62,
       noise: -95,

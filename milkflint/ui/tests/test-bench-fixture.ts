@@ -200,7 +200,7 @@ export function fixture(o: FixtureOptions = {}): RunData {
       firewall: { flow_offloading: o.offloading === false ? '0' : '1' },
       wifi: [],
       dns: 'auto',
-      firmware: 'MilkFlint test',
+      firmware: 'LinkWRT test',
       model: 'Test router',
     },
   };

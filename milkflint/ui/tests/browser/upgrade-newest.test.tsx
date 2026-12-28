@@ -32,7 +32,7 @@ test('a newer version: get it, and it goes on to the check of the image', async 
   // it asks nobody until someone presses the button
   expect(router.calls).toEqual([]);
   await screen.getByRole('button', { name: 'Look for a new version' }).click();
-  await expect.element(screen.getByText('MilkFlint 9.9.9 is out')).toBeVisible();
+  await expect.element(screen.getByText('LinkWRT 9.9.9 is out')).toBeVisible();
   await expect
     .element(screen.getByRole('link', { name: 'What is new' }))
     .toHaveAttribute('href', 'https://github.com/x/y/releases/tag/v9.9.9');

@@ -1,6 +1,6 @@
 // rpcd plugin for the "dns" feature: whether the encrypted-DNS proxy
 // (AdGuard's dnsproxy) is installed and running, and a DNS program set up
-// outside MilkFlint that devices' lookups reach (bin/dns-path.uc).
+// outside LinkWRT that devices' lookups reach (bin/dns-path.uc).
 'use strict';
 
 import { access } from 'fs';

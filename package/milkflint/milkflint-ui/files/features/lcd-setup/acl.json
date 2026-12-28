@@ -1,6 +1,6 @@
 {
 	"milkflint-lcd-setup": {
-		"description": "MilkFlint web interface: LCD Setup (front-panel control and reload)",
+		"description": "LinkWRT web interface: LCD Setup (front-panel control and reload)",
 		"read": {
 			"uci": [ "glinet_panel" ],
 			"ubus": { "milkflint.lcd": [ "status" ] }

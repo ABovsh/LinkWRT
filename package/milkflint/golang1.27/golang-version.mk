@@ -1,4 +1,4 @@
-# MilkFlint: lang/golang/golang-version.mk from the packages feed (OpenWrt
+# LinkWRT: lang/golang/golang-version.mk from the packages feed (OpenWrt
 # 25.12.6), with its ../ paths (relative to a Go version's own directory
 # there) made absolute, so this copy of golang1.27 can live outside lang/golang.
 GO_LANG_DIR:=$(TOPDIR)/feeds/packages/lang/golang

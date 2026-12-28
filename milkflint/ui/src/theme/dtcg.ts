@@ -66,7 +66,7 @@ export function toDtcg(theme: Theme, scheme: 'light' | 'dark'): Record<string, G
   for (const r of RADII) dims[`radius-${r}`] = { $type: 'dimension', $value: dimension(theme.shape.radius[r]) };
   dims['space'] = { $type: 'dimension', $value: dimension(theme.density.space), $description: 'the spacing unit' };
   return {
-    $description: `${theme.name} (${scheme}), exported from MilkFlint's router interface`,
+    $description: `${theme.name} (${scheme}), exported from LinkWRT's router interface`,
     color: colors,
     dimension: dims,
     font: {

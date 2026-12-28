@@ -5,7 +5,7 @@
 # change to or from summer time, and notes each device's data at midnight.
 # Needed in router mode only: in access point mode another router does the
 # firewall. It sleeps until the next change, and a change to the firewall's
-# or MilkFlint's config wakes it.
+# or LinkWRT's config wakes it.
 
 START=96
 STOP=05

@@ -1,4 +1,4 @@
-# Runs in OpenWrt, from run-plugins.sh. Every MilkFlint plugin has to load, and
+# Runs in OpenWrt, from run-plugins.sh. Every LinkWRT plugin has to load, and
 # every method the pages may read has to answer without throwing. A ucode mistake
 # such as a function that is not exported compiles, and shows only here.
 # The container has no radios, no internet, and few packages, so what the methods

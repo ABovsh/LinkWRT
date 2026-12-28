@@ -1,5 +1,5 @@
 // What the Guest Wi-Fi page reads: OpenWrt's own config (UCI) for each
-// guest network's parts, MilkFlint's for their labels, and the access
+// guest network's parts, LinkWRT's for their labels, and the access
 // points' connected devices.
 import { twinOf } from '@/lib/twins';
 import { getInterfaces, getLeases, ipToInt, type NetworkInterface, prefixLength } from '@/lib/api/network';

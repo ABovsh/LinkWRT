@@ -1,4 +1,4 @@
-// Native MilkFlint settings for the upstream GL.iNet touchscreen controller.
+// Native LinkWRT settings for the upstream GL.iNet touchscreen controller.
 import { ChevronDownIcon, ChevronUpIcon, TriangleAlertIcon } from 'lucide-react';
 import { type ReactElement, useCallback, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
@@ -65,7 +65,7 @@ export function LcdSetupPage(): ReactElement {
     <>
       <PageHeader
         title="LCD Setup"
-        description="Configure the Flint 4 touchscreen and its GL.iNet panel controller from MilkFlint."
+        description="Configure the Flint 4 touchscreen and its GL.iNet panel controller from LinkWRT."
       />
       <div className="flex flex-col gap-4">
         <ApplyStatus state={state} />
@@ -559,7 +559,7 @@ export function LcdSetupPage(): ReactElement {
                     id="lcd-pin-enabled"
                     label="Require a six-digit PIN"
                     {...explain(
-                      'The PIN is stored on the router and never shown back in MilkFlint. Enter a new PIN to replace it.',
+                      'The PIN is stored on the router and never shown back in LinkWRT. Enter a new PIN to replace it.',
                       ['glinet_panel.panel.pin'],
                     )}
                   >

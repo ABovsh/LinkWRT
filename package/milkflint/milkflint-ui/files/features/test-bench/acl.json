@@ -1,6 +1,6 @@
 {
 	"milkflint-test-bench": {
-		"description": "MilkFlint web interface: test bench",
+		"description": "LinkWRT web interface: test bench",
 		"read": {
 			"ubus": {
 				"milkflint.bench": [ "status", "runs", "run_get" ],

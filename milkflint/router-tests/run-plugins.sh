@@ -1,5 +1,5 @@
 #!/bin/sh
-# Loads every MilkFlint plugin in OpenWrt in Docker, and calls every method the
+# Loads every LinkWRT plugin in OpenWrt in Docker, and calls every method the
 # pages read. Then it tests a pause that is set while the service writes, the history of changes, the shells of the Terminal, the Cloudflare Tunnel plugin, the packages that come back after an upgrade, the newest firmware, the port of Smart Queue, IPv6 with Multi-WAN, the fan, and the reading of the mesh. On Linux or a Mac:
 #   milkflint/router-tests/run-plugins.sh
 set -eu

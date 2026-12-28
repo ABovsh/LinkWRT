@@ -1,5 +1,5 @@
-// Honey milk: MilkFlint's warm paper look (not the default — that is Monokai
-// milk). Ink, one rust accent, as the first MilkFlint pages had them, with
+// Honey milk: LinkWRT's warm paper look (not the default — that is Monokai
+// milk). Ink, one rust accent, as the first LinkWRT pages had them, with
 // every pair now meeting WCAG 2.2 AA (form borders at 3:1, which the
 // originals missed). Type, shape, layout and Home's widgets are Plain milk's.
 import type { Theme } from '../contract.ts';
@@ -13,7 +13,7 @@ export const honeyMilk = {
   ...plainMilk,
   id: 'honey-milk',
   name: 'Honey milk',
-  description: 'Warm paper and ink with a rust accent: MilkFlint’s own colours.',
+  description: 'Warm paper and ink with a rust accent: LinkWRT’s own colours.',
   schemes: {
     light: {
       color: {
@@ -74,8 +74,8 @@ export const honeyMilk = {
         'ramp-3': rust[400],
         'ramp-4': rust[600],
         'ramp-5': rust[800],
-        'brand-stone': logo.stone,
-        'brand-milk': logo.milk,
+        'brand-green': logo.light.green,
+        'brand-cyan': logo.light.cyan,
       },
       elevation: {
         'shadow-xs': `0 1px 2px ${ink(0.05)}`,
@@ -151,8 +151,8 @@ export const honeyMilk = {
         'ramp-3': rust[600],
         'ramp-4': rust[400],
         'ramp-5': rust[200],
-        'brand-stone': logo.stoneOnDark,
-        'brand-milk': logo.milk,
+        'brand-green': logo.dark.green,
+        'brand-cyan': logo.dark.cyan,
       },
       elevation: {
         'shadow-xs': `0 1px 2px ${shade(0.35)}`,

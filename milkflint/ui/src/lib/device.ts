@@ -63,7 +63,7 @@ const deviceSchema = z.object({
 });
 export type Device = z.output<typeof deviceSchema>;
 
-/** What a page can need of a router: hardware that cannot be added, or a package that only MilkFlint's image has. */
+/** What a page can need of a router: hardware that cannot be added, or a package that only LinkWRT's image has. */
 export interface Needs {
   wifi?: true;
   display?: true;

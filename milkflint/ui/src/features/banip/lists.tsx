@@ -3,7 +3,7 @@
 // banIP's files are: one address, network, MAC address or domain name a
 // line, "#" for a comment. Each line is checked as you type (the gutter
 // marks it), the blocklist's against your own networks too; a save goes
-// into the loaded sets at once as well as the file. The lines MilkFlint and
+// into the loaded sets at once as well as the file. The lines LinkWRT and
 // banIP keep up themselves are marked.
 import {
   DownloadIcon,
@@ -301,7 +301,7 @@ function ListEditor({ list, c, onSaved }: { list: ListName; c: BanipConfig; onSa
             .join(', ')
             .replace(/^$/, 'Empty')}
           {summary.managed > 0 &&
-            `. ${String(summary.managed)} kept up by MilkFlint and banIP (your networks, the internet connection): changes to those come back`}
+            `. ${String(summary.managed)} kept up by LinkWRT and banIP (your networks, the internet connection): changes to those come back`}
           .
         </p>
         {problems.length > 0 && (

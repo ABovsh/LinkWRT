@@ -77,7 +77,7 @@ export function FirewallAnswer({ data, upnp }: { data: FirewallData; upnp: numbe
         : `Only replies to what they started get in${openwrtTail(devices.openwrt)}`;
 
   const extra = [
-    rules.page > 0 ? `${String(rules.page)} made by other MilkFlint pages` : undefined,
+    rules.page > 0 ? `${String(rules.page)} made by other LinkWRT pages` : undefined,
     rules.off > 0 ? `${String(rules.off)} turned off` : undefined,
     rules.blocks > 0 ? `${plural(rules.blocks, 'device')} blocked from the internet` : undefined,
   ].filter((x) => x !== undefined);

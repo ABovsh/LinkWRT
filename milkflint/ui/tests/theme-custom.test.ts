@@ -24,11 +24,12 @@ const honey = themes.find((t) => t.id === 'honey-milk');
 const plain = themes.find((t) => t.id === 'plain-milk');
 assert.ok(honey !== undefined && plain !== undefined);
 
-test('built-in themes: Monokai milk is the default, Honey milk beside it', () => {
-  assert.equal(DEFAULT_THEME_ID, 'monokai-milk');
+test('built-in themes: Link is the default, the old ones stay beside it', () => {
+  assert.equal(DEFAULT_THEME_ID, 'link');
+  assert.ok(themes.some((t) => t.id === 'monokai-milk'), 'who chose it keeps it');
   assert.equal(honey.name, 'Honey milk');
   assert.equal(plain.name, 'Plain milk');
-  assert.equal(themes[0]?.id, 'monokai-milk', 'the first answers for :root');
+  assert.equal(themes[0]?.id, 'link', 'the first answers for :root');
   assert.ok(themes.some((t) => t.id === 'honey-milk'));
 });
 

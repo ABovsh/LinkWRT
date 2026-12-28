@@ -136,7 +136,7 @@ export function WifiRoamingPage(): ReactElement {
           <AlertTitle>OpenWrt 25.x required</AlertTitle>
           <AlertDescription>
             <p>
-              Roaming packages target OpenWrt 25.x (or MilkFlint4 on main). This device reports{' '}
+              Roaming packages target OpenWrt 25.x (or LinkWRT on main). This device reports{' '}
               <code className="font-mono">{data.versionLabel}</code>.
             </p>
           </AlertDescription>
@@ -435,7 +435,7 @@ export function WifiRoamingPage(): ReactElement {
             <ol className="list-decimal space-y-2 pl-5 text-muted-foreground">
               <li>Give it the same Wi-Fi name, password, and security as this router.</li>
               <li>
-                <strong className="text-foreground">MilkFlint:</strong> open this page on it and turn on Smooth roaming. Under
+                <strong className="text-foreground">LinkWRT:</strong> open this page on it and turn on Smooth roaming. Under
                 More settings, its roaming ID must be the same as here:{' '}
                 {current.mobilityDomain === '' ? 'empty' : <code className="font-mono">{current.mobilityDomain}</code>}.
               </li>

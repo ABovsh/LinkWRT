@@ -1,5 +1,5 @@
 {
-	"_": "The banIP page's estimates before a list is loaded: each feed's and country's typical number of entries (IPv4, IPv6), rounded, from the public lists, and its download (kb, KB); an ASN is taken as asn_entries. bytes: what an entry costs: kept (the kernel's set element), copy (MilkFlint's copy of the lists in RAM, for lookups), counter (with ban_nftcount: counter_base plus counter_per_cpu for each CPU), load (nft while it loads the set, per entry, on top of load_base); run: banIP's own processes and files during a run.",
+	"_": "The banIP page's estimates before a list is loaded: each feed's and country's typical number of entries (IPv4, IPv6), rounded, from the public lists, and its download (kb, KB); an ASN is taken as asn_entries. bytes: what an entry costs: kept (the kernel's set element), copy (LinkWRT's copy of the lists in RAM, for lookups), counter (with ban_nftcount: counter_base plus counter_per_cpu for each CPU), load (nft while it loads the set, per entry, on top of load_base); run: banIP's own processes and files during a run.",
 	"bytes": {
 		"kept": 125,
 		"copy": 24,

@@ -1,4 +1,4 @@
-# Feed packages selected in milkflint/diffconfig whose Makefiles are not in
+# Feed packages selected in targets/gl-be14000/diffconfig whose Makefiles are not in
 # this tree. The wiring check reads DEPENDS and the init script installed
 # under /etc/init.d. A new CONFIG_PACKAGE line for a feed package fails that
 # check until a block is added here.
@@ -6,7 +6,7 @@
 # Kernel modules named with +kmod- have to be selected in diffconfig too.
 # The public kmod feed is built for another kernel, so a missing module is
 # not something opkg can fetch later. Init scripts are classified in
-# milkflint/boot-policy.txt.
+# targets/gl-be14000/boot-policy.txt.
 
 define Package/luci
   DEPENDS:=+luci-light +luci-app-package-manager

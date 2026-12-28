@@ -1,6 +1,6 @@
 {
 	"milkflint-mesh": {
-		"description": "MilkFlint web interface: 802.11s mesh",
+		"description": "LinkWRT web interface: 802.11s mesh",
 		"read": {
 			"ubus": {
 				"milkflint.mesh": [ "status", "map" ],

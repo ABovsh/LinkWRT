@@ -1,7 +1,7 @@
 // AdGuard Home: ad and tracker blocking for every device, set up in its own
-// web interface. MilkFlint turns it on and off, keeps the DNS chain around it
+// web interface. LinkWRT turns it on and off, keeps the DNS chain around it
 // (the router side's monitor sends devices' lookups to it while it answers).
-// Package bumps ship with MilkFlint4 firmware releases until this tree has
+// Package bumps ship with LinkWRT firmware releases until this tree has
 // its own apk feed. The page opens on the answer (on or off, what it's doing
 // now: lookups and the share blocked), then what's wrong if anything, its
 // sign-in and updates, and how it fits with the rest of the router.
@@ -264,7 +264,7 @@ function FallbackCard({
   );
 }
 
-/** Sign-in mode and password: use MilkFlint's router login (default) or a separate user name and password. */
+/** Sign-in mode and password: use LinkWRT's router login (default) or a separate user name and password. */
 function SignInCard({
   s,
   busy,
@@ -660,7 +660,7 @@ export function AdGuardHomePage(): ReactElement {
             <AlertTitle>Not in this firmware</AlertTitle>
             <AlertDescription>
               <p>
-                AdGuard Home’s package isn’t installed on this router. MilkFlint’s releases include it, off until you turn it on:
+                AdGuard Home’s package isn’t installed on this router. LinkWRT’s releases include it, off until you turn it on:
                 upgrade to get it. Until then, the DNS page can send lookups to a filtering DNS service instead.
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -733,7 +733,7 @@ export function AdGuardHomePage(): ReactElement {
                 : 'AdGuard Home isn’t answering: lookups aren’t filtered'
             }
           >
-            Your devices still get answers, from the router itself, with the DNS page’s servers. MilkFlint sends their lookups
+            Your devices still get answers, from the router itself, with the DNS page’s servers. LinkWRT sends their lookups
             back to AdGuard Home once it answers
             {s.reason === 'stopped' ? ', and starts it again every few minutes' : ''}. Its messages are on the{' '}
             <a href={href('logs')} className={link}>
@@ -857,8 +857,8 @@ export function AdGuardHomePage(): ReactElement {
             <MoreSettings title="License">
               <div className="flex flex-col gap-2 py-4 text-sm text-muted-foreground">
                 <p className="max-w-4xl">
-                  AdGuard Home is free software, under the GNU General Public License version 3. MilkFlint packages AdGuard’s
-                  official release, unchanged, with its own service settings; MilkFlint isn’t made or endorsed by AdGuard, whose
+                  AdGuard Home is free software, under the GNU General Public License version 3. LinkWRT packages AdGuard’s
+                  official release, unchanged, with its own service settings; LinkWRT isn’t made or endorsed by AdGuard, whose
                   trademark the name is.
                 </p>
                 <div className="flex flex-wrap gap-x-4 gap-y-1">

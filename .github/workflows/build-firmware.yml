@@ -1,29 +1,20 @@
-name: Build GL-BE14000 firmware
+name: Build one router on GitHub
 
-# Full OpenWrt world builds are expensive. Do not run on every main push
-# (docs/README merges were cancelling each other and racing release tags).
-# Manual runs only. A v* tag is built and released by build-openwrt.yml, which
-# also runs the feed, configure, and build steps of this file by their names.
-# A dispatch with publish=true creates the version tag and GitHub release
-# after the build succeeds. The publish job waits until Check MilkFlint is
-# green on this commit, and reruns that check once if it failed. Deleting
-# the check run does not count as a pass. Before feeds are fetched, upstream
-# watch compares AdGuard Home, usteer, mesh11sd, ubus, uci, netifd, hostapd,
-# mt76, and OpenWrt security advisories with milkflint/upstream-accepted.txt.
-# A tag push from this token does
-# not start another workflow run, so the release is published by the same run.
+# The steps that build a firmware. build.yml runs them by their names on our own runner.
+# This file by itself is only the way to build when that PC is off: by hand, for one
+# router, hours long, and the images are artifacts. It cannot publish anything.
+# Before feeds are fetched, upstream watch compares our packages and the OpenWrt security
+# advisories with milkflint/upstream-accepted.txt.
 on:
   workflow_dispatch:
     inputs:
-      publish:
-        description: After a successful build, create the version tag and GitHub release
-        required: false
-        default: false
-        type: boolean
+      board:
+        description: A folder in targets/
+        default: gl-be14000
+        type: string
 
 permissions:
-  contents: write
-  actions: write
+  contents: read
 
 concurrency:
   group: firmware-${{ github.ref }}
@@ -31,9 +22,11 @@ concurrency:
 
 jobs:
   build:
-    name: Build glinet_gl-be14000 (kernel 6.18)
+    name: Build ${{ inputs.board }}
+    if: github.repository == 'REFFIXX/LinkWRT'
     runs-on: ubuntu-latest
     env:
+      LINKWRT_BOARD: ${{ inputs.board }}
       # OpenWrt's host ccache writes here by default. One full build has to
       # fit, or the LLVM objects, which are compiled first, are evicted before
       # the next run. The objects are not compressed here; the upload is.
@@ -52,9 +45,9 @@ jobs:
       - name: Version, notes, and tag agree
         run: |
           python3 scripts/release-prep.py --check
-          cfg=$(sed -n 's/^CONFIG_VERSION_NUMBER="\([^"]*\)"/\1/p' milkflint/diffconfig)
+          cfg=$(sed -n 's/^CONFIG_VERSION_NUMBER="\([^"]*\)"/\1/p' targets/$LINKWRT_BOARD/diffconfig)
           if [[ "$GITHUB_REF" == refs/tags/v* && "${GITHUB_REF_NAME#v}" != "$cfg" ]]; then
-            echo "::error::Tag ${GITHUB_REF_NAME} does not match CONFIG_VERSION_NUMBER=${cfg} in milkflint/diffconfig"
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match CONFIG_VERSION_NUMBER=${cfg} in targets/$LINKWRT_BOARD/diffconfig"
             exit 1
           fi
 
@@ -99,7 +92,7 @@ jobs:
       - name: Feeds (packages / luci / …)
         run: |
           ./scripts/feeds update -a || { sleep 30; ./scripts/feeds update -a; }
-          # MilkFlint patches on the pinned Burrow tree: native settings methods,
+          # LinkWRT patches on the pinned Burrow tree: native settings methods,
           # and the Proton client version Proton currently accepts.
           for patch in "$GITHUB_WORKSPACE"/package/milkflint/patches/feeds-burrow/*.patch; do
             git -C feeds/burrow apply --check "$patch"
@@ -112,7 +105,7 @@ jobs:
             git -C feeds/logviewer apply "$patch"
           done
           # Keep the upstream Flint 4 LCD controller, but expose a safe lock
-          # action to MilkFlint schedules and carry the Monokai milk palette.
+          # action to LinkWRT schedules and carry the Monokai milk palette.
           mkdir -p feeds/packages/utils/glinet-panel-ui/patches
           cp package/milkflint/patches/feeds-packages/glinet-panel-ui/*.patch \
             feeds/packages/utils/glinet-panel-ui/patches/
@@ -184,12 +177,12 @@ jobs:
           fetch_dbip country files/usr/share/milkflint/geoip/GeoLite2-Country.mmdb
           fetch_dbip asn files/usr/share/milkflint/geoip/GeoLite2-ASN.mmdb
 
-      - name: Configure (GL-BE14000)
+      - name: Configure
         run: |
-          cp milkflint/diffconfig .config
+          cp targets/$LINKWRT_BOARD/diffconfig .config
           make defconfig
           # defconfig drops a package without a word
-          python3 scripts/check-image.py config milkflint/diffconfig .
+          python3 scripts/check-image.py config targets/$LINKWRT_BOARD/diffconfig .
           python3 scripts/check-router.py
           for opt in DEVEL AUTOREMOVE CCACHE DRIVER_11AX_SUPPORT DRIVER_11BE_SUPPORT; do
             if ! grep -qx "CONFIG_${opt}=y" .config; then
@@ -215,7 +208,7 @@ jobs:
           staging_dir/host/bin/ccache -s
           du -sh .ccache || true
           rootfs="$(realpath build_dir/target-*/root-mediatek)"
-          python3 scripts/check-image.py image milkflint/diffconfig . "$rootfs"
+          python3 scripts/check-image.py image targets/$LINKWRT_BOARD/diffconfig . "$rootfs"
           # only what this router has
           python3 scripts/check-router.py image "$rootfs" bin/targets/mediatek/filogic/*-squashfs-*.bin
           for f in lib/modules/*/mt7996e.ko lib/firmware/mediatek/mt7996/mt7996_dsp.bin lib/firmware/mediatek/mt7996/mt7996_wm.bin lib/firmware/mediatek/mt7996/mt7996_wm_233.bin lib/firmware/mediatek/mt7996/mt7996_wa_233.bin lib/firmware/mediatek/mt7996/mt7996_rom_patch_233.bin lib/firmware/mediatek/mt7996/mt7996_eeprom_233.bin lib/firmware/mediatek/mt7996/mt7996_eeprom_233_2i5i6i.bin usr/sbin/wpad lib/modules/*/tun.ko lib/modules/*/inet_diag.ko lib/modules/*/netlink_diag.ko lib/modules/*/cls_flower.ko lib/modules/*/cls_bpf.ko lib/modules/*/act_vlan.ko lib/modules/*/ip6_gre.ko lib/modules/*/nft_tproxy.ko lib/modules/*/nft_socket.ko lib/modules/*/tcp_bbr.ko usr/sbin/tailscaled usr/sbin/udhcpsnoop usr/bin/flint4-geoip usr/sbin/mkfs.ext4 usr/sbin/mkfs.exfat usr/sbin/sfdisk usr/sbin/blkid usr/share/ucode/glinet-panel-ui/panel.uc www/milkflint/index.html usr/share/ucode/burrow/provider/airvpn.uc usr/share/ucode/burrow/provider/ivpn.uc etc/apk/keys/openwrt-snapshots.pem; do
@@ -244,11 +237,11 @@ jobs:
             for link in "${rootfs}/etc/rc.d"/S*; do
               [ -L "$link" ] || continue
               if [ "$(readlink "$link")" = "../init.d/${name}" ]; then
-                echo "::error::${name} is marked off in milkflint/boot-policy.txt but ${link##*/} starts it"
+                echo "::error::${name} is marked off in targets/$LINKWRT_BOARD/boot-policy.txt but ${link##*/} starts it"
                 exit 1
               fi
             done
-          done < <(grep -E '^[^#].* (on|off)$' milkflint/boot-policy.txt)
+          done < <(grep -E '^[^#].* (on|off)$' targets/$LINKWRT_BOARD/boot-policy.txt)
           # Verify every wireless ucode script in the built rootfs compiles cleanly
           # against the exact ucode version shipped in this image.
           host_ucode="staging_dir/hostpkg/bin/ucode"
@@ -320,22 +313,14 @@ jobs:
 
       - name: Collect artifacts
         run: |
-          mkdir -p out
-          # Images land flat under filogic/, not in a nested board dir
-          shopt -s nullglob
-          bins=(bin/targets/mediatek/filogic/*glinet_gl-be14000*.bin)
-          if [ ${#bins[@]} -eq 0 ]; then
-            echo "::error::No glinet_gl-be14000 images under bin/targets/mediatek/filogic/"
-            ls -la bin/targets/mediatek/filogic/ || true
-            exit 1
-          fi
-          cp -v "${bins[@]}" out/
+          cfg=$(sed -n 's/^CONFIG_VERSION_NUMBER="\([^"]*\)"/\1/p' targets/$LINKWRT_BOARD/diffconfig)
+          python3 scripts/linkwrt.py collect "$LINKWRT_BOARD" "$cfg" bin/targets/mediatek/filogic out
           ls -lh out/
 
       - name: Upload firmware artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: gl-be14000-firmware
+          name: firmware-${{ inputs.board }}
           path: out/*
           if-no-files-found: error
 
@@ -370,83 +355,3 @@ jobs:
         with:
           path: .ccache
           key: ${{ steps.ccache.outputs.cache-primary-key }}
-
-  # every feature on in a virtual machine, a restart, and an upgrade
-  vm-test:
-    name: VM test
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish)
-    uses: ./.github/workflows/vm-test.yml
-
-  # the router's plugins, and real packets through its firewall
-  router-tests:
-    name: Router tests
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish)
-    uses: ./.github/workflows/router-tests.yml
-
-  network-tests:
-    name: Network tests
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish)
-    uses: ./.github/workflows/network-tests.yml
-
-  publish:
-    name: Publish release
-    needs: [build, vm-test, router-tests, network-tests]
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish)
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      actions: write # to run a failed check once more
-      id-token: write # to sign where the firmware comes from
-      attestations: write
-    steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-
-      - name: Require a green check on this commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/require-green-check.py
-
-      - name: Download firmware
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: gl-be14000-firmware
-          path: out
-
-      - name: Release metadata
-        id: rel
-        run: |
-          cfg=$(sed -n 's/^CONFIG_VERSION_NUMBER="\([^"]*\)"/\1/p' milkflint/diffconfig)
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            ver="${GITHUB_REF_NAME#v}"
-            if [[ "$ver" != "$cfg" ]]; then
-              echo "::error::Tag v${ver} does not match CONFIG_VERSION_NUMBER=${cfg} in milkflint/diffconfig"
-              exit 1
-            fi
-          else
-            ver="$cfg"
-          fi
-          notes="docs/RELEASE-${ver}.md"
-          test -n "$ver"
-          test -f "$notes"
-          echo "version=$ver" >> "$GITHUB_OUTPUT"
-          echo "notes=$notes" >> "$GITHUB_OUTPUT"
-
-      - name: Sign where the firmware comes from
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-path: out/*.bin
-
-      - name: Publish release
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
-        with:
-          tag_name: v${{ steps.rel.outputs.version }}
-          # Without this, a dispatch tags whatever main is when the build ends.
-          target_commitish: ${{ github.sha }}
-          draft: false
-          prerelease: false
-          name: MilkFlint4 ${{ steps.rel.outputs.version }}
-          files: out/*.bin
-          body_path: ${{ steps.rel.outputs.notes }}
-          fail_on_unmatched_files: true
-          make_latest: true

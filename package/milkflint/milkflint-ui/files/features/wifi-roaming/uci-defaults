@@ -1,6 +1,6 @@
 #!/bin/sh
 # Seed usteer config if needed, keeping it off until Wi-Fi roaming enables it.
-# On existing installs, migrate legacy MilkFlint `disabled` option to upstream
+# On existing installs, migrate legacy LinkWRT `disabled` option to upstream
 # OpenWrt's `enabled` option without creating duplicate usteer sections.
 [ -e /etc/config/usteer ] || touch /etc/config/usteer
 [ -e /etc/config/milkflint ] || touch /etc/config/milkflint

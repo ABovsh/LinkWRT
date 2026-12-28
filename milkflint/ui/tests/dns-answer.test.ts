@@ -99,7 +99,7 @@ const ctrld = {
 } as const;
 const aghFront = { how: 'front', program: 'AdGuardHome', addr: '127.0.0.1', port: 53, file: null } as const;
 
-test('dns answer: a DNS program set up outside MilkFlint', () => {
+test('dns answer: a DNS program set up outside LinkWRT', () => {
   // dnsmasq sends lookups to it: where they go, and the file that says so
   const a = dnsAnswer(form(), '192.168.1.1', false, ctrld);
   assert.equal(a.devices.who, 'router');
@@ -123,13 +123,13 @@ test('dns answer: a DNS program set up outside MilkFlint', () => {
 test('outside note: who handles DNS, and what choosing servers here does', () => {
   const n = outsideNote(ctrld, 'auto');
   assert.equal(n.title, 'ctrld handles DNS on this router');
-  assert.match(n.text, /outside MilkFlint/);
+  assert.match(n.text, /outside LinkWRT/);
   assert.match(n.text, /both/);
   // the card's status line says where lookups go, not the Automatic choice's provider
-  assert.equal(n.status, 'Lookups go to ctrld, set up outside MilkFlint.');
+  assert.equal(n.status, 'Lookups go to ctrld, set up outside LinkWRT.');
   assert.equal(
     outsideNote(ctrld, 'encrypted').status,
-    'Lookups go to ctrld, set up outside MilkFlint, and to the servers below.',
+    'Lookups go to ctrld, set up outside LinkWRT, and to the servers below.',
   );
   const f = outsideNote(aghFront, 'encrypted');
   assert.equal(f.title, 'AdGuard Home answers your devices’ lookups');

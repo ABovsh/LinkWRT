@@ -1,5 +1,5 @@
 // Reads live CSS theme variables from document.documentElement so the 3D globe
-// and device pipeline follow Monokai milk (and every other MilkFlint theme)
+// and device pipeline follow Monokai milk (and every other LinkWRT theme)
 // automatically, with zero hard-coded colour literals.
 export interface TrafficPalette {
   bg: string;

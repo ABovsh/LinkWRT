@@ -17,7 +17,7 @@
 **LinkWRT** is the new name for the Milk firmwares: open-source firmware for GL.iNet routers, made of stock **OpenWrt**, open Wi-Fi drivers, and one fast web UI. Today each router has its own repository. LinkWRT brings them together in one.
 
 > [!NOTE]
-> There is nothing to download here yet. Until there is, each router gets its firmware from the repository in the table below.
+> **LinkWRT 4.0.0** will be the first release, for all routers on the same day ([draft of the notes](docs/RELEASE-4.0.0.md)). There is nothing to download here yet. Until there is, each router gets its firmware from the repository in the table below.
 
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-ff6188?style=flat-square" alt=""> The routers</h2>
 

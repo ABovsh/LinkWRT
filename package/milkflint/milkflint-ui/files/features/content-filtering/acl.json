@@ -1,6 +1,6 @@
 {
 	"milkflint-contentfilter": {
-		"description": "MilkFlint web interface: Content filtering",
+		"description": "LinkWRT web interface: Content filtering",
 		"read": {
 			"ubus": {
 				"milkflint.contentfilter": [ "status", "catalog", "querylog", "check_host" ]

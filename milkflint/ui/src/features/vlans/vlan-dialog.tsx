@@ -295,7 +295,7 @@ export function VlanDialog({
             {errors.taggedPorts !== undefined && <p className="text-xs text-destructive">{errors.taggedPorts}</p>}
             {mainLockout && (
               <p role="alert" className="text-xs text-destructive">
-                Main Network must keep at least one physical port or Wi-Fi network so you don’t lose access to MilkFlint.
+                Main Network must keep at least one physical port or Wi-Fi network so you don’t lose access to LinkWRT.
               </p>
             )}
           </div>
@@ -453,7 +453,7 @@ export function VlanDialog({
                   id="vlan-block-admin"
                   label="Block router admin access"
                   {...explain(
-                    'Blocks SSH and the MilkFlint web UI from this VLAN while keeping DHCP (UDP 67–68) and DNS (TCP/UDP 53) open.',
+                    'Blocks SSH and the LinkWRT web UI from this VLAN while keeping DHCP (UDP 67–68) and DNS (TCP/UDP 53) open.',
                     [],
                     { recommended: 'On for untrusted VLANs' },
                   )}
@@ -470,7 +470,7 @@ export function VlanDialog({
                   id="vlan-block-wan-subnet"
                   label="Block WAN subnet"
                   {...explain(
-                    'Blocks traffic from this VLAN to private RFC1918 addresses upstream of the WAN port (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) — ideal when MilkFlint sits behind an ISP modem/router.',
+                    'Blocks traffic from this VLAN to private RFC1918 addresses upstream of the WAN port (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) — ideal when LinkWRT sits behind an ISP modem/router.',
                     [],
                     { recommended: 'On when double-NATed behind another router' },
                   )}

@@ -3,9 +3,9 @@
 // /cgi-bin/milkflint-adguardhome): trades a one-time, 30-second token from
 // `ubus call milkflint.adguardhome open` (which requires an admin session and
 // router login on) for AdGuard Home's HttpOnly session cookie, so opening
-// AdGuard Home from MilkFlint signs straight in without exposing its cookie to
+// AdGuard Home from LinkWRT signs straight in without exposing its cookie to
 // JavaScript or sharing the router's root password over HTTP. Also clears that
-// session on MilkFlint sign-out ({"logout":true}).
+// session on LinkWRT sign-out ({"logout":true}).
 //   POST, Content-Type: application/json
 //   {"token":"<32 chars>"}  -> Set-Cookie: agh_session=...; Path=/; HttpOnly; SameSite=Lax
 //   {"logout":true}         -> revokes cookie in AdGuard Home and clears it

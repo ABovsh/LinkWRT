@@ -156,7 +156,7 @@ export function httpsAnswer(h: Https): { badge: ReactElement; text: ReactNode; n
   if (!canServe(status)) {
     return {
       badge: <Badge variant="warning">Can’t serve HTTPS</Badge>,
-      text: `${cantServeText(status)} MilkFlint’s releases include it.`,
+      text: `${cantServeText(status)} LinkWRT’s releases include it.`,
       next: (
         <a href={href('upgrade')} className={link}>
           Upgrade
@@ -165,7 +165,7 @@ export function httpsAnswer(h: Https): { badge: ReactElement; text: ReactNode; n
       ),
     };
   }
-  if (!formOf(config).https) return { badge: <Badge variant="secondary">Off</Badge>, text: 'MilkFlint answers over HTTP only.' };
+  if (!formOf(config).https) return { badge: <Badge variant="secondary">Off</Badge>, text: 'LinkWRT answers over HTTP only.' };
   if (status.https.length === 0) {
     return {
       badge: <Badge variant="warning">Not answering yet</Badge>,
@@ -183,7 +183,7 @@ export function httpsAnswer(h: Https): { badge: ReactElement; text: ReactNode; n
     badge: <Badge variant="success">On</Badge>,
     text: (
       <>
-        MilkFlint answers at{' '}
+        LinkWRT answers at{' '}
         {window.location.protocol === 'https:' ? (
           <span className="font-mono text-foreground">{site}</span>
         ) : (

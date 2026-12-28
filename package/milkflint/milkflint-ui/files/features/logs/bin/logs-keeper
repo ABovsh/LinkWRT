@@ -1,5 +1,5 @@
 #!/usr/bin/ucode
-// MilkFlint log keeper (procd service milkflint-logs, ui feature "logs").
+// LinkWRT log keeper (procd service milkflint-logs, ui feature "logs").
 // Follows the system log and keeps up to three logs, as milkflint.logs says
 // (the init script passes the settings as arguments, e.g. persist=1 wifi=1
 // channel=1 mu=1 rrm=1 net=1 counters=0 snapshot=0 size=3 interval=10):
@@ -7,11 +7,11 @@
 //   /root/milkflint-logs/system.log, so a reboot or a crash doesn't lose it
 //   (logd only keeps a small buffer in RAM);
 // - wifi=1: the Wi-Fi log, wifi.log: the system log's Wi-Fi lines (hostapd,
-//   the driver and mac80211, kernel warnings, MilkFlint's Wi-Fi
+//   the driver and mac80211, kernel warnings, LinkWRT's Wi-Fi
 //   services), and every `interval` seconds a line per device that sent or
 //   received anything (every device once a minute): signal, packets,
 //   retries, failures, rates, the airtime queued for it and the airtime it
-//   used, and with the MilkFlint driver how much of the time it slept (the
+//   used, and with the LinkWRT driver how much of the time it slept (the
 //   firmware's power save reports). For each radio with such a device, how
 //   busy the channel was and with what. Also the Network Quality probe's
 //   rounds since the last line, and each radio once a minute (with its TWT
@@ -38,7 +38,7 @@
 //   once, at most once a minute, when a Network Quality round loses the
 //   internet or DNS or a device gets NO TX.
 // - banIP's drops (the kernel's "banIP/<direction>/…" lines, when banIP
-//   logs them) stay out of system.log: MilkFlint's banIP monitor keeps them
+//   logs them) stay out of system.log: LinkWRT's banIP monitor keeps them
 //   for the banIP page, and with scanners knocking all day they'd push
 //   everything else out;
 // - dns=1 (off unless turned on): the DNS log, dns.log. dnsmasq then logs
@@ -244,7 +244,7 @@ function notable(tag, msg) {
 		return match(msg, /crash loop|Instance (network|wpad|hostapd|dnsmasq|dnsproxy|adguardhome)/) != null;
 	if (tag == 'AdGuardHome')
 		return match(msg, /\[info\] starting adguard home/) != null;
-	// MilkFlint's monitor: lookups sent to AdGuard Home, or round it
+	// LinkWRT's monitor: lookups sent to AdGuard Home, or round it
 	if (tag == 'milkflint-adguardhome')
 		return true;
 	if (tag == 'netifd')
@@ -361,7 +361,7 @@ function dns_lookup(ms, msg, live) {
 
 // The DNS services' own lines the DNS log copies: dnsproxy's errors and
 // warnings (an upstream timing out) and starts, dnsmasq's warnings and
-// restarts, AdGuard Home's errors, warnings and starts and MilkFlint's
+// restarts, AdGuard Home's errors, warnings and starts and LinkWRT's
 // monitor of it (lookups sent to it, or round it), procd restarting any.
 function dns_service(level, tag, msg) {
 	if (tag == 'dnsproxy')
@@ -562,7 +562,7 @@ function phy_queued(phy) {
 	return m ? int(m[1]) : null;
 }
 
-// A device's power save as the MilkFlint driver records it from the
+// A device's power save as the LinkWRT driver records it from the
 // firmware's reports (debugfs "ps": dozing, since_ms, dozes, dozing_ms,
 // longest_ms), or null with another driver.
 function sleep_of(phy, dev, mac) {

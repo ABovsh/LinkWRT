@@ -1,8 +1,8 @@
-// Monokai milk: MilkFlint4's default. A milky take on Monokai Pro — soft milk
+// Monokai milk: the default before LinkWRT 4.0.0. A milky take on Monokai Pro — soft milk
 // panels, charcoal ink, and Monokai's pink / cyan / green accents instead of
 // Honey milk's warm paper and rust.
 import type { Theme } from '../contract.ts';
-import { series } from '../primitives.ts';
+import { logo, series } from '../primitives.ts';
 import { plainMilk } from './plain-milk.ts';
 
 const ink = (alpha: number): string => `oklch(22% 0.02 320 / ${alpha})`;
@@ -74,10 +74,6 @@ const monoRed = {
   600: 'oklch(50% 0.17 20)',
   950: 'oklch(22% 0.06 20)',
 } as const;
-
-const brandStone = '#2d2a2e';
-const brandStoneDark = '#727072';
-const brandMilk = '#fcfcfa';
 
 export const monokaiMilk = {
   ...plainMilk,
@@ -161,8 +157,8 @@ export const monokaiMilk = {
         'ramp-3': pink[400],
         'ramp-4': pink[600],
         'ramp-5': pink[800],
-        'brand-stone': brandStone,
-        'brand-milk': brandMilk,
+        'brand-green': logo.light.green,
+        'brand-cyan': logo.light.cyan,
       },
       elevation: {
         'shadow-xs': `0 1px 2px ${ink(0.05)}`,
@@ -238,8 +234,8 @@ export const monokaiMilk = {
         'ramp-3': pink[600],
         'ramp-4': pink[400],
         'ramp-5': pink[200],
-        'brand-stone': brandStoneDark,
-        'brand-milk': brandMilk,
+        'brand-green': logo.dark.green,
+        'brand-cyan': logo.dark.cyan,
       },
       elevation: {
         'shadow-xs': `0 1px 2px ${shade(0.35)}`,

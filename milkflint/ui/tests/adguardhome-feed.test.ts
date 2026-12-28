@@ -1,4 +1,4 @@
-// First-boot AdGuard Home feed cleanup (issue #58): MilkFlint4 2.x does not
+// First-boot AdGuard Home feed cleanup (issue #58): LinkWRT 2.x does not
 // publish its own @milkflint apk index, so uci-defaults must never add the
 // stale 1.x milkflint-packages.pages.dev feed or tag adguardhome@milkflint,
 // and must clean them up if kept across an upgrade.
@@ -52,7 +52,7 @@ function runCleanup(opts: { list?: string; world?: string }): {
 
 test('removes stale 1.x milkflint-packages.pages.dev feed and untags adguardhome@milkflint', () => {
   const r = runCleanup({
-    list: '# MilkFlint\n@milkflint https://milkflint-packages.pages.dev/packages/aarch64_cortex-a53/milkflint/packages.adb\n',
+    list: '# LinkWRT\n@milkflint https://milkflint-packages.pages.dev/packages/aarch64_cortex-a53/milkflint/packages.adb\n',
     world: 'adguardhome@milkflint\nbase-files=1720\n',
   });
   assert.equal(r.status, 0);

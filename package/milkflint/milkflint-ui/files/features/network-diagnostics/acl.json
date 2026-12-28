@@ -1,6 +1,6 @@
 {
 	"milkflint-network-diagnostics": {
-		"description": "MilkFlint web interface: bounded network diagnostics",
+		"description": "LinkWRT web interface: bounded network diagnostics",
 		"read": {
 			"ubus": {
 				"milkflint.diagnostics": [ "run", "overview", "phy_health", "bundle", "iperf" ],

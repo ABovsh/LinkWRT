@@ -1,0 +1,2 @@
+# The upgrade test starts here until LinkWRT has a release of its own: name, commit.
+milkflint4-3.2.13 f649d365314b1f986fdc522bbcd9e351e03dd013

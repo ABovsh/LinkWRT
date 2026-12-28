@@ -7,7 +7,7 @@ import { call, callAnonymous, exec, NULL_SESSION, onSessionExpired, setSessionId
 const STORAGE_KEY = 'milkflint.session';
 
 /**
- * The admin password earlier MilkFlint images gave a fresh install. A fresh
+ * The admin password earlier LinkWRT images gave a fresh install. A fresh
  * install now has none, as on OpenWrt; a router upgraded from one of those
  * images with its settings kept may still have this one.
  */

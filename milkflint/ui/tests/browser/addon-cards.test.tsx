@@ -1,4 +1,4 @@
-// MilkUI's own cards: a page installs the package it needs, and MilkUI updates itself.
+// LinkUI's own cards: a page installs the package it needs, and LinkUI updates itself.
 import 'virtual:milkflint-themes.css';
 import '@/styles.css';
 import { afterEach, expect, test, vi } from 'vitest';
@@ -40,7 +40,7 @@ test('a page installs what it needs, and says why it could not', async () => {
   );
 });
 
-test('on MilkFlint the page says it in its own words', async () => {
+test('on LinkWRT the page says it in its own words', async () => {
   const screen = await render(
     <NeedsPackage addon={false} page="sqm" name="Smart Queue" what="" onDone={() => undefined}>
       <p>Upgrade the firmware</p>
@@ -58,7 +58,7 @@ test('it updates itself, and opens again with the new version', async () => {
   await expect.element(screen.getByText('0.1.0 beta 3')).toBeVisible();
   call.mockResolvedValue(old);
   await screen.getByRole('button', { name: 'Look for an update' }).click();
-  await expect.element(screen.getByText('MilkFlint4 0.2.0 is out')).toBeVisible();
+  await expect.element(screen.getByText('LinkWRT 0.2.0 is out')).toBeVisible();
   // the web server restarts in the middle of it
   call.mockResolvedValueOnce({ started: true }).mockRejectedValueOnce(new Error('unreachable'));
   call.mockResolvedValue({ ...old, installed: '0.2.0-r1', newer: false });

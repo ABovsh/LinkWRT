@@ -88,7 +88,7 @@ export function ThemeSample({ themeId, dark, label }: { themeId: string; dark: b
       {/* inert: a picture of controls, not ones to use */}
       <div inert className="flex w-full">
         <div className="flex w-[34%] flex-col gap-0.5 border-r border-sidebar-border bg-sidebar p-2 text-sidebar-foreground">
-          <span className="px-2 py-1 font-semibold">MilkFlint</span>
+          <span className="px-2 py-1 font-semibold">LinkWRT</span>
           <span className="rounded-md bg-sidebar-primary px-2 py-1 font-medium text-sidebar-primary-foreground">Home</span>
           <span className="rounded-md bg-sidebar-accent px-2 py-1 text-sidebar-accent-foreground">Wi-Fi</span>
           <span className="px-2 py-1">Devices</span>

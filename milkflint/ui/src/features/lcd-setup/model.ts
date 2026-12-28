@@ -1,5 +1,5 @@
 // Settings supported by OpenWrt's glinet-panel-ui controller, presented in
-// MilkFlint. Keep the upstream UCI schema and its safe ranges explicit here.
+// LinkWRT. Keep the upstream UCI schema and its safe ranges explicit here.
 import { bool, type Change, list, type Section, str } from '@/lib/api/uci';
 
 export type PanelPageId =

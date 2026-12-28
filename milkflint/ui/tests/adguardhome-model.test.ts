@@ -76,7 +76,7 @@ test('the Dashboard warns while lookups go round it or fail, or a setting breaks
   assert.deepEqual(needsAttention({ installed: false }), { fallback: false, blocking: false, broken: [] });
 });
 
-test('sign-in: a user name AdGuard Home takes, not MilkFlint’s own; a password bcrypt takes whole, typed twice', () => {
+test('sign-in: a user name AdGuard Home takes, not LinkWRT’s own; a password bcrypt takes whole, typed twice', () => {
   const good = { user: 'admin', password: 'correct horse', again: 'correct horse' };
   assert.deepEqual(validateCredentials(good), {});
   assert.notEqual(validateCredentials({ ...good, user: '' }).user, undefined);

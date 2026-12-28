@@ -1,5 +1,5 @@
 // Safe native apk package manager (ui feature "packages"): lists installed
-// packages with MilkFlint-pinned core builds locked, searches configured
+// packages with LinkWRT-pinned core builds locked, searches configured
 // indexes, refreshes indexes, and installs/removes non-core packages while
 // blocking mismatched snapshot kmod-* installs and protecting runtime deps.
 'use strict';
@@ -79,7 +79,7 @@ const OF_FIRMWARE = {
 };
 const ADDON = access('/usr/share/milkflint/addon') == true;
 
-// What a page of MilkUI can install by itself, on someone's own OpenWrt: nothing else can be asked
+// What a page of LinkUI can install by itself, on someone's own OpenWrt: nothing else can be asked
 // for this way. `mb`: the room it takes. `off`: its service starts with the install, but its page
 // has a switch, so it waits for that.
 const NEED = {
@@ -349,7 +349,7 @@ return {
 				if (pins[name] != null)
 					return {
 						ok: false,
-						output: `${name} is pinned to MilkFlint4’s built-in version (${pins[name]}).`
+						output: `${name} is pinned to LinkWRT’s built-in version (${pins[name]}).`
 					};
 				return run_apk(`apk add -- ${sh_quote(name)}`, 60);
 			}
@@ -401,7 +401,7 @@ return {
 				if (pins[name] != null)
 					return {
 						ok: false,
-						output: `${name} is pinned to MilkFlint4’s built-in build and cannot be removed here.`
+						output: `${name} is pinned to LinkWRT’s built-in build and cannot be removed here.`
 					};
 				const r = run_apk(`apk del -- ${sh_quote(name)}`, 60);
 				if (r.ok)

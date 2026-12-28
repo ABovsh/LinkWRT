@@ -220,7 +220,7 @@ export function toChanges(form: RoamingForm, wireless: Section[], usteer: Sectio
     const perIface = { ...values };
     changes.push({ op: 'set', config: 'wireless', section: name, values: perIface });
     if (form.ieee80211r) {
-      // Drop a shared mobility-domain nasid left by older MilkFlint builds.
+      // Drop a shared mobility-domain nasid left by older LinkWRT builds.
       const existing = wireless.find((s) => s['.name'] === name);
       const nasid = str(existing, 'nasid')?.toLowerCase();
       const domain = str(existing, 'mobility_domain')?.toLowerCase();

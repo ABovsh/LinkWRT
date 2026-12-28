@@ -8,7 +8,7 @@
 // run in progress: bin/banip-action), its allowlist and blocklist (the file
 // and the loaded sets at once), the page's own feeds (banIP's custom feed
 // file), searching its sets, a set's contents (paged), its report, the drops
-// MilkFlint's monitor keeps, an address's registry record (RDAP), ending a
+// LinkWRT's monitor keeps, an address's registry record (RDAP), ending a
 // blocked address's open connections (conntrack), and the extra packages and
 // mail settings for it. Shared code: bin/banip.uc.
 'use strict';
@@ -292,7 +292,7 @@ function selection(o, ctx) {
 	};
 }
 
-// the allowlist's own entries: not MilkFlint's, not banIP's uplink lines
+// the allowlist's own entries: not LinkWRT's, not banIP's uplink lines
 function own_allowed() {
 	let n = 0;
 	for (let e in b.parse_list(readfile(b.LISTS.allowlist) ?? ''))
@@ -348,10 +348,10 @@ function config() {
 	};
 }
 
-// Saves options (null: unset, back to banIP's default) and MilkFlint's own
+// Saves options (null: unset, back to banIP's default) and LinkWRT's own
 // banIP settings, each checked; then banIP restarts if it's running and an
 // option it builds its table from changed.
-// MilkUI: a banIP that was here first is its owner's until its page is saved (init)
+// LinkUI: a banIP that was here first is its owner's until its page is saved (init)
 function ours(c) {
 	if (c.get('milkflint', 'theirs', 'banip') == null)
 		return;
@@ -435,7 +435,7 @@ function set_options(req) {
 	if (mchanged)
 		c.commit('milkflint');
 
-	// MilkFlint's part (the schedule's crontab, the always-allowed ports):
+	// LinkWRT's part (the schedule's crontab, the always-allowed ports):
 	// a commit from here doesn't tell procd, so its init is asked itself
 	if (length(changed) || mchanged)
 		ours(c);
@@ -465,7 +465,7 @@ function enable(req) {
 	// banIP's init asks rpcd (rpc-sys) for its package list each time it's
 	// run, and rpcd is busy with this call: it runs once the call is answered
 	if (on) {
-		// MilkFlint's init: banIP's start at boot, the schedule, the monitor,
+		// LinkWRT's init: banIP's start at boot, the schedule, the monitor,
 		// and banIP itself (once)
 		system('( /etc/init.d/milkflint-banip enable; /etc/init.d/milkflint-banip restart ) > /dev/null 2>&1 &');
 	}

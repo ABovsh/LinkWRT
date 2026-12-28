@@ -75,7 +75,7 @@ def main() -> int:
         packageinfo = (tree / "tmp/.packageinfo").read_text(errors="replace")
         names, where = missing(diffconfig, config, packageinfo, installed), "in the image"
     for name in names:
-        print(f"::error::{name} is in milkflint/diffconfig or the device profile, but not {where}")
+        print(f"::error::{name} is in targets/gl-be14000/diffconfig or the device profile, but not {where}")
     if not names:
         print(f"check-image: every package is {where}")
     return 1 if names else 0

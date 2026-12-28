@@ -23,7 +23,7 @@
 //   rule with times would otherwise run an hour out;
 // - at local midnight each device's nlbwmon totals are noted, for the
 //   page's "used today" (nlbwmon counts by month).
-// A change to the firewall's or MilkFlint's config, or a pause from the page,
+// A change to the firewall's or LinkWRT's config, or a pause from the page,
 // wakes it at once (SIGHUP).
 'use strict';
 

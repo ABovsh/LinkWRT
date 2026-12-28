@@ -1,6 +1,6 @@
 // The AdGuard Home page's model: what its state means in words, the sign-in
 // form's checks, the updates' choices and the networks it can tell apart.
-// AdGuard Home does the filtering, set in its own web interface; MilkFlint
+// AdGuard Home does the filtering, set in its own web interface; LinkWRT
 // turns it on and off and keeps the DNS chain around it (the router's
 // adguardhome feature).
 import { intToIp, ipToInt } from '@/lib/api/network';
@@ -9,7 +9,7 @@ import type { AdGuardStatus, Lookup, Network, Setting, State, UpdateInfo } from 
 
 export { compareVersions, versionLabel } from '@/lib/apk-version';
 
-/** MilkFlint's own account in AdGuard Home (for its figures); not for people. */
+/** LinkWRT's own account in AdGuard Home (for its figures); not for people. */
 export const API_USER = 'milkflint';
 const USER = /^[A-Za-z0-9._@-]{1,64}$/;
 
@@ -22,7 +22,7 @@ export interface Credentials {
 export function validateCredentials(c: Credentials): Partial<Record<keyof Credentials, string>> {
   const e: Partial<Record<keyof Credentials, string>> = {};
   if (!USER.test(c.user)) e.user = 'Letters, digits and . _ @ -, up to 64.';
-  else if (c.user === API_USER) e.user = 'That one is MilkFlint’s own: choose another.';
+  else if (c.user === API_USER) e.user = 'That one is LinkWRT’s own: choose another.';
   // bcrypt uses 72 bytes of a password; golang's refuses longer ones
   const bytes = new TextEncoder().encode(c.password).length;
   if (c.password.length < 8) e.password = 'At least 8 characters.';
@@ -110,7 +110,7 @@ export function shareOf(blocked: number, queries: number): string | undefined {
 }
 
 /**
- * Feed update/rollback choice (safe stub). Used when a MilkFlint4 package
+ * Feed update/rollback choice (safe stub). Used when a LinkWRT package
  * feed exists; the UI card stays release-based while PACKAGE_FEED_READY is false.
  */
 export interface UpdateChoice {

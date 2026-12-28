@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The build configuration of the test VM: milkflint/diffconfig for x86.
+"""The build configuration of the test VM: targets/gl-be14000/diffconfig for x86.
 
     vm-config.py make DIFFCONFIG            print the configuration
     vm-config.py check DIFFCONFIG .config   after make defconfig

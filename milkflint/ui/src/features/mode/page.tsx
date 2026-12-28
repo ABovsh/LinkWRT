@@ -1,4 +1,4 @@
-// Operating mode: MilkFlint as the main router, or as an access point on
+// Operating mode: LinkWRT as the main router, or as an access point on
 // another router's network. It opens on how it runs now and whether that's
 // working, then the two modes to pick from with their diagrams; picking the
 // other shows what the switch changes and the button that starts it (the
@@ -46,7 +46,7 @@ const POLL_MS = 2000;
 // a failed switch is worth a word on the page for this long afterwards
 const RECENT_S = 15 * 60;
 
-/** How MilkFlint runs now, and whether that's working: the page's answer. */
+/** How LinkWRT runs now, and whether that's working: the page's answer. */
 function ModeAnswer({ status }: { status: ModeStatus }): ReactElement {
   const now = status.lan_now;
   if (status.mode === 'ap') {
@@ -56,7 +56,7 @@ function ModeAnswer({ status }: { status: ModeStatus }): ReactElement {
         <AnswerCell title="Mode now" value={<Figure>Access point</Figure>}>
           {status.handmade === true
             ? 'This mode was configured outside this page.'
-            : 'Your main router runs the network; MilkFlint adds its Wi-Fi and ports.'}
+            : 'Your main router runs the network; LinkWRT adds its Wi-Fi and ports.'}
         </AnswerCell>
         <AnswerCell
           title="On your main router’s network"
@@ -82,7 +82,7 @@ function ModeAnswer({ status }: { status: ModeStatus }): ReactElement {
   return (
     <Answer columns={3}>
       <AnswerCell title="Mode now" value={<Figure>Router</Figure>}>
-        MilkFlint connects to the internet and runs your network.
+        LinkWRT connects to the internet and runs your network.
       </AnswerCell>
       <AnswerCell
         title="Internet (WAN port)"
@@ -169,7 +169,7 @@ function ToAccessPoint({
               {
                 value: 'dhcp',
                 label: 'From your main router',
-                hint: 'Its DHCP server gives MilkFlint an address: look for MilkFlint in its list of devices.',
+                hint: 'Its DHCP server gives LinkWRT an address: look for LinkWRT in its list of devices.',
               },
               {
                 value: 'static',
@@ -229,7 +229,7 @@ function ToAccessPoint({
               <Field
                 id="ap-dns"
                 label="DNS servers"
-                hint="For MilkFlint’s own lookups. Blank: your main router."
+                hint="For LinkWRT’s own lookups. Blank: your main router."
                 error={errors.dns}
               >
                 <Input
@@ -256,7 +256,7 @@ function ToAccessPoint({
               or into any port.
             </ChangeItem>
             <ChangeItem icon={ServerOffIcon}>
-              MilkFlint stops handing out addresses and IPv6 settings: your main router does that for every device.
+              LinkWRT stops handing out addresses and IPv6 settings: your main router does that for every device.
             </ChangeItem>
             <ChangeItem icon={RouterIcon}>
               Smart Queue, UPnP and guest Wi-Fi turn off. Their pages leave the menu, with the others only a router needs:
@@ -264,7 +264,7 @@ function ToAccessPoint({
             </ChangeItem>
             <ChangeItem icon={WifiIcon}>Your Wi-Fi networks keep their names and passwords.</ChangeItem>
             <ChangeItem icon={Undo2Icon}>
-              If MilkFlint can’t reach your main router within two minutes, it goes back to router mode by itself.
+              If LinkWRT can’t reach your main router within two minutes, it goes back to router mode by itself.
             </ChangeItem>
           </ul>
         </section>
@@ -307,8 +307,8 @@ function ToRouter({ status, busy, onSwitch }: { status: ModeStatus; busy: boolea
         title={handmade ? 'Switch to router mode' : 'Back to router mode'}
         status={
           handmade
-            ? 'This access point was set up outside this page, so MilkFlint takes OpenWrt’s router settings.'
-            : 'MilkFlint takes back the settings it had before.'
+            ? 'This access point was set up outside this page, so LinkWRT takes OpenWrt’s router settings.'
+            : 'LinkWRT takes back the settings it had before.'
         }
       />
       <CardContent className="flex flex-col gap-5">
@@ -331,7 +331,7 @@ function ToRouter({ status, busy, onSwitch }: { status: ModeStatus; busy: boolea
                 ? 'Faster bridging turns off.'
                 : 'Smart Queue, UPnP and guest Wi-Fi come back as they were. Faster bridging turns off.'}
             </ChangeItem>
-            <ChangeItem icon={LaptopIcon}>Your device then needs MilkFlint’s Wi-Fi or a LAN port to reach it.</ChangeItem>
+            <ChangeItem icon={LaptopIcon}>Your device then needs LinkWRT’s Wi-Fi or a LAN port to reach it.</ChangeItem>
           </ul>
         </section>
       </CardContent>
@@ -362,7 +362,7 @@ function Bridging({ status, onReload }: { status: ModeStatus; onReload: () => vo
       <Card>
         <CardHeading
           title="Bridging"
-          description="How MilkFlint passes traffic between its ports and Wi-Fi. A change applies at once."
+          description="How LinkWRT passes traffic between its ports and Wi-Fi. A change applies at once."
         />
         <CardContent>
           <BridgeField
@@ -419,7 +419,7 @@ function SwitchStatus({
         <AlertDescription>
           <span>
             {reachable ? 'This page stops answering in a moment. ' : 'This page has lost the router, as expected. '}
-            Reconnect your device (rejoin the Wi-Fi, or unplug and replug the cable), then open MilkFlint{' '}
+            Reconnect your device (rejoin the Wi-Fi, or unplug and replug the cable), then open LinkWRT{' '}
             {url !== undefined ? (
               <>
                 at{' '}
@@ -428,7 +428,7 @@ function SwitchStatus({
                 </a>
               </>
             ) : (
-              'at the address your main router gives it (look for MilkFlint in its list of devices)'
+              'at the address your main router gives it (look for LinkWRT in its list of devices)'
             )}
             .{' '}
             {left !== undefined &&
@@ -446,7 +446,7 @@ function SwitchStatus({
         <Undo2Icon />
         <AlertTitle>Still in {modeName(last.mode ?? last.from ?? 'router')} mode</AlertTitle>
         <AlertDescription>
-          The switch to {modeName(last.target ?? 'ap')} mode didn’t work ({last.error ?? 'no reason given'}), so MilkFlint went
+          The switch to {modeName(last.target ?? 'ap')} mode didn’t work ({last.error ?? 'no reason given'}), so LinkWRT went
           back to how it was.
         </AlertDescription>
       </Alert>
@@ -536,7 +536,7 @@ export function ModePage(): ReactElement {
     <>
       <PageHeader
         title="Operating Mode"
-        description="MilkFlint as your main router, or as an access point that adds its Wi-Fi to another router’s network."
+        description="LinkWRT as your main router, or as an access point that adds its Wi-Fi to another router’s network."
       />
       <div className="flex flex-col gap-4">
         {status !== undefined && <SwitchStatus progress={progress} status={status} reachable={live.reachable} now={now} />}
@@ -589,12 +589,12 @@ export function ModePage(): ReactElement {
             <DialogTitle>Switch to {modeName(pending?.target ?? 'ap')} mode?</DialogTitle>
             <DialogDescription>
               {pending?.target === 'ap'
-                ? `This page loses its connection. MilkFlint then answers ${
+                ? `This page loses its connection. LinkWRT then answers ${
                     pending.form !== undefined && apAddress(pending.form) !== undefined
                       ? `at ${routerUrl(apAddress(pending.form) ?? '')}`
-                      : 'at the address your main router gives it (look for MilkFlint in its list of devices)'
+                      : 'at the address your main router gives it (look for LinkWRT in its list of devices)'
                   }, once your device has reconnected. If it can’t reach your main router within two minutes, it goes back to router mode by itself.`
-                : `This page loses its connection. MilkFlint then answers at ${routerUrl(status?.router_address ?? '192.168.1.1')} on its own Wi-Fi and LAN ports. If its LAN doesn’t come up, it goes back to access point mode by itself.`}
+                : `This page loses its connection. LinkWRT then answers at ${routerUrl(status?.router_address ?? '192.168.1.1')} on its own Wi-Fi and LAN ports. If its LAN doesn’t come up, it goes back to access point mode by itself.`}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

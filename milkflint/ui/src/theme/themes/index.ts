@@ -7,12 +7,13 @@
 // with some colours changed (src/theme/custom.ts).
 import type { Theme } from '../contract.ts';
 import { honeyMilk } from './honey-milk.ts';
+import { link } from './link.ts';
 import { minimamilk } from './minimamilk.ts';
 import { monokaiMilk } from './monokai-milk.ts';
 import { plainMilk } from './plain-milk.ts';
 import { proof } from './proof.ts';
 
-export const themes: readonly Theme[] = [monokaiMilk, honeyMilk, plainMilk, proof, minimamilk];
+export const themes: readonly Theme[] = [link, monokaiMilk, honeyMilk, plainMilk, proof, minimamilk];
 
-/** The theme a new router starts with (MilkFlint4: Monokai milk). */
-export const DEFAULT_THEME_ID = monokaiMilk.id;
+/** The theme a new router starts with (Link, the colours of the logo). */
+export const DEFAULT_THEME_ID = link.id;

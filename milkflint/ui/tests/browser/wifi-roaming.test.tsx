@@ -24,7 +24,7 @@ vi.mock('@/lib/api/uci', async (importOriginal) => ({
 }));
 vi.mock('@/lib/api/system', async (importOriginal) => ({
   ...(await importOriginal<typeof System>()),
-  getBoard: () => Promise.resolve({ release: { distribution: 'MilkFlint4', version: '3.2.8' } }),
+  getBoard: () => Promise.resolve({ release: { distribution: 'LinkWRT', version: '3.2.8' } }),
 }));
 vi.mock('@/features/wifi-roaming/api', async (importOriginal) => ({
   ...(await importOriginal<typeof Api>()),

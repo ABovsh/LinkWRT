@@ -21,7 +21,7 @@ start() {
 	fi
 
 	cc="$(uci -q get milkflint.tuning.tcp_cc)"
-	# MilkUI on someone's own OpenWrt: nothing chosen here, so theirs stays
+	# LinkUI on someone's own OpenWrt: nothing chosen here, so theirs stays
 	[ -n "$cc" ] || [ ! -e /usr/share/milkflint/addon ] || cc=$(cat /proc/sys/net/ipv4/tcp_congestion_control)
 	[ -n "$cc" ] || cc='cubic'
 	case "$cc" in

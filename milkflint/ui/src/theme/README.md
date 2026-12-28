@@ -10,7 +10,7 @@ their own.
 
 - `contract.ts` lists every token a theme must define, and nothing else. The
   colour names follow shadcn/ui's (`background`, `card`, `primary`,
-  `muted-foreground`…) plus MilkFlint's own (status surfaces, the side rail,
+  `muted-foreground`…) plus LinkWRT's own (status surfaces, the side rail,
   charts, the logo).
 - `primitives.ts` holds the raw values (OKLCH ramps, font lists) that themes
   are made from. Components never use these.
@@ -36,7 +36,7 @@ their own.
    doesn't know.
 2. Add it to `themes/index.ts`: it becomes a card on System → Themes. Set
    `hidden: true` to keep it off while you work on it (development builds
-   still show it). `DEFAULT_THEME_ID` there names the default (Monokai milk).
+   still show it). `DEFAULT_THEME_ID` there names the default (Link).
 3. For chart colours, run `node scripts/theme-series.ts` with the scheme's
    panel colour and a lightness range, once per scheme, and paste the result
    (the script's header shows an example).

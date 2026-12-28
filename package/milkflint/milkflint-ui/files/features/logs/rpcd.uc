@@ -157,7 +157,7 @@ return {
 				if (kind == 'crash')
 					return newest(crash_lines(n, s));
 				// banIP's own lines (its runs); its drops are on its page
-				// (MilkFlint's banIP monitor keeps them), and the keeper keeps
+				// (LinkWRT's banIP monitor keeps them), and the keeper keeps
 				// them out of system.log
 				if (kind == 'banip') {
 					if (s.persist && stat(DISK + '/system.log'))

@@ -1,5 +1,5 @@
 #!/bin/sh /etc/rc.common
-# MilkFlint logs (ui feature "logs"): /usr/libexec/milkflint/logs-keeper
+# LinkWRT logs (ui feature "logs"): /usr/libexec/milkflint/logs-keeper
 # keeps the system log on the router's storage (milkflint.logs.persist),
 # writes the Wi-Fi log (milkflint.logs.wifi, with what it adds to the
 # devices' lines: wifi_channel, wifi_mu, wifi_rrm, wifi_net; on by default)

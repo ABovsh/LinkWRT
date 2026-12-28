@@ -6,7 +6,7 @@
 include $(TOPDIR)/include/rootfs.mk
 
 # The third argument of prepare_rootfs. check-milkflint.py checks that the image build has the same.
-OFF:=$(shell awk '$$2 == "off" { print $$1 }' $(TOPDIR)/milkflint/boot-policy.txt)
+OFF:=$(shell awk '$$2 == "off" { print $$1 }' $(TOPDIR)/targets/gl-be14000/boot-policy.txt)
 
 define BuildPackage
 $(eval $(Package/$(1)))

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refuse to publish a release unless Check MilkFlint succeeded on this commit.
+"""Refuse to publish a release unless Check LinkWRT succeeded on this commit.
 
 A failed or cancelled run is rerun once. No run at all is a failure: deleting
 the run is not a pass. The firmware build does not wait on this. The publish
@@ -29,20 +29,20 @@ def latest(runs: list[dict[str, object]]) -> dict[str, object] | None:
 
 
 def decide(runs: list[dict[str, object]], rerun_used: bool) -> tuple[str, str]:
-    """Return (pass|wait|rerun|fail, detail) for the newest Check MilkFlint run."""
+    """Return (pass|wait|rerun|fail, detail) for the newest Check LinkWRT run."""
     run = latest(runs)
     if run is None:
-        return "fail", "No Check MilkFlint run for this commit. Deleting the run is not a pass."
+        return "fail", "No Check LinkWRT run for this commit. Deleting the run is not a pass."
     status = str(run.get("status") or "")
     conclusion = str(run.get("conclusion") or "")
     url = str(run.get("html_url") or run.get("id") or "")
     if status != "completed":
-        return "wait", f"Check MilkFlint is {status or 'pending'} {url}"
+        return "wait", f"Check LinkWRT is {status or 'pending'} {url}"
     if conclusion == "success":
         return "pass", url
     if conclusion in FAILURES and not rerun_used:
         return "rerun", url
-    return "fail", f"Check MilkFlint {conclusion or status} {url}"
+    return "fail", f"Check LinkWRT {conclusion or status} {url}"
 
 
 def api(method: str, url: str, token: str) -> tuple[int, dict[str, object]]:
@@ -97,13 +97,13 @@ def gate(repo: str, sha: str, token: str) -> int:
         status, runs, message = runs_for(repo, sha, token)
         if status == 404:
             print(
-                "Check MilkFlint is not registered for this repository. "
+                "Check LinkWRT is not registered for this repository. "
                 "check.yml is in the tree; deleting the workflow is not a pass. "
                 f"{message}"
             )
             return 1
         if status != 200:
-            print(f"Check MilkFlint lookup returned HTTP {status}. {message}")
+            print(f"Check LinkWRT lookup returned HTTP {status}. {message}")
             return 1
         run = latest(runs)
         # The rerun request returns before the attempt number moves. The old
@@ -111,7 +111,7 @@ def gate(repo: str, sha: str, token: str) -> int:
         if rerun_used and run is not None:
             attempt = int(run.get("run_attempt") or 1)
             if attempt <= reran_attempt and str(run.get("status") or "") == "completed":
-                print("wait", "Check MilkFlint rerun has not started yet")
+                print("wait", "Check LinkWRT rerun has not started yet")
                 time.sleep(POLL_SECONDS)
                 continue
         action, detail = decide(runs, rerun_used)
@@ -123,12 +123,12 @@ def gate(repo: str, sha: str, token: str) -> int:
         if action == "rerun":
             code = rerun(repo, (run or {}).get("id"), token)
             if code not in {201, 204}:
-                print(f"Could not rerun Check MilkFlint (HTTP {code}). {detail}")
+                print(f"Could not rerun Check LinkWRT (HTTP {code}). {detail}")
                 return 1
             rerun_used = True
             reran_attempt = int((run or {}).get("run_attempt") or 1)
         time.sleep(POLL_SECONDS)
-    print("Check MilkFlint did not finish before the release gate gave up.")
+    print("Check LinkWRT did not finish before the release gate gave up.")
     return 1
 
 

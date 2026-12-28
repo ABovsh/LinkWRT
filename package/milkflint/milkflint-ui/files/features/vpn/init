@@ -1,5 +1,5 @@
 #!/bin/sh /etc/rc.common
-# MilkFlint VPN client (ui feature "vpn"):
+# LinkWRT VPN client (ui feature "vpn"):
 # 1) When "Use VPN's DNS" is on, runs a lightweight dnsmasq on port 5455 as
 #    user adguardvpn for marked devices, with nftables table inet
 #    milkflint_vpn_dns.

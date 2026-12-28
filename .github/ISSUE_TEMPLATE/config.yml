@@ -2,11 +2,11 @@
 blank_issues_enabled: true
 contact_links:
   - name: Question or help with your setup
-    url: https://github.com/REFFIXX/MilkFlint4/discussions/categories/q-a
+    url: https://github.com/REFFIXX/LinkWRT/discussions/categories/q-a
     about: Ask here if you are not sure that it is a bug. Look in the wiki first.
-  - name: MilkUI on a different OpenWrt router
-    url: https://github.com/REFFIXX/MilkUI/issues
-    about: Report problems with the MilkUI package there.
-  - name: MilkFlint2 on a Flint 2
-    url: https://github.com/REFFIXX/MilkFlint2/issues
+  - name: LinkUI on a different OpenWrt router
+    url: https://github.com/REFFIXX/LinkUI/issues
+    about: Report problems with the LinkUI package there.
+  - name: LinkWRT on a Flint 2
+    url: https://github.com/REFFIXX/LinkWRT/issues
     about: Report problems with the Flint 2 firmware there.

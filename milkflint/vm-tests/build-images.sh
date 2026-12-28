@@ -7,8 +7,9 @@ set -euo pipefail
 
 src=$(git rev-parse --show-toplevel)
 out=$(mkdir -p "$1" && cd "$1" && pwd)
-tree=$HOME/openwrt-vm-build
-cache=$HOME/openwrt-cache
+board=${LINKWRT_BOARD:-gl-be14000}
+tree=$HOME/linkwrt-build/vm
+cache=$HOME/linkwrt-cache
 kept=$cache/vm
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -42,9 +43,12 @@ build() {
 		GITHUB_WORKSPACE=$tree bash -eo pipefail "$work/step.sh"
 		echo "::endgroup::"
 	done
-	python3 "$src/milkflint/vm-tests/vm-config.py" make milkflint/diffconfig >.config
+	config=targets/$board/diffconfig
+	# MilkFlint4, before it was LinkWRT
+	[ -f "$config" ] || config=milkflint/diffconfig
+	python3 "$src/milkflint/vm-tests/vm-config.py" make "$config" >.config
 	make defconfig >/dev/null
-	python3 "$src/milkflint/vm-tests/vm-config.py" check milkflint/diffconfig .config
+	python3 "$src/milkflint/vm-tests/vm-config.py" check "$config" .config
 	echo "::group::make"
 	CCACHE_COMPILERCHECK="%compiler% -v" make -j"$(nproc)" world V=s >"$work/build.log" 2>&1 || {
 		echo "::endgroup::"
@@ -59,10 +63,15 @@ build() {
 # The release before this commit. Its image is built once, and then kept.
 here=$(git -C "$src" describe --tags --exact-match --match 'v*' HEAD 2>/dev/null || true)
 old=$(git -C "$src" describe --tags --abbrev=0 --match 'v*' "${here:-HEAD}${here:+^}" 2>/dev/null || true)
-[ -n "$old" ] || { echo "::error::No release tag before this commit"; exit 1; }
+commit=$old
+# Before the first release here, the upgrade is from the last LinkWRT.
+if [ -z "$old" ]; then
+	read -r old commit < <(grep -v '^#' "$src/milkflint/vm-tests/upgrade-from.txt")
+	git -C "$src" cat-file -e "$commit^{commit}" || { echo "::error::$commit is not in this history"; exit 1; }
+fi
 echo "Upgrade test: $old to ${here:-$(git -C "$src" rev-parse --short HEAD)}"
 if [ ! -s "$kept/$old.img.gz" ]; then
-	build "$(git -C "$src" rev-parse "$old^{commit}")" "$work/old.img.gz"
+	build "$(git -C "$src" rev-parse "$commit^{commit}")" "$work/old.img.gz"
 	mv "$work/old.img.gz" "$kept/$old.img.gz"
 fi
 build "$(git -C "$src" rev-parse HEAD)" "$work/new.img.gz"

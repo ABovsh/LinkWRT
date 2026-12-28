@@ -48,7 +48,7 @@ async function loadTime(): Promise<TimeData> {
   return {
     form: {
       section: s?.['.name'] ?? 'system',
-      hostname: str(s, 'hostname') ?? 'MilkFlint',
+      hostname: str(s, 'hostname') ?? 'LinkWRT',
       zonename: zoneChosen(s) ? (str(s, 'zonename') ?? 'UTC') : '',
       ntp: ntp === undefined ? false : bool(ntp, 'enabled', true),
       servers: list(ntp, 'server').join('\n'),

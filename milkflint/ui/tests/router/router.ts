@@ -1,4 +1,4 @@
-// A MilkFlint4 router with a home network and an internet, in a container:
+// A LinkWRT router with a home network and an internet, in a container:
 // milkflint/router-tests/home-network has the map. OpenWrt's own netifd,
 // fw4, rpcd and uhttpd run in it. The Makefile of milkflint-ui installs our
 // package in it, so all features are there, as on a router.

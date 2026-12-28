@@ -1,6 +1,6 @@
 {
 	"milkflint-terminal": {
-		"description": "MilkFlint: a shell of the router in the browser",
+		"description": "LinkWRT: a shell of the router in the browser",
 		"write": { "ubus": {
 			"milkflint.terminal": [ "start" ],
 			"milkflint.terminal.shell": [ "open", "read", "write", "size", "close" ]

@@ -228,7 +228,7 @@ const LOCKOUT_WHAT: Record<string, string> = {
   gateway: 'your internet provider’s gateway',
   dns: 'a DNS server the router uses',
   ntp: 'a time server the router uses',
-  feed: 'MilkFlint’s package server',
+  feed: 'LinkWRT’s package server',
 };
 
 export function lockoutText(l: Lockout): string {
@@ -300,7 +300,7 @@ async function act(method: string, params: Record<string, unknown>): Promise<Res
   return r;
 }
 
-/** Saves options (only those given; null unsets) and MilkFlint's banIP settings. */
+/** Saves options (only those given; null unsets) and LinkWRT's banIP settings. */
 export function saveOptions(options: Options, milkflint: Record<string, string> = {}): Promise<Result> {
   return act('set', { options, milkflint });
 }

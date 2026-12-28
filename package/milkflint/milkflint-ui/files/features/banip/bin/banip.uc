@@ -1,8 +1,8 @@
-// banIP on MilkFlint (ui feature "banip"): what the page's rpcd methods
+// banIP on LinkWRT (ui feature "banip"): what the page's rpcd methods
 // (milkflint.banip), the monitor (banip-monitor), the init script and the
 // first-boot defaults share. banIP itself (/etc/init.d/banip,
 // /usr/lib/banip-functions.sh) does the blocking, in its own nftables table
-// (inet banIP) and its own files; MilkFlint sets it up, checks every value
+// (inet banIP) and its own files; LinkWRT sets it up, checks every value
 // against banIP's own (banip-options.json), keeps its custom feed file as
 // banIP's catalogue plus the page's own feeds, changes its allowlist and
 // blocklist in the files and the loaded sets at once, and refuses what would
@@ -33,7 +33,7 @@ export const PROTECTED = DIR + '/protected.json';
 export const LOOKUPS = DIR + '/lookups.json';
 export const INSTALL = DIR + '/install.json';
 export const LIBEXEC = '/usr/libexec/milkflint';
-// a list line MilkFlint keeps up itself (the inside networks): "<net>  # milkflint: inside network <name>"
+// a list line LinkWRT keeps up itself (the inside networks): "<net>  # milkflint: inside network <name>"
 export const MANAGED = 'milkflint: ';
 
 // ---- small helpers ---------------------------------------------------------------
@@ -104,7 +104,7 @@ export function as_list(v) {
 	return (type(v) == 'array') ? v : (v != null && v != '') ? split(trim(`${v}`), /[ \t]+/) : [];
 };
 
-// FNV-1a, 32 bits: enough to tell a file MilkFlint wrote from one edited by hand
+// FNV-1a, 32 bits: enough to tell a file LinkWRT wrote from one edited by hand
 export function hash(s) {
 	let h = 0x811c9dc5;
 	for (let i = 0; i < length(s); i++) {
@@ -834,7 +834,7 @@ export function apply_list(list, before, after) {
 // of the allowlist and blocklist, which change any time, are read as they
 // are now (listing one set reads only that set).
 
-// Whether the country rules MilkFlint adds itself (bin/banip-sync's geo) are
+// Whether the country rules LinkWRT adds itself (bin/banip-sync's geo) are
 // loaded, or not asked for.
 export function country_rules_ready() {
 	const c = cursor();

@@ -127,7 +127,7 @@ class Router:
         packed = BytesIO()
         with tarfile.open(fileobj=packed, mode="w:gz") as tar:
             tar.add(HERE / "vm", "vm")
-            tar.add(TOP / "milkflint" / "boot-policy.txt", "vm/boot-policy.txt")
+            tar.add(TOP / "targets" / os.environ.get("LINKWRT_BOARD", "gl-be14000") / "boot-policy.txt", "vm/boot-policy.txt")
         if self.ssh("tar -xzf - -C /tmp", packed.getvalue()).returncode:
             raise Broken("the tests could not be copied")
 

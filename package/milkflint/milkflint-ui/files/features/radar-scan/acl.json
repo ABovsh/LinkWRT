@@ -1,6 +1,6 @@
 {
 	"milkflint-radar-scan": {
-		"description": "MilkFlint web interface: DFS radar scan",
+		"description": "LinkWRT web interface: DFS radar scan",
 		"read": {
 			"ubus": { "milkflint.radarscan": [ "status", "reports" ] }
 		},

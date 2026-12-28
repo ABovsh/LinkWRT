@@ -1,5 +1,5 @@
 #!/bin/sh /etc/rc.common
-# MilkFlint Wi-Fi (ui feature "wifi"): /usr/libexec/milkflint/radar-log keeps
+# LinkWRT Wi-Fi (ui feature "wifi"): /usr/libexec/milkflint/radar-log keeps
 # hostapd's radar events on the router's storage for the Radios & SSIDs page
 # and the Logs page, unless the Logs page turns it off
 # (milkflint.logs.radar=0).

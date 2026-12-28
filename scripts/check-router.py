@@ -5,7 +5,7 @@
     check-router.py image ROOTFS BIN...   the finished root file system and the images
     check-router.py --self-test
 
-milkflint/router.json says what the router has. Code comes over from MilkFlint4 to
+the router.json says what the router has. Code comes over from LinkWRT to
 routers with fewer ports, no screen, or no Wi-Fi. A page, driver, or port name that does
 not fit there still compiles, so this looks for them. The list says what is allowed: a
 new chip or a new page that nobody thought of stops the build until a person has looked.
@@ -14,11 +14,14 @@ new chip or a new page that nobody thought of stops the build until a person has
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# the router that is built: a folder in targets/
+BOARD = os.environ.get("LINKWRT_BOARD", "gl-be14000")
 UI = "milkflint/ui/src/features"
 FILES = "package/milkflint/milkflint-ui/files"
 
@@ -57,7 +60,7 @@ def profile(makefile: str, device: str) -> set[str] | None:
 def package_problems(router: dict, names: set[str], where: str) -> list[str]:
     allowed = set(router["hardware"]) | COMMON
     allowed |= {n for part in router["hardware"] for n in BRINGS.get(part, ())}
-    out = [f"{n} is {where}, and milkflint/router.json does not have that part" for n in sorted(names) if HARDWARE.fullmatch(n) and n not in allowed]
+    out = [f"{n} is {where}, and the router.json does not have that part" for n in sorted(names) if HARDWARE.fullmatch(n) and n not in allowed]
     if not router["wifi"]:
         out += [f"{n} is {where}, and this router has no Wi-Fi" for n in sorted(names) if WIFI_PROGRAMS.fullmatch(n) and n not in COMMON]
     return out
@@ -92,13 +95,13 @@ def name_problems(router: dict, name: str, text: str) -> list[str]:
 
 
 def source(root: Path = ROOT) -> list[str]:
-    router = json.loads((root / "milkflint/router.json").read_text())
+    router = json.loads((root / "targets" / BOARD / "router.json").read_text())
     out: list[str] = []
-    diffconfig = (root / "milkflint/diffconfig").read_text()
+    diffconfig = (root / "targets" / BOARD / "diffconfig").read_text()
     asked = enabled(diffconfig)
     built = set(re.findall(r"^CONFIG_TARGET_.*?DEVICE_\w*?(glinet_\S+?)=y$", diffconfig, re.M))
     if built != set(router["devices"]):
-        out.append(f"diffconfig builds {sorted(built)}, and milkflint/router.json has {router['devices']}")
+        out.append(f"diffconfig builds {sorted(built)}, and the router.json has {router['devices']}")
     makefile = (root / "target/linux/mediatek/image/filogic.mk").read_text()
     for device in router["devices"]:
         extra = profile(makefile, device)
@@ -107,7 +110,7 @@ def source(root: Path = ROOT) -> list[str]:
         else:
             asked |= extra
     out += package_problems(router, asked, "in the firmware")
-    out += [f"{n} is in milkflint/router.json, and the firmware does not have it" for n in router["hardware"] if n not in asked]
+    out += [f"{n} is in the router.json, and the firmware does not have it" for n in router["hardware"] if n not in asked]
 
     for board in router["devices"]:
         file = root / FILES / "boards" / (board.replace("_", ",", 1) + ".json")
@@ -116,7 +119,7 @@ def source(root: Path = ROOT) -> list[str]:
             continue
         ports = [p["device"] for p in json.loads(file.read_text())["ports"]]
         if sorted(ports) != sorted(router["ports"]):
-            out.append(f"{file.name} has the ports {ports}, and milkflint/router.json has {router['ports']}")
+            out.append(f"{file.name} has the ports {ports}, and the router.json has {router['ports']}")
 
     needs = {f.parent.name: f.read_text() for f in (root / UI).glob("*/feature.ts")}
     out += page_problems(router, built_pages(root / "package/milkflint/milkflint-ui/htdocs"), needs)
@@ -130,13 +133,13 @@ def source(root: Path = ROOT) -> list[str]:
     code = [f for d in (root / "milkflint/ui/src", root / FILES) for f in d.rglob("*") if f.is_file() and f.suffix in ("", ".ts", ".tsx", ".uc", ".sh") and "htdocs" not in f.parts]
     for file in code:
         out += port_problems(router, str(file.relative_to(root)), file.read_text(errors="replace"))
-    for name in ("milkflint/diffconfig", ".github/workflows/build-firmware.yml", ".github/workflows/build-openwrt.yml"):
+    for name in (f"targets/{BOARD}/diffconfig",):
         out += name_problems(router, name, (root / name).read_text())
     return out
 
 
 def image(rootfs: Path, bins: list[Path], root: Path = ROOT) -> list[str]:
-    router = json.loads((root / "milkflint/router.json").read_text())
+    router = json.loads((root / "targets" / BOARD / "router.json").read_text())
     installed = set(re.findall(r"^P:(\S+)$", (rootfs / "lib/apk/db/installed").read_text(errors="replace"), re.M))
     out = package_problems(router, installed, "in the image")
     for bin in bins:

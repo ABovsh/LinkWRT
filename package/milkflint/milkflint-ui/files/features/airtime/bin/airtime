@@ -1,5 +1,5 @@
 #!/usr/bin/ucode
-// MilkFlint's airtime fairness (ui feature "airtime"): once a second, looks
+// LinkWRT's airtime fairness (ui feature "airtime"): once a second, looks
 // at every Wi-Fi device's link and sets how much of the air it may take
 // while others want it (airtime-policy.uc says how). What it sets is the
 // kernel's own:
@@ -8,7 +8,7 @@
 //   - for a weak or lost device, its AQL limits for best effort and
 //     background (debugfs), so that only a frame or two of it wait in the
 //     radio;
-//   - and, with a driver that has them (the MilkFlint mt76's per-device
+//   - and, with a driver that has them (the LinkWRT mt76's per-device
 //     tx_tries and tx_pace files), how many times its frames are sent before
 //     they're given up on, and the part of the time its ordinary traffic may
 //     be sent for while a device that isn't paced has traffic waiting.
@@ -191,13 +191,13 @@ function station_dump(dev) {
 	});
 }
 
-// the driver's per-frame counters of a device (the MilkFlint mt76's
+// the driver's per-frame counters of a device (the LinkWRT mt76's
 // tx_attempts file), or null with another driver
 function attempts_of(phy, dev, mac) {
 	return files.attempts(readfile(`${DEBUGFS}/${phy}/netdev:${dev}/stations/${mac}/tx_attempts`));
 }
 
-// how long a device has dozed so far, in ms (the MilkFlint mt76's ps file:
+// how long a device has dozed so far, in ms (the LinkWRT mt76's ps file:
 // the firmware's power-save reports), or null with another driver
 function dozed_of(phy, dev, mac) {
 	return files.dozed(readfile(`${DEBUGFS}/${phy}/netdev:${dev}/stations/${mac}/ps`));
