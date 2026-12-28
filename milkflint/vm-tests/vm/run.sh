@@ -1,5 +1,5 @@
 #!/bin/sh
-# run.sh setup|on|check|defaults|mode|undo: on the router in the VM, from ../run.py.
+# run.sh setup|on|check|defaults|mode|undo|power: on the router in the VM, from ../run.py.
 cd /tmp/vm || exit 1
 . ./lib.sh
 
@@ -54,6 +54,7 @@ check) sh ./network.sh; each check ;;
 defaults) . ./defaults.sh ;;
 mode) . ./mode.sh ;;
 undo) . ./undo.sh ;;
+power) . ./power.sh ;;
 *) exit 2 ;;
 esac
 exit "$failed"
