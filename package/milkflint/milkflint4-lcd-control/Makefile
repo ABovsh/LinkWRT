@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=milkflint4-lcd-control
-PKG_VERSION:=1.1.0
+PKG_VERSION:=1.2.0
 PKG_RELEASE:=1
 PKG_LICENSE:=MIT OFL-1.1
 
@@ -34,6 +34,9 @@ define Package/milkflint4-lcd-control/install
 	$(INSTALL_DATA) ./files/fonts/* $(1)/usr/share/milkflint/lcd/fonts/
 	# the picture while the router starts
 	$(INSTALL_DATA) ./files/logo.png $(1)/usr/share/milkflint/lcd/
+	# the milk background (draw-background.py makes it), to pick in LCD Setup
+	$(INSTALL_DIR) $(1)/usr/share/glinet-panel-ui/backgrounds
+	$(INSTALL_DATA) ./files/bg-9-milk.png $(1)/usr/share/glinet-panel-ui/backgrounds/
 endef
 
 $(eval $(call BuildPackage,milkflint4-lcd-control))

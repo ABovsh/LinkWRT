@@ -38,8 +38,8 @@ function memory_kb(pid) {
 }
 
 function procd_running() {
-	const svc = agh.ubus_call('service', 'list', { name: 'adguardhome' });
-	for (let name, inst in svc?.adguardhome?.instances ?? {})
+	const svc = agh.ubus_call('service', 'list', { name: agh.SERVICE });
+	for (let name, inst in svc?.[agh.SERVICE]?.instances ?? {})
 		if (inst.running)
 			return true;
 	return false;
@@ -53,7 +53,7 @@ function enabled() {
 // it runs, with a settings file of its own. OpenWrt starts a new package at once, so one without
 // that file is nobody's yet. It stays as it is: null when there is none.
 function theirs() {
-	if (enabled() || access(agh.CONFIG))
+	if (access(agh.CONFIG))
 		return null;
 	const pid = running_pid();
 	if (pid == null)
@@ -203,7 +203,7 @@ function pause(on) {
 	mkdir('/var/run/milkflint', 0o755);
 	if (on) {
 		agh.write_atomic(PAUSE, `${time() + 180}`, 0o644);
-		system('nft delete table inet milkflint_adguardhome 2>/dev/null');
+		agh.clear_redirect();
 		// Clear any prior "active" state at once so callers don't read a stale
 		// state before the monitor's next 500 ms tick.
 		const cur = agh.read_state() ?? {};
@@ -220,7 +220,7 @@ function pause(on) {
 function save_config(text) {
 	// OpenWrt has no /srv. mkdir() does not create the parent, so the first
 	// enable failed here with "couldn't write AdGuard Home's settings."
-	system('mkdir -p /srv && mkdir -p -m 0700 /srv/adguardhome /srv/adguardhome/querylog');
+	system('(umask 022; mkdir -p /srv) && mkdir -p -m 0700 /srv/adguardhome /srv/adguardhome/querylog');
 	if (!agh.write_atomic(agh.CONFIG, text, 0o600))
 		return false;
 	system('chown adguardhome:adguardhome /srv/adguardhome /srv/adguardhome/AdGuardHome.yaml /srv/adguardhome/querylog');
@@ -245,17 +245,17 @@ function api_key(make) {
 function with_stopped(fn) {
 	pause(true);
 	const was = procd_running();
-	system('/etc/init.d/adguardhome stop');
+	system(`/etc/init.d/${agh.SERVICE} stop`);
 	const r = fn();
 	if (was || enabled())
-		system('/etc/init.d/adguardhome start');
+		system(`/etc/init.d/${agh.SERVICE} start`);
 	pause(false);
 	unlink(agh.COOKIE);
 	return r;
 }
 
 function start_all() {
-	system('/etc/init.d/adguardhome enable; /etc/init.d/adguardhome start');
+	system(`/etc/init.d/${agh.SERVICE} enable; /etc/init.d/${agh.SERVICE} start`);
 	system('/etc/init.d/milkflint-adguardhome enable; /etc/init.d/milkflint-adguardhome restart');
 }
 
@@ -275,7 +275,7 @@ function set_enabled(on) {
 	else {
 		// the redirect goes first, so no lookup waits on it
 		system('/etc/init.d/milkflint-adguardhome stop');
-		system('/etc/init.d/adguardhome stop; /etc/init.d/adguardhome disable');
+		system(`/etc/init.d/${agh.SERVICE} stop; /etc/init.d/${agh.SERVICE} disable`);
 	}
 }
 
@@ -307,10 +307,11 @@ function sweep_open() {
 	}
 }
 
-function check_password(user, password) {
+// The browser hashes the password (10 rounds or more), so it never comes here itself
+function check_password(user, hash) {
 	if (type(user) != 'string' || !match(user, USER) || user == agh.API_USER)
 		return 'user';
-	if (type(password) != 'string' || length(password) < 8 || length(password) > 72 || match(password, /[\r\n]/))
+	if (type(hash) != 'string' || !match(hash, /^\$2[aby]\$1[0-4]\$[.\/A-Za-z0-9]{53}$/s))
 		return 'password';
 	return null;
 }
@@ -399,7 +400,7 @@ return {
 		// user name and password, plus LinkWRT's own account; then on.
 		// Settings already there (kept by an upgrade, say): only on.
 		setup: {
-			args: { user: '', password: '', router_login: false },
+			args: { user: '', hash: '', router_login: false },
 			call: function(req) {
 				if (!agh.installed())
 					return { error: 'not_installed' };
@@ -411,13 +412,11 @@ return {
 					const use_router = req.args.router_login == true;
 					let user = null, hash = null;
 					if (!use_router) {
-						const bad = check_password(req.args.user, req.args.password);
+						const bad = check_password(req.args.user, req.args.hash);
 						if (bad)
 							return { error: bad };
 						user = req.args.user;
-						hash = agh.bcrypt(req.args.password);
-						if (!hash)
-							return { error: 'hash' };
+						hash = req.args.hash;
 					}
 					const raw_key = api_key(true);
 					const api_hash = raw_key ? agh.bcrypt(raw_key) : null;
@@ -466,23 +465,22 @@ return {
 		// its user name and password (turns off router login, drops every
 		// other account but LinkWRT's own, and clears old sessions)
 		credentials: {
-			args: { user: '', password: '' },
+			args: { user: '', hash: '' },
 			call: function(req) {
-				const bad = check_password(req.args.user, req.args.password);
+				const bad = check_password(req.args.user, req.args.hash);
 				if (bad)
 					return { error: bad };
 				const text = readfile(agh.CONFIG);
 				if (text == null)
 					return { error: 'not_configured' };
-				const hash = agh.bcrypt(req.args.password);
 				const raw_key = api_key(true);
 				const api_hash = raw_key ? agh.bcrypt(raw_key) : null;
-				if (!hash || !api_hash)
+				if (!api_hash)
 					return { error: 'hash' };
 				return with_stopped(() => {
 					// read again: it may have written its settings as it stopped
 					const now = readfile(agh.CONFIG) ?? text;
-					if (!save_config(agh.set_users(now, req.args.user, hash, api_hash)))
+					if (!save_config(agh.set_users(now, req.args.user, req.args.hash, api_hash)))
 						return { error: 'write' };
 					agh.clear_sessions();
 					set_router_login_uci(false);

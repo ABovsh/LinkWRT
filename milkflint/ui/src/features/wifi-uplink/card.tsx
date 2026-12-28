@@ -27,6 +27,7 @@ import { getScan, loadRadios, startScan } from '../wifi-scan/api';
 import { scanIfaces } from '../wifi-scan/model';
 import { bandLabel } from '../wifi-scan/spectrum';
 import { loadUplink, loadUplinkConfigs, type UplinkData, type UplinkRadio } from './api';
+import { WifiLogin } from './login';
 import {
   type Joinable,
   joinable,
@@ -60,6 +61,8 @@ async function listen(): Promise<Joinable[]> {
     const s = await getScan().catch(() => undefined);
     if (s === undefined || s.state === 'running' || s.seq === before.seq) continue;
     if (s.state === 'failed') throw new Error('The router could not listen. Try again in a moment.');
+    const deaf = (s.radios ?? []).length > 0 && (s.radios ?? []).every((r) => r.error !== null);
+    if (deaf) throw new Error('Your own Wi-Fi is still starting, so the router could not listen. Try again in a minute.');
     return joinable(s.networks ?? []);
   }
   throw new Error('The router took too long to listen. Try again in a moment.');
@@ -188,6 +191,7 @@ export function WifiUplinkCard({ busy = false, onChanged }: { busy?: boolean; on
               </div>
             </div>
           )}
+          {saved?.enabled === true && <WifiLogin />}
           {live?.clash !== undefined && (
             <Note tone="warning" icon={<TriangleAlertIcon />} title="Both networks use the same addresses">
               {saved?.ssid} and your own network ({live.clash}) have the same range, so traffic can’t find its way. Give your own

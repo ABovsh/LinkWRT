@@ -75,6 +75,10 @@ define Package/ddns-scripts-cloudflare
   DEPENDS:=+ddns-scripts +curl
 endef
 
+define Package/ddns-scripts-noip
+  DEPENDS:=+ddns-scripts
+endef
+
 define Package/mwan3
   DEPENDS:=+ip +ipset +iptables +iptables-mod-conntrack-extra +iptables-mod-ipopt +rpcd-mod-ucode +jshn
 endef

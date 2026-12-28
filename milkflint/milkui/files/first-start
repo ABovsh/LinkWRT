@@ -27,6 +27,7 @@ first luci access 0
 first usb sharing 0
 first netquality enabled 0
 first geoip auto 0
+first firewalllog enabled 0
 first logs persist 0
 first logs wifi 0
 first logs radar 0

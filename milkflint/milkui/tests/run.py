@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Install MilkUI on a plain OpenWrt and see that it is a good guest.
 
-    python3 run.py APK [NEXT-APK] [--machine x86|squash|mips|arm] [--part guest|owner|pages|wifi|radios|ap] [--images FOLDER]
+    python3 run.py APK [NEXT-APK] [--machine x86|squash|oldest|mips|arm] [--part guest|owner|pages|wifi|radios|ap] [--images FOLDER]
     python3 run.py SOURCE-FOLDER --part install [--machine x86|mips|arm]
 
 The machine is an untouched OpenWrt of images.txt in QEMU: a PC, one with the read-only image and
@@ -44,7 +44,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 USUAL = "index_page 'index.html index.htm default.html default.htm'"
 PASSWORD = "vm-test-password"
-MACHINES = {"x86": (4, 256), "mips": (2, 128), "arm": (2, 256), "squash": (4, 256)}  # network cards, MB of memory
+MACHINES = {"x86": (4, 256), "mips": (2, 128), "arm": (4, 256), "squash": (4, 256), "oldest": (4, 256)}  # network cards, MB of memory
 failed = 0
 
 
@@ -94,7 +94,7 @@ class Router:
     def __init__(self, machine: str, images: Path, work: Path):
         self.machine, self.work = machine, work
         self.nics, self.memory = MACHINES[machine]
-        self.slow = 1 if machine in ("x86", "squash") and os.access("/dev/kvm", os.W_OK) else 6
+        self.slow = 1 if machine in ("x86", "squash", "oldest") and os.access("/dev/kvm", os.W_OK) else 6
         self.ssh_port, self.web_port = free_port(), free_port()
         self.key = work / "key"
         subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", self.key], check=True)
@@ -141,6 +141,7 @@ class Router:
         base = {
             "x86": ["qemu-system-x86_64", *fast, "-smp", "2", "-drive", f"file={self.disk},format=raw,if=virtio"],
             "squash": ["qemu-system-x86_64", *fast, "-smp", "2", "-drive", f"file={self.disk},format=raw,if=virtio"],
+            "oldest": ["qemu-system-x86_64", *fast, "-smp", "2", "-drive", f"file={self.disk},format=raw,if=virtio"],
             "mips": ["qemu-system-mipsel", "-M", "malta", "-cpu", "24Kc", "-kernel", self.kernel, "-drive", f"file={self.disk},format=raw", "-append", "root=/dev/sda console=ttyS0"],
             "arm": ["qemu-system-aarch64", "-M", "virt", "-cpu", "cortex-a53", "-smp", "4", "-accel", "tcg,thread=multi", "-kernel", self.kernel, "-drive", f"file={self.disk},format=raw,if=virtio", "-append", "root=/dev/vda rootwait console=ttyAMA0"],
         }[self.machine]
@@ -187,9 +188,10 @@ class Router:
 
         if not until(r"root@[^ ]*:[^ ]*# ", 60 * self.slow):
             raise SystemExit("OpenWrt did not start:\n" + seen[-1500:])
-        # the first start still writes its settings, and what is typed before that is lost
+        # the first start still writes its settings, and what is typed before that is lost.
+        # Quiet for eight seconds in a row: between two services there is a gap on a slow machine.
         seen = ""
-        con.sendall(b"until [ -s /etc/config/network ] && [ -s /etc/config/wireless -o ! -d /sys/class/ieee80211/phy0 ] && ! ps w | grep -q '[/]etc/rc.d/S'; do sleep 1; done; sleep 2; echo REA''DY\n")
+        con.sendall(b"q=0; while [ $q -lt 8 ]; do if [ -s /etc/config/network ] && [ -s /etc/config/wireless -o ! -d /sys/class/ieee80211/phy0 ] && ! ps w | grep -q '[/]etc/rc.d/S'; then q=$((q+1)); else q=0; fi; sleep 1; done; echo REA''DY\n")
         if not until("READY", 90 * self.slow):
             raise SystemExit("The first start of OpenWrt did not end:\n" + seen[-1500:])
         for line in (
@@ -220,7 +222,9 @@ class Router:
         return run.stdout.decode("utf8", "replace").strip()
 
     def wait(self) -> None:
-        for _ in range(60 * self.slow):
+        # by the clock: a machine that is gone takes seconds for each try
+        end = time.time() + 90 * self.slow
+        while time.time() < end:
             try:
                 if self.sh("[ -z \"$(uci -q get system.@system[0].hostname)\" ] || echo up", seconds=8) == "up":
                     return
@@ -271,18 +275,20 @@ class Router:
         return out
 
     def state(self) -> dict[str, str]:
-        """All that belongs to the owner, as text for each subject."""
+        """All that belongs to the owner, as text for each subject. rc.button/BTN_0 is MilkUI's: OpenWrt has no such file."""
         out = self.sh(
             r"""
             for f in /etc/config/*; do n=${f##*/}; [ $n = milkui ] || { echo "@@config $n"; uci export $n; }; done
-            echo "@@files"; find /etc /root /www/index.html /www/cgi-bin/luci /lib/preinit /lib/upgrade -type f ! -path '/etc/config/*' ! -path '*milkui*' | grep -vE '^/etc/(apk/|passwd|shadow|group|urandom.seed)|^/etc/board.json' | sort | xargs sha256sum
+            echo "@@files"; find /etc /root /www/index.html /www/cgi-bin/luci /lib/preinit /lib/upgrade -type f ! -path '/etc/config/*' ! -path '*milkui*' ! -path /etc/rc.button/BTN_0 | grep -vE '^/etc/(apk/|passwd|shadow|group|urandom.seed)|^/etc/board.json' | sort | xargs sha256sum
             echo "@@start"; ls /etc/rc.d | grep -v milkui
             echo "@@accounts"; cat /etc/passwd /etc/group | grep -v adguardvpn
             echo "@@cron"; cat /etc/crontabs/* 2>/dev/null
             echo "@@firewall"; nft -s list ruleset 2>/dev/null | sed 's/counter packets [0-9]* bytes [0-9]*/counter/; s/ # handle .*//' | grep -v 'expires'
             echo "@@kernel"; sysctl -a 2>/dev/null | grep -E '^net\.(core|ipv4|ipv6|netfilter)' | grep -vE 'nf_conntrack_count|random|_id |stable_secret|dentry|netdev_rss_key|tcp_fastopen_key|inode-nr|hop_limit|mtu|fib_info|base_reachable|error_|file-nr'
             echo "@@network"; ip addr | sed 's/^[0-9]*: //' | grep -vE 'valid_lft|dynamic'; ip rule; ip route | sort; ls /sys/class/net/br-lan/brif
-            echo "@@programs"; ps w | awk 'NR>1 && $3 != "0" {$1=$2=$3=$4=""; print}' | sed 's/^ *//' | grep -vE '^(\{|\[|ps |awk|sed|grep|sort|ash|-ash|sh |dropbear|/usr/sbin/dropbear|flock |utpl |nft |/usr/sbin/nft |sleep|/bin/ping -|udhcpc|/bin/ash|/bin/login|/usr/sbin/uhttpd|ubus call network.interface)|milkui|sshd|xargs' | sort -u
+            # a program of a moment is not one that runs: it has to be there twice
+            programs() { ps w | awk 'NR>1 && $3 != "0" {$1=$2=$3=$4=""; print}' | sed 's/^ *//' | grep -vE '^(\{|\[|ps |awk|sed|grep|sort|ash|-ash|sh |dropbear|/usr/sbin/dropbear|flock |utpl |nft |/usr/sbin/nft |sleep|/bin/ping -|udhcpc|/bin/ash|/bin/login|/usr/sbin/uhttpd|ubus call network.interface)|milkui|sshd|xargs' | sort -u; }
+            echo "@@programs"; programs >/tmp/programs; sleep 2; programs | grep -Fxf /tmp/programs; rm /tmp/programs
             """,
             seconds=60,
         )
@@ -316,7 +322,11 @@ def start_pages(router: Router, mode: str, when: str) -> None:
     check(f"{when}: /milkui/ opens", page[0] == 200 and "<script" in page[2], str(page)[:200])
     if mode == "milkui":
         check(f"{when}: the router's address opens MilkUI", status == 200 and "milkui" in text, text[:300])
-        check(f"{when}: LuCI leads to MilkUI", luci[0] == 303 and luci[1] == "/milkui/", str(luci)[:200])
+        if router.machine == "oldest":
+            # its web server does not start with the uhttpd-mod-ucode of today (start-page)
+            check(f"{when}: LuCI stays open on this old version", luci[0] in (200, 403) and "luci" in luci[2].lower(), str(luci)[:200])
+        else:
+            check(f"{when}: LuCI leads to MilkUI", luci[0] == 303 and luci[1] == "/milkui/", str(luci)[:200])
     else:
         check(f"{when}: the router's address opens LuCI", status == 200 and "cgi-bin/luci" in text, text[:300])
         check(f"{when}: LuCI opens", luci[0] in (200, 403) and "luci" in luci[2].lower(), str(luci)[:200])
@@ -381,7 +391,7 @@ def guest(router: Router, apk: Path, following: Path | None, owner: bool) -> Non
     time.sleep(5 * router.slow)
     check("MilkUI can be removed", "status 0" in out and "rror" not in out, out[-800:])
     same("the removal leaves the router as it was", before, router.state(), False)
-    left = router.sh("find / -xdev -name '*milkui*' ! -path '/proc/*' ! -path '/etc/config/*' ! -path '/etc/milkui*' ! -path '/overlay/*' ! -path '/tmp/*' 2>/dev/null; ps w | grep '[m]ilkui' | grep -v ' ash -c '")
+    left = router.sh("find / -xdev \\( -name '*milkui*' -o -path /etc/rc.button/BTN_0 \\) ! -path '/proc/*' ! -path '/etc/config/*' ! -path '/etc/milkui*' ! -path '/overlay/*' ! -path '/tmp/*' 2>/dev/null; ps w | grep '[m]ilkui' | grep -v ' ash -c '")
     check("and nothing of MilkUI but its settings", left == "", left)
     status, _, text = router.web("/")
     check("and LuCI is the start page", "cgi-bin/luci" in text and router.web("/cgi-bin/luci/")[0] in (200, 403), text[:200])

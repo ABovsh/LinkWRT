@@ -22,6 +22,8 @@ import { readfile, writefile, rename, open, access, mkdir, unlink, stat, popen }
 import * as socket from 'socket';
 import { connect } from 'ubus';
 import { cursor } from 'uci';
+import * as old from '/usr/libexec/milkflint/old-firewall.uc';
+import { hash_key } from '/usr/libexec/milkflint/bcrypt.uc';
 
 export const CONFIG = '/srv/adguardhome/AdGuardHome.yaml';
 export const KEY = '/etc/milkflint/adguardhome.key';
@@ -32,6 +34,8 @@ export const OPEN_TTL_S = 30;
 export const SESSION_TTL_ROUTER = '1h';
 export const SESSION_TTL_OWN = '720h';
 export const BIN = '/usr/bin/AdGuardHome';
+// GL.iNet's firmware starts it with settings and a login of its own, so there LinkUI has a service for it
+export const SERVICE = access('/etc/init.d/milkflint-adguard-server') ? 'milkflint-adguard-server' : 'adguardhome';
 export const BCRYPT = '/usr/libexec/milkflint/bcrypt';
 export const DNS_PORT = 3053;
 export const WEB_PORT = 3000;
@@ -111,9 +115,11 @@ export function random_token(n) {
 	return s;
 };
 
-// a bcrypt hash of a password (cost 10), through milkflint-bcrypt; the
-// password goes on its stdin, never on a command line
+// a bcrypt hash of a random key: milkflint-bcrypt (cost 10, the key goes on its stdin, never on a
+// command line), or LinkUI's own on a router without that program
 export function bcrypt(password) {
+	if (!access(BCRYPT, 'x'))
+		return hash_key(password);
 	const tmp = `/var/run/milkflint/bcrypt.${random_token(8)}`;
 	mkdir('/var/run/milkflint', 0o700);
 	if (!write_atomic(tmp, `${password}\n`, 0o600))
@@ -211,7 +217,8 @@ export function yaml_config(o) {
 		'  enabled: true',
 		'  file_enabled: true',
 		'statistics:',
-		'  interval: 7d',
+		// a week, as 0.107 can read it too
+		'  interval: 168h',
 		'  enabled: true',
 		'filters: []',
 		'whitelist_filters: []',
@@ -233,7 +240,8 @@ export function yaml_config(o) {
 		'log:',
 		'  enabled: true',
 		'  verbose: false',
-		'schema_version: 35',
+		// the format of 0.107.73, which GL.iNet's firmware has. A newer one brings it up to its own
+		'schema_version: 33',
 		''
 	]);
 };
@@ -821,6 +829,13 @@ export function own_client(name) {
 export const VPN_MARK = '0x10000000';
 export const VPN_MASK = '0xf0000000';
 
+/** Lookups go to dnsmasq again. */
+export function clear_redirect() {
+	system('nft delete table inet milkflint_adguardhome 2>/dev/null');
+	if (old.OLD)
+		old.clear('MF_ADGUARD');
+};
+
 const as_list = (v) => (type(v) == 'array') ? v : (v != null && v != '') ? [ v ] : [];
 
 // What the VPN client page marks for the tunnel, from its firewall rules:
@@ -947,7 +962,7 @@ export function vpn_upstreams(c) {
 // ---- the service -----------------------------------------------------------------
 
 export function installed() {
-	return access(BIN, 'x') == true && access('/etc/init.d/adguardhome', 'x') == true;
+	return access(BIN, 'x') == true && access(`/etc/init.d/${SERVICE}`, 'x') == true;
 };
 
 // the installed package's version ("0.107.80-r1"), from apk's database

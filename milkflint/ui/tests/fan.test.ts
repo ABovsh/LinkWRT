@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FAN_MODES, fanError, fanModeOf } from '@/features/tuning/fan';
+import { fanError, fanModeOf, fanModes } from '@/features/controls/fan';
 
-test('every choice of the fan is one that the router takes', () => {
-  for (const m of FAN_MODES) {
-    assert.equal(fanError(m.temps.map(String)), undefined, m.id);
-    assert.equal(fanModeOf(m.temps), m.id);
-  }
-  assert.equal(fanModeOf([50, 66, 81]), 'own');
-});
+const boards = { 'Flint 4': [60, 80, 110], 'Beryl AX': [60, 85, 115], 'Beryl 7': [40, 85, 115] };
+
+for (const [name, own] of Object.entries(boards))
+  test(`every choice of the fan is one that the ${name} takes`, () => {
+    for (const m of fanModes(own)) {
+      assert.equal(fanError(m.temps.map(String), own), undefined, m.id);
+      assert.equal(fanModeOf(m.temps, own), m.id);
+    }
+    assert.equal(fanModeOf([50, 66, 81], own), 'own');
+  });
 
 test('the fan can not start too low, too late, or out of order', () => {
   for (const bad of [
@@ -20,5 +23,5 @@ test('the fan can not start too low, too late, or out of order', () => {
     ['', '65', '80'],
     ['5x', '65', '80'],
   ])
-    assert.notEqual(fanError(bad), undefined, bad.join(' '));
+    assert.notEqual(fanError(bad, boards['Flint 4']), undefined, bad.join(' '));
 });

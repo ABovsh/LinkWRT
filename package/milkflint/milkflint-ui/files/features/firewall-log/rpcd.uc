@@ -4,8 +4,14 @@
 // matches them at boot, and sync after a save.
 'use strict';
 
-import { access, chmod, open, popen, readfile, rename, unlink, mkdir, writefile } from 'fs';
+import { access, chmod, open, popen, readfile, rename, unlink, mkdir, stat, writefile } from 'fs';
 import { cursor } from 'uci';
+import * as own from '/usr/libexec/milkflint/firewall-log.uc';
+import * as geo from '/usr/libexec/milkflint/geo.uc';
+
+// LinkUI on someone's own OpenWrt: the log program of the images is not there, so this has its own
+const OWN = access('/usr/share/milkflint/addon') == true && access('/usr/sbin/infra-port-watch', 'x') != true;
+const OWN_GEO = '/usr/share/milkflint/geoip/GeoLite2-Country.mmdb';
 
 function sh(cmd) {
 	const p = popen(cmd, 'r');
@@ -106,7 +112,20 @@ function geo_env() {
 		? 'GEOIP_DB_DIR=/usr/share/milkflint/geoip ' : '';
 }
 
+function own_geo_for(sources) {
+	const db = geo.open_db(OWN_GEO);
+	const map = {};
+	for (let ip, _v in sources) {
+		const where = geo.lookup(db, ip)?.country;
+		map[ip] = { country: where?.names?.en ?? '', code: where?.iso_code ?? '' };
+	}
+	geo.close_db(db);
+	return { map, found: db != null };
+}
+
 function geo_for(sources) {
+	if (OWN)
+		return own_geo_for(sources);
 	let args = '';
 	let n = 0;
 	for (let ip, _v in sources) {
@@ -154,6 +173,16 @@ return {
 	'milkflint.firewalllog': {
 		status: {
 			call: function() {
+				if (OWN) {
+					const s = own.settings();
+					const at = stat(OWN_GEO)?.mtime;
+					return {
+						installed: true, own: true, rules: s.enabled && own.active(), zone_found: own.wan_zone() != null,
+						port_count: own.PORT_COUNT, geoip: at != null, geo_reason: '',
+						geo_stale: at != null && time() - at > 45 * 86400,
+						update_state: 'idle', update_message: '', has_key: has_key(), zones: zones_ready()
+					};
+				}
 				const installed = access('/usr/sbin/infra-port-watch', 'x') == true;
 				let watch = null;
 				if (installed)
@@ -187,7 +216,7 @@ return {
 		events: {
 			args: { verdict: '', protocol: '', search: '', limit: 50 },
 			call: function(req) {
-				if (access('/usr/sbin/log-viewer-query', 'x') != true)
+				if (!OWN && access('/usr/sbin/log-viewer-query', 'x') != true)
 					return { total: 0, rows: [], geoip: false };
 				const args = req.args ?? {};
 				const verdict = one_of(args.verdict, [ 'all', 'blocked', 'allowed', 'other', 'probe' ], 'blocked');
@@ -199,7 +228,7 @@ return {
 				let cmd = '/usr/sbin/log-viewer-query --verdict ' + verdict + ' --protocol ' + protocol + ' --limit ' + limit + ' --sort time --order desc';
 				if (search != '')
 					cmd += " --search '" + search + "'";
-				const page = read_json(trim(sh(cmd)));
+				const page = OWN ? own.query(verdict, protocol, search, limit) : read_json(trim(sh(cmd)));
 				const lines = type(page) == 'object' && type(page.lines) == 'array' ? page.lines : [];
 				const sources = {};
 				let n = 0;
@@ -232,6 +261,11 @@ return {
 		// the history collector is what fills the ring the query reads.
 		sync: {
 			call: function() {
+				if (OWN) {
+					const error = own.apply(false);
+					system('/etc/init.d/milkflint-firewall-log restart >/dev/null 2>&1');
+					return { enabled: own.settings().enabled, error };
+				}
 				const on = cursor().get('infra-port-watch', 'main', 'enabled') == '1';
 				if (on) {
 					system('/etc/init.d/infra-port-watch enable >/dev/null 2>&1');

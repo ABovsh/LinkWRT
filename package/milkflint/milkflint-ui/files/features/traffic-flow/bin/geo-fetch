@@ -44,5 +44,9 @@ if ! fetch country GeoLite2-Country.mmdb; then
 	say failed
 	exit 1
 fi
-[ "$(room)" -lt "$ASN_ROOM" ] || fetch asn GeoLite2-ASN.mmdb
+if [ "$(uci -q get milkflint.geoip.networks)" = 0 ]; then
+	rm -f "$DIR/GeoLite2-ASN.mmdb"
+elif [ "$(room)" -ge "$ASN_ROOM" ]; then
+	fetch asn GeoLite2-ASN.mmdb
+fi
 rm -f "$STATE"

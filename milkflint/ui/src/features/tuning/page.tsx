@@ -20,8 +20,6 @@ import { useLoad } from '@/hooks/use-load';
 import { formatNumber } from '@/lib/format';
 import { call } from '@/lib/ubus';
 import { errorMessage } from '@/lib/utils';
-import { type Fan, fanSchema } from './fan';
-import { FanCard } from './fan-card';
 import { memorySchema } from './memory';
 import { MemoryCard } from './memory-card';
 import { applyFlowChoice, CONNTRACK_PRESETS, hardwareAllowed, steeringValue } from './model';
@@ -41,7 +39,6 @@ const schema = z.object({
   sqmOn: z.boolean(),
   blocked: z.boolean().optional(),
   warnings: z.array(z.string()).optional(),
-  fan: fanSchema.nullish(),
   memory: memorySchema.optional(),
 });
 
@@ -57,7 +54,6 @@ export function TuningPage(): ReactElement {
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<ApplyState>({ phase: 'idle' });
   const [edit, setEdit] = useState<TuningStatus>();
-  const [savedFan, setSavedFan] = useState<Fan>();
 
   const live = latest ?? data;
   const form = edit ?? live;
@@ -248,7 +244,7 @@ export function TuningPage(): ReactElement {
                 id="tune-gov"
                 label="CPU speed policy"
                 {...explain(
-                  'The kernel’s CPU governor. Saved and re-applied on every boot by milkflint-tuning. The fan is separate.',
+                  'The kernel’s CPU governor. Saved and re-applied on every boot by milkflint-tuning.',
                   ['milkflint.tuning.governor'],
                   { recommended: 'schedutil' },
                 )}
@@ -363,7 +359,6 @@ export function TuningPage(): ReactElement {
           </Card>
         )}
         {live?.memory !== undefined && <MemoryCard memory={live.memory} onDone={reload} />}
-        {live?.fan !== undefined && live.fan !== null && <FanCard fan={savedFan ?? live.fan} onSaved={setSavedFan} />}
       </div>
       <SaveBar
         visible={dirty}

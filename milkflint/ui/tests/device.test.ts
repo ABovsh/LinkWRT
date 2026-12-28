@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { mock, test } from 'node:test';
 import { menuFor } from '@/features';
 import { getMeshLinks } from '@/features/clients/mesh';
+import { getDevices } from '@/lib/api/network';
+import { getWirelessStatus } from '@/lib/api/wireless';
 import { type Device, fits, getDevice } from '@/lib/device';
 
 const bare: Device = {
@@ -55,6 +57,30 @@ test('a package is missing only when the router says so', () => {
   assert.equal(fits({ package: 'burrow' }, { ...bare, packages: {} }), true);
 });
 
+test('without apk there is no page for an OpenWrt image or LuCI, and the tunnel has its own install', () => {
+  const old = pages({ ...bare, quirks: ['no-apk'] });
+  assert.ok(!old.includes('upgrade') && !old.includes('luci-access') && old.includes('packages'));
+  assert.ok(old.includes('cloudflared'));
+  assert.ok(old.includes('backup-reset'));
+  assert.ok(pages(bare).includes('upgrade'));
+});
+
+test('a bridge that is off has no numbers, and the other devices still show', async () => {
+  const reply = { 'br-iot': { up: false, statistics: {} }, 'br-lan': { up: true, statistics: { rx_bytes: 5, tx_bytes: 7 } } };
+  const body = JSON.stringify([{ jsonrpc: '2.0', id: 0, result: [0, reply] }]);
+  const fetching = mock.method(globalThis, 'fetch', (_url: string, init: { body: string }) => {
+    const ids = (JSON.parse(init.body) as { id: number }[]).map((r) => r.id);
+    return Promise.resolve(new Response(body.replace('"id":0', `"id":${String(ids[0])}`)));
+  });
+  try {
+    const devices = await getDevices();
+    assert.equal(devices['br-iot']?.statistics?.rx_bytes, 0);
+    assert.equal(devices['br-lan']?.statistics?.tx_bytes, 7);
+  } finally {
+    fetching.mock.restore();
+  }
+});
+
 test('a page for a part that the firmware’s router never has is not there, also before the router has said', () => {
   const none = new Set(['wifi', 'display']);
   assert.equal(fits({ wifi: true }, undefined, none), false);
@@ -62,6 +88,18 @@ test('a page for a part that the firmware’s router never has is not there, als
   assert.equal(fits({ display: true }, undefined, none), false);
   assert.equal(fits({ wifi: true }, undefined, new Set([''])), true);
   assert.equal(fits(undefined, undefined, none), true);
+});
+
+test('an empty answer about the radios is no radio', async () => {
+  const fetching = mock.method(globalThis, 'fetch', (_url: string, init: { body: string }) => {
+    const batch = JSON.parse(init.body) as { id: number }[];
+    return Promise.resolve(new Response(JSON.stringify(batch.map(({ id }) => ({ jsonrpc: '2.0', id, result: [0, null] })))));
+  });
+  try {
+    assert.deepEqual(await getWirelessStatus(), {});
+  } finally {
+    fetching.mock.restore();
+  }
 });
 
 test('usteer is asked about devices on other access points only on a router with Wi-Fi', async () => {
@@ -84,4 +122,11 @@ test('usteer is asked about devices on other access points only on a router with
   } finally {
     fetching.mock.restore();
   }
+});
+
+test('with MediaTek’s own driver the Wi-Fi settings are there, and what needs the kernel’s Wi-Fi is not', () => {
+  const shown = pages({ ...bare, radios: [radio], quirks: ['vendor-wifi'] });
+  for (const id of ['wifi', 'wifi-guest', 'wifi-iot', 'mtk-wifi', 'wifi-scan']) assert.ok(shown.includes(id), id);
+  assert.ok(!pages({ ...bare, radios: [radio] }).includes('mtk-wifi'));
+  for (const id of ['wifi-driver', 'wifi-roaming', 'wifi-health', 'mesh', 'radar-scan']) assert.ok(!shown.includes(id), id);
 });

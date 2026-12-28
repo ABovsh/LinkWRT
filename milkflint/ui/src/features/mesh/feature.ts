@@ -9,7 +9,7 @@ export const feature = {
   icon: WaypointsIcon,
   group: 'wifi',
   order: 30,
-  needs: { wifi: true },
+  needs: { wifi: true, mac80211: true },
   page: lazyPage(
     () => import('./page'),
     (m) => m.MeshPage,

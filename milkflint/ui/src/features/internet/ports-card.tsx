@@ -15,27 +15,29 @@ import { SECOND } from './second-port';
 /** What a port can become: the internet port, the second line, or a LAN port again. */
 export type PortUse = 'internet' | 'backup' | 'lan';
 
-const QUESTION: Record<PortUse, { title: (port: string) => string; body: (port: string, sqm: boolean) => string; yes: string }> =
-  {
-    internet: {
-      title: (port) => `${port} becomes the internet port`,
-      body: (port, sqm) =>
-        `Move the internet cable to ${port} right after this. The port it’s in now becomes a LAN port: left there, your provider’s line is connected to your home network. A provider VLAN${sqm ? ' and Smart Queue' : ''} and the MAC address your provider knows move along. If this computer is on ${port}, plug it into another LAN port first.`,
-      yes: 'Use this port',
-    },
-    backup: {
-      title: (port) => `${port} becomes a second internet line`,
-      body: (port) =>
-        `Plug your second modem or router into ${port}. When the main internet stops answering, the router moves to this line by itself, and back when the main one works again. The second modem’s own page can be opened from your home network all the time. If this computer is on ${port}, plug it into another LAN port first.`,
-      yes: 'Use as backup',
-    },
-    lan: {
-      title: (port) => `${port} becomes a LAN port again`,
-      body: (port) =>
-        `Unplug the second modem from ${port} first: left there, it is connected to your home network. The router then has only its main internet line.`,
-      yes: 'Back to LAN',
-    },
-  };
+const QUESTION: Record<
+  PortUse,
+  { title: (port: string) => string; body: (port: string, sqm: boolean, spare: boolean) => string; yes: string }
+> = {
+  internet: {
+    title: (port) => `${port} becomes the internet port`,
+    body: (port, sqm, spare) =>
+      `${spare ? `Move the internet cable to ${port} right after this.` : 'This router has one LAN port. Right after this, let the two cables change places.'} The port it’s in now becomes a LAN port: left there, your provider’s line is connected to your home network. A provider VLAN${sqm ? ' and Smart Queue' : ''} and the MAC address your provider knows move along.${spare ? ` If this computer is on ${port}, plug it into another LAN port first.` : ''}`,
+    yes: 'Use this port',
+  },
+  backup: {
+    title: (port) => `${port} becomes a second internet line`,
+    body: (port) =>
+      `Plug your second modem or router into ${port}. When the main internet stops answering, the router moves to this line by itself, and back when the main one works again. The second modem’s own page can be opened from your home network all the time. If this computer is on ${port}, plug it into another LAN port first.`,
+    yes: 'Use as backup',
+  },
+  lan: {
+    title: (port) => `${port} becomes a LAN port again`,
+    body: (port) =>
+      `Unplug the second modem from ${port} first: left there, it is connected to your home network. The router then has only its main internet line.`,
+    yes: 'Back to LAN',
+  },
+};
 
 export function InternetPorts({
   devices,
@@ -62,6 +64,8 @@ export function InternetPorts({
   const second = interfaces?.find((i) => i.interface === SECOND);
   const text = chosen === undefined ? undefined : QUESTION[chosen.use];
   const label = ports.find((port) => port.device === chosen?.device)?.label ?? 'This port';
+  // a small router has one LAN port: the two cables change places
+  const spare = ports.some((p) => !p.wan && p.device !== chosen?.device && board.some((b) => b.device === p.device));
 
   return (
     <Card>
@@ -183,7 +187,7 @@ export function InternetPorts({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{text?.title(label)}</DialogTitle>
-            <DialogDescription>{text?.body(label, sqmOn)}</DialogDescription>
+            <DialogDescription>{text?.body(label, sqmOn, spare)}</DialogDescription>
           </DialogHeader>
           {error !== undefined && <p className="text-sm text-destructive">{error}</p>}
           <DialogFooter>

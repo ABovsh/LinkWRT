@@ -1,7 +1,7 @@
 // Firewall log: the watch from luci-app-log-viewer, shown here instead of in
 // LuCI. On for a new install. Verdict mode logs only what the firewall is
 // about to drop. Countries come from the database in the image until the
-// router has downloaded a newer one.
+// router has downloaded a newer one. LinkUI has a log of its own (firewall-log.uc).
 import { GlobeIcon, InfoIcon, RefreshCwIcon, TriangleAlertIcon } from 'lucide-react';
 import { type ReactElement, useCallback, useEffect, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
@@ -173,11 +173,13 @@ function Events({ enabled, status }: { enabled: boolean; status: FirewallLogStat
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {verdicts.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  {item.label}
-                </SelectItem>
-              ))}
+              {verdicts
+                .filter((item) => status?.own !== true || (item.value !== 'probe' && item.value !== 'allowed'))
+                .map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
             </SelectContent>
           </Select>
           <Select
@@ -211,13 +213,16 @@ function Events({ enabled, status }: { enabled: boolean; status: FirewallLogStat
             {status.geoip
               ? 'Country names come from the database on this router.'
               : 'Country stays blank until a country database is downloaded.'}{' '}
-            The router downloads a new copy about once a month; banIP, under Countries, can do it now. Opening a lookup shares
-            that one address with AbuseIPDB. Nothing is sent until you press Look up.
+            {status.own
+              ? 'Live Traffic, under Top countries, downloads it and keeps it up to date.'
+              : 'The router downloads a new copy about once a month; banIP, under Countries, can do it now.'}{' '}
+            Opening a lookup shares that one address with AbuseIPDB. Nothing is sent until you press Look up.
           </Note>
         )}
         {status?.geo_stale === true && (
           <Note tone="info" icon={<InfoIcon />}>
-            The country database is more than 45 days old. Download it again from banIP, under Countries.
+            The country database is more than 45 days old. Download it again from{' '}
+            {status.own ? 'Live Traffic, under Top countries' : 'banIP, under Countries'}.
           </Note>
         )}
       </CardContent>
@@ -304,6 +309,8 @@ export function FirewallLogPage(): ReactElement {
     setEdit({ ...form, [key]: value });
   };
   const dirty = form !== undefined && data !== undefined && data !== null && !same(form, data);
+  const option = (name: string): string =>
+    form?.own === true ? `milkflint.firewalllog.${name}` : `infra-port-watch.main.${name}`;
   const unusual = form === undefined ? undefined : form.other ? 'Also logging other dropped ports' : 'Only the watched ports';
 
   return (
@@ -337,7 +344,7 @@ export function FirewallLogPage(): ReactElement {
                     label="Log dropped connections"
                     {...explain(
                       'Shows what the firewall drops from the internet, here and as blocked probes on Live Traffic. It adds log rules and a small collector that keeps the lines in memory. Turning it off removes them.',
-                      ['infra-port-watch.main.enabled'],
+                      [option('enabled')],
                     )}
                   >
                     <Switch
@@ -348,29 +355,31 @@ export function FirewallLogPage(): ReactElement {
                       }}
                     />
                   </Field>
-                  <Field
-                    id="fwlog-mode"
-                    label="What gets logged"
-                    {...explain(
-                      'Leave Verdict. It logs a packet only after your rules have already decided to drop it. Probe logs matching packets earlier, including ones a rule will allow, and those rows are marked Probe.',
-                      ['infra-port-watch.main.mode'],
-                    )}
-                  >
-                    <Select
-                      value={form.mode}
-                      onValueChange={(value) => {
-                        if (value === 'verdict' || value === 'probe') set('mode', value);
-                      }}
+                  {form.own !== true && (
+                    <Field
+                      id="fwlog-mode"
+                      label="What gets logged"
+                      {...explain(
+                        'Leave Verdict. It logs a packet only after your rules have already decided to drop it. Probe logs matching packets earlier, including ones a rule will allow, and those rows are marked Probe.',
+                        ['infra-port-watch.main.mode'],
+                      )}
                     >
-                      <SelectTrigger id="fwlog-mode" className="w-full sm:w-64">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="verdict">Verdict — confirmed drops</SelectItem>
-                        <SelectItem value="probe">Probe — before the verdict</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </Field>
+                      <Select
+                        value={form.mode}
+                        onValueChange={(value) => {
+                          if (value === 'verdict' || value === 'probe') set('mode', value);
+                        }}
+                      >
+                        <SelectTrigger id="fwlog-mode" className="w-full sm:w-64">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="verdict">Verdict — confirmed drops</SelectItem>
+                          <SelectItem value="probe">Probe — before the verdict</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                  )}
                   {data.enabled && status.data !== undefined && !status.data.zone_found && !status.data.rules && (
                     <Note tone="warning" icon={<TriangleAlertIcon />}>
                       The WAN zone was not found, so the log rules are not installed. Check the firewall’s WAN zone, then save
@@ -381,7 +390,7 @@ export function FirewallLogPage(): ReactElement {
                     <Field
                       id="fwlog-ipv6"
                       label="Include IPv6"
-                      {...explain('Leave this on. IPv6 is logged as well as IPv4.', ['infra-port-watch.main.ipv6'])}
+                      {...explain('Leave this on. IPv6 is logged as well as IPv4.', [option('ipv6')])}
                     >
                       <Switch
                         id="fwlog-ipv6"
@@ -396,7 +405,7 @@ export function FirewallLogPage(): ReactElement {
                       label="Other dropped ports"
                       {...explain(
                         'Leave this off. It also logs drops on ports outside the watch list, which fills the page quickly.',
-                        ['infra-port-watch.main.log_other_ports'],
+                        [option('log_other_ports')],
                       )}
                     >
                       <Switch
@@ -407,26 +416,26 @@ export function FirewallLogPage(): ReactElement {
                         }}
                       />
                     </Field>
-                    <Field
-                      id="fwlog-geo"
-                      label="Update the country database"
-                      {...explain(
-                        'Downloads a new database about once a month, from GitHub, or from MaxMind when a key is saved under banIP. Off, countries still work with the database in the firmware.',
-                        ['milkflint.geoip.auto'],
-                      )}
-                    >
-                      <Switch
+                    {form.own !== true && (
+                      <Field
                         id="fwlog-geo"
-                        checked={form.geoAuto}
-                        onCheckedChange={(on) => {
-                          set('geoAuto', on);
-                        }}
-                      />
-                    </Field>
+                        label="Update the country database"
+                        {...explain(
+                          'Downloads a new database about once a month, from GitHub, or from MaxMind when a key is saved under banIP. Off, countries still work with the database in the firmware.',
+                          ['milkflint.geoip.auto'],
+                        )}
+                      >
+                        <Switch
+                          id="fwlog-geo"
+                          checked={form.geoAuto}
+                          onCheckedChange={(on) => {
+                            set('geoAuto', on);
+                          }}
+                        />
+                      </Field>
+                    )}
                     {status.data !== undefined && status.data.port_count > 0 && (
-                      <p className="text-sm text-muted-foreground">
-                        Watching {String(status.data.port_count)} common ports. The list ships with the firmware.
-                      </p>
+                      <p className="text-sm text-muted-foreground">Watching {String(status.data.port_count)} common ports.</p>
                     )}
                   </MoreSettings>
                 </CardContent>

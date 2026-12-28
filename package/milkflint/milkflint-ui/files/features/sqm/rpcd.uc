@@ -5,6 +5,7 @@
 
 import { popen, readfile } from 'fs';
 import { cursor } from 'uci';
+import * as old from '/usr/libexec/milkflint/old-firewall.uc';
 
 function uci_get(expr) {
 	const p = popen('uci -q get ' + expr, 'r');
@@ -33,6 +34,14 @@ function limits_on() {
 	return on;
 }
 
+function hardware(on) {
+	if (old.OWN_HARDWARE)
+		return old.set_hardware(on);
+	sh(`uci -q set firewall.@defaults[0].flow_offloading_hw='${on ? '1' : '0'}'`);
+	sh('uci -q commit firewall');
+	sh('/etc/init.d/firewall reload');
+}
+
 return {
 	'milkflint.sqm': {
 		// the line's speed, by features/sqm/bin/line-speed: one run at a time, about 25 seconds
@@ -55,23 +64,18 @@ return {
 		sync: {
 			call: function() {
 				const on = any_on();
-				const cur = uci_get('firewall.@defaults[0].flow_offloading_hw');
+				const cur = old.hardware();
 				const was = uci_get('milkflint.sqm.hw_was');
 				if (on || limits_on()) {
 					if (cur == '1') {
 						sh('uci -q set milkflint.sqm=sqm');
 						sh("uci -q set milkflint.sqm.hw_was='1'");
-						sh("uci -q set firewall.@defaults[0].flow_offloading_hw='0'");
 						sh('uci -q commit milkflint');
-						sh('uci -q commit firewall');
-						sh('/etc/init.d/firewall reload');
+						hardware(false);
 					}
 				} else if (was == '1') {
-					if (uci_get('firewall.@defaults[0].flow_offloading') == '1') {
-						sh("uci -q set firewall.@defaults[0].flow_offloading_hw='1'");
-						sh('uci -q commit firewall');
-						sh('/etc/init.d/firewall reload');
-					}
+					if (old.OWN_HARDWARE || uci_get('firewall.@defaults[0].flow_offloading') == '1')
+						hardware(true);
 					sh('uci -q delete milkflint.sqm.hw_was');
 					sh('uci -q commit milkflint');
 				}

@@ -127,3 +127,16 @@ test('triggers logical interface actions on Interfaces tab', async () => {
     expect(router.actions).toEqual([{ name: 'wan', op: 'restart' }]);
   });
 });
+
+test('a port without a cable has no link, also when it is up', async () => {
+  router.devices['lan2'] = { type: 'netdev', up: true, carrier: false, macaddr: '94:83:c4:00:00:03', mtu: 1500 };
+  const screen = await render(
+    <TooltipProvider>
+      <NetworkDevicesPage />
+    </TooltipProvider>,
+  );
+
+  const panel = screen.getByRole('tabpanel', { name: 'Devices' });
+  await expect.element(panel.getByRole('row').filter({ hasText: 'lan2' }).getByText('No link')).toBeVisible();
+  await expect.element(panel.getByRole('row').filter({ hasText: 'eth1' }).getByText('10000FD')).toBeVisible();
+});

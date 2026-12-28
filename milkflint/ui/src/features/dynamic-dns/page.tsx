@@ -5,6 +5,7 @@ import { CardHeading } from '@/components/card-heading';
 import { explain } from '@/components/explain';
 import { Field } from '@/components/field';
 import { PageHeader } from '@/components/layout/page-header';
+import { NeedsPackage } from '@/components/needs-package';
 import { Note } from '@/components/note';
 import { FormSkeleton, LoadError } from '@/components/page-states';
 import { Button } from '@/components/ui/button';
@@ -16,10 +17,21 @@ import { Switch } from '@/components/ui/switch';
 import { useApply } from '@/hooks/use-apply';
 import { useLoad } from '@/hooks/use-load';
 import { call } from '@/lib/ubus';
-import { blank, changes, type Provider, readForm, type Service, type ServiceForm, servicesReply, valid, value } from './model';
+import {
+  blank,
+  changes,
+  type Loaded,
+  type Provider,
+  readForm,
+  type Service,
+  type ServiceForm,
+  servicesReply,
+  valid,
+  value,
+} from './model';
 
-async function loadServices(): Promise<Service[]> {
-  return (await call('milkflint.dynamic_dns', 'get', {}, servicesReply)).services;
+function loadServices(): Promise<Loaded> {
+  return call('milkflint.dynamic_dns', 'get', {}, servicesReply);
 }
 
 function enabled(s: Service): boolean {
@@ -27,7 +39,8 @@ function enabled(s: Service): boolean {
 }
 
 export function DynamicDnsPage(): ReactElement {
-  const { data, error, loading, reload } = useLoad(loadServices);
+  const { data: loaded, error, loading, reload } = useLoad(loadServices);
+  const data = loaded?.services;
   const [edit, setEdit] = useState<ServiceForm>();
   const [originalEdit, setOriginalEdit] = useState<ServiceForm>();
   const [editingExisting, setEditingExisting] = useState(false);
@@ -70,7 +83,7 @@ export function DynamicDnsPage(): ReactElement {
         description="Keep your public hostname pointed at your changing internet address."
         actions={
           <Button
-            disabled={state.phase === 'applying'}
+            disabled={state.phase === 'applying' || loaded?.installed !== true}
             onClick={() => {
               setEditingExisting(false);
               const fresh = { ...blank, name: nextName() };
@@ -91,6 +104,17 @@ export function DynamicDnsPage(): ReactElement {
         <LoadError error={error} retry={reload} />
       ) : loading || data === undefined ? (
         <FormSkeleton />
+      ) : loaded?.installed === false ? (
+        <NeedsPackage
+          page="dynamic-dns"
+          name="Dynamic DNS"
+          what="It tells your provider the new address of your home each time it changes."
+          onDone={reload}
+        >
+          <Note tone="info" icon={<RefreshCwIcon />}>
+            This router’s image has no Dynamic DNS client (ddns-scripts). Upgrade to a LinkWRT release to get it.
+          </Note>
+        </NeedsPackage>
       ) : (
         <>
           <Card>
@@ -290,11 +314,7 @@ export function DynamicDnsPage(): ReactElement {
                     </SelectContent>
                   </Select>
                 </Field>
-                <Field
-                  id="ddns-ipv6"
-                  label="Address family"
-                  hint="IPv4 and IPv6 are separate services: add one for each."
-                >
+                <Field id="ddns-ipv6" label="Address family" hint="IPv4 and IPv6 are separate services: add one for each.">
                   <Select
                     value={form.ipv6 ? '6' : '4'}
                     onValueChange={(v) => {

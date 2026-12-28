@@ -233,8 +233,10 @@ export function NetworkDevicesPage(): ReactElement {
                             </div>
                           </TableCell>
                           <TableCell>
-                            {row.up ? (
+                            {row.up && row.carrier ? (
                               <Badge variant="success">{row.speed ?? 'Up'}</Badge>
+                            ) : row.up ? (
+                              <Badge variant="outline">No link</Badge>
                             ) : row.livePresent ? (
                               <Badge variant="outline">Down</Badge>
                             ) : (

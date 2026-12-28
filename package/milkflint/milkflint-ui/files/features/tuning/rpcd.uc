@@ -6,6 +6,7 @@
 import { cursor } from 'uci';
 import { lsdir, mkdir, popen, readfile, writefile } from 'fs';
 import * as fan from '/usr/libexec/milkflint/fan.uc';
+import * as old from '/usr/libexec/milkflint/old-firewall.uc';
 
 const CT_DEFAULT_PATH = '/tmp/milkflint-conntrack-default';
 
@@ -69,6 +70,8 @@ function remember_default_ct() {
 }
 
 function flow_active() {
+	if (old.OWN_HARDWARE)
+		return match(readfile('/sys/kernel/debug/hnat/hook_toggle') ?? '', /enabled/) != null;
 	const out = sh('nft list flowtables inet fw4 2>/dev/null');
 	return match(out, /flowtable[ \t]+/) != null;
 }
@@ -97,8 +100,8 @@ function memory() {
 function status() {
 	const ct_saved = sh('uci -q get milkflint.tuning.conntrack_max');
 	return {
-		flow: flag('firewall.@defaults[0].flow_offloading'),
-		flowHw: flag('firewall.@defaults[0].flow_offloading_hw'),
+		flow: flag('firewall.@defaults[0].flow_offloading') || (old.OWN_HARDWARE && old.hardware() == '1'),
+		flowHw: old.hardware() == '1',
 		flowActive: flow_active(),
 		steering: sh('uci -q get network.@globals[0].packet_steering') || '0',
 		governor: governor(),
@@ -203,7 +206,7 @@ return {
 		fan: {
 			args: { low: 0, medium: 0, high: 0 },
 			call: function(req) {
-				const temps = fan.parse(req.args.low, req.args.medium, req.args.high);
+				const temps = fan.parse(fan.own(), req.args.low, req.args.medium, req.args.high);
 				if (!temps)
 					return { error: 'temperatures' };
 				if (!fan.set(temps))
@@ -211,7 +214,7 @@ return {
 				const c = cursor();
 				if (c.get('milkflint', 'tuning') == null)
 					c.set('milkflint', 'tuning', 'tuning');
-				if (join(' ', temps) == join(' ', fan.DEFAULT))
+				if (join(' ', temps) == join(' ', fan.own()))
 					c.delete('milkflint', 'tuning', 'fan');
 				else
 					c.set('milkflint', 'tuning', 'fan', join(' ', temps));
@@ -234,8 +237,12 @@ return {
 				}
 				const steer = (req.args.steering == '1' || req.args.steering == '2') ? req.args.steering : '0';
 				ensure_fw_defaults();
-				system(`uci -q set firewall.@defaults[0].flow_offloading='${flow ? '1' : '0'}'`);
-				system(`uci -q set firewall.@defaults[0].flow_offloading_hw='${hw}'`);
+				// MediaTek's own acceleration needs no other beside it
+				system(`uci -q set firewall.@defaults[0].flow_offloading='${flow && !(old.OWN_HARDWARE && hw == '1') ? '1' : '0'}'`);
+				if (old.OWN_HARDWARE)
+					old.set_hardware(hw == '1');
+				else
+					system(`uci -q set firewall.@defaults[0].flow_offloading_hw='${hw}'`);
 				system('uci -q commit firewall');
 				// Clear stale SQM hardware-offload restore marker if user explicitly turned flow/hw off.
 				if (!flow || req.args.flowHw != true) {

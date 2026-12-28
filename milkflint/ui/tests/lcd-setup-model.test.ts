@@ -96,7 +96,8 @@ test('validateLcd checks page list, weather coordinates, and 6-digit PIN rules',
   assert.ok(validateLcd({ ...base, brightness: Number.NaN }) !== undefined);
   assert.ok(validateLcd({ ...base, autoLock: 0 }) !== undefined);
   assert.ok(validateLcd({ ...base, autoLock: 45 }) !== undefined);
-  assert.ok(validateLcd({ ...base, background: 9 }) !== undefined);
+  assert.ok(validateLcd({ ...base, background: 9 }) === undefined);
+  assert.ok(validateLcd({ ...base, background: 10 }) !== undefined);
   assert.ok(validateLcd({ ...base, listOpacity: 101 }) !== undefined);
   assert.ok(validateLcd({ ...base, listOpacity: -1 }) !== undefined);
   assert.equal(validateLcd({ ...base, listOpacity: null }), undefined);

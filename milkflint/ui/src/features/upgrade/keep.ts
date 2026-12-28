@@ -37,7 +37,7 @@ export interface KeepChoice {
 
 /**
  * Keeping settings, to start with, for an image of this name. `running` is
- * the firmware the router runs now (board's release.distribution, "LinkWRT", before 4.0.0 "MilkFlint4"),
+ * the firmware the router runs now (board's release.distribution, "LinkWRT", before 4.0.0 "LinkWRT"),
  * undefined while it isn't known; `allowBackup` is the image check's
  * allow_backup.
  */

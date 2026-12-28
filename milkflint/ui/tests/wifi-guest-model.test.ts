@@ -357,6 +357,22 @@ test('an open network has no password written, and an old one is taken out', () 
   assert.ok(changes.some((c) => c.op === 'unset' && c.section === 'guest_radio0' && c.options.includes('key')));
 });
 
+test('a network that is off itself, as on GL.iNet’s firmware, comes on with its Wi-Fi', () => {
+  const net = existing(form());
+  const off = {
+    ...net,
+    iface: section('interface', 'guest', { proto: 'static', disabled: '1' }),
+    form: form({ enabled: false }),
+  };
+  const on = { op: 'set', config: 'network', section: 'guest', values: { disabled: '0' } } as const;
+  assert.deepEqual(
+    toChanges(form(), off, data()).filter((c) => c.config === 'network'),
+    [on],
+  );
+  assert.ok(!toChanges(form({ enabled: false }), off, data()).some((c) => c.config === 'network'));
+  assert.ok(!toChanges(form(), net, data()).some((c) => c.config === 'network'));
+});
+
 test('a new address: the interface moves to it, with any old netmask gone', () => {
   const f = form();
   const net = existing(f);

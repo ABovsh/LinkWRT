@@ -17,6 +17,7 @@ const settings: FirewallLogSettings = {
 
 const status: FirewallLogStatus = {
   installed: true,
+  own: false,
   rules: false,
   zone_found: true,
   port_count: 90,
@@ -43,6 +44,7 @@ const row: FirewallLogRow = {
 const apiMocks = vi.hoisted(() => ({
   syncLog: vi.fn(() => Promise.resolve()),
   updateGeo: vi.fn(() => Promise.resolve()),
+  own: false,
 }));
 
 vi.mock('@/hooks/use-apply', () => ({
@@ -61,8 +63,8 @@ vi.mock('@/features/firewall-log/api', async () => {
   const actual = await vi.importActual<typeof Api>('@/features/firewall-log/api');
   return {
     ...actual,
-    loadLogSettings: vi.fn(() => Promise.resolve(settings)),
-    loadLogStatus: vi.fn(() => Promise.resolve(status)),
+    loadLogSettings: vi.fn(() => Promise.resolve({ ...settings, own: apiMocks.own })),
+    loadLogStatus: vi.fn(() => Promise.resolve({ ...status, own: apiMocks.own })),
     loadLogEvents: vi.fn(() => Promise.resolve({ total: 1, rows: [row], geoip: false })),
     syncLog: apiMocks.syncLog,
     updateGeo: apiMocks.updateGeo,
@@ -71,6 +73,7 @@ vi.mock('@/features/firewall-log/api', async () => {
 
 afterEach(async () => {
   await cleanup();
+  apiMocks.own = false;
   vi.clearAllMocks();
 });
 
@@ -91,4 +94,19 @@ test('Firewall Log shows a dropped connection and saves the switch', async () =>
   await vi.waitFor(() => {
     expect(apiMocks.syncLog).toHaveBeenCalledTimes(1);
   });
+});
+
+test('LinkUI has its own log: no Probe mode, and its country list is on Live Traffic', async () => {
+  apiMocks.own = true;
+  const screen = await render(
+    <TooltipProvider>
+      <FirewallLogPage />
+    </TooltipProvider>,
+  );
+  await expect.element(screen.getByText(/Live Traffic, under Top countries/)).toBeVisible();
+  await expect.element(screen.getByRole('switch', { name: 'Log dropped connections' })).toBeVisible();
+  await expect.element(screen.getByText('What gets logged')).not.toBeInTheDocument();
+  await screen.getByRole('combobox', { name: 'Verdict' }).click();
+  await expect.element(screen.getByRole('option', { name: 'Blocked' })).toBeVisible();
+  await expect.element(screen.getByRole('option', { name: 'Probe' })).not.toBeInTheDocument();
 });

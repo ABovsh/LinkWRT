@@ -181,8 +181,25 @@ export function radios(board) {
 	return out;
 };
 
+/**
+ * The radios of MediaTek's own driver (type mtk), as in GL.iNet's stable firmware. It is no part of
+ * the kernel's Wi-Fi, so OpenWrt's first start does not see them, and the settings are all there is.
+ */
+export function vendor_radios(sections) {
+	const out = [];
+	for (let s in sections ?? []) {
+		const mode = match(s.htmode ?? '', /^(EHT|HE|VHT|HT)([0-9]*)/);
+		if (s.type != 'mtk' || !(s.band in [ '2g', '5g', '6g' ]))
+			continue;
+		const generation = { EHT: 7, HE: 6, VHT: 5, HT: 4 }[mode?.[1] ?? 'HE'];
+		push(out, { phy: s['.name'], bands: [ { band: s.band, generation, width: s.band == '2g' ? 40 : generation > 5 ? 160 : 80 } ] });
+	}
+	return out;
+};
+
 export function describe(input) {
 	const board = input.board ?? {};
+	const kernel = radios(board), vendor = length(kernel) ? [] : vendor_radios(input.wireless);
 	const has_switch = length(board.switch) > 0;
 	const list = ports(board, input.devices, input.own);
 	return {
@@ -191,7 +208,7 @@ export function describe(input) {
 		switching: has_switch ? 'swconfig' : length(filter(list, (p) => p.kind == 'dsa')) ? 'dsa' : 'none',
 		ports: list,
 		internet: internet(board, list),
-		radios: radios(board),
+		radios: length(kernel) ? kernel : vendor,
 		memory: input.memory,
 		storage: input.storage,
 		sensors: input.sensors ?? { temperature: false, fan: false },
@@ -199,6 +216,6 @@ export function describe(input) {
 		usb: input.usb ?? false,
 		wpad: input.wpad ?? {},
 		packages: input.packages ?? {},
-		quirks: input.own?.quirks ?? []
+		quirks: [ ...(input.own?.quirks ?? []), ...(input.apk === false ? [ 'no-apk' ] : []), ...(length(vendor) ? [ 'vendor-wifi' ] : []) ]
 	};
 };

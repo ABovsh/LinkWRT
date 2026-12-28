@@ -1,0 +1,11 @@
+{
+	"milkflint-mtk-wifi": {
+		"description": "How MediaTek's own Wi-Fi driver shares the air",
+		"read": {
+			"ubus": { "milkflint.mtk-wifi": [ "status" ] }
+		},
+		"write": {
+			"ubus": { "milkflint.mtk-wifi": [ "set" ] }
+		}
+	}
+}

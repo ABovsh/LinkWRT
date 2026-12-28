@@ -53,7 +53,12 @@ const deviceSchema = z.object({
   ),
   memory: z.number().nullish(),
   storage: z.object({ total: z.number(), free: z.number() }).nullish(),
-  sensors: z.object({ temperature: z.boolean(), fan: z.boolean() }),
+  sensors: z.object({
+    temperature: z.boolean(),
+    fan: z.boolean(),
+    lights: z.boolean().optional(),
+    switch: z.boolean().optional(),
+  }),
   display: z.boolean(),
   usb: z.boolean(),
   /** What its Wi-Fi program can do: sae, mesh, 11r… */
@@ -66,8 +71,16 @@ export type Device = z.output<typeof deviceSchema>;
 /** What a page can need of a router: hardware that cannot be added, or a package that only LinkWRT's image has. */
 export interface Needs {
   wifi?: true;
+  /** Wi-Fi in the kernel (mac80211) with hostapd. MediaTek's own driver in GL.iNet's firmware has neither. */
+  mac80211?: true;
+  /** The other way round: MediaTek's own driver. */
+  vendorWifi?: true;
   display?: true;
+  /** A fan, lights, or a switch on the side. */
+  controls?: true;
   package?: string;
+  /** OpenWrt's packages of today. GL.iNet's older firmware has opkg. */
+  apk?: true;
 }
 
 /** Packages no source offers, so a page for one is there only with it. */
@@ -75,9 +88,15 @@ export const ONLY_IN_IMAGE = ['burrow'] as const;
 
 export function fits(needs: Needs | undefined, device: Device | undefined, lacks: ReadonlySet<string> = LACKS): boolean {
   if ((needs?.wifi === true && lacks.has('wifi')) || (needs?.display === true && lacks.has('display'))) return false;
+  // rare, so it shows only once the router has said that it has it
+  if (needs?.vendorWifi === true && device?.quirks.includes('vendor-wifi') !== true) return false;
   if (needs === undefined || device === undefined) return true;
   if (needs.wifi === true && device.radios.length === 0) return false;
+  if (needs.mac80211 === true && device.quirks.includes('vendor-wifi')) return false;
   if (needs.display === true && !device.display) return false;
+  const s = device.sensors;
+  if (needs.controls === true && !s.fan && s.lights === false && s.switch === false) return false;
+  if (needs.apk === true && device.quirks.includes('no-apk')) return false;
   return needs.package === undefined || device.packages[needs.package] !== false;
 }
 
@@ -124,4 +143,14 @@ export function hasWifi(): boolean {
 /** Whether to speak of Wi-Fi: not on a router without a radio. */
 export function useWifi(): boolean {
   return fits({ wifi: true }, useDevice());
+}
+
+/** False with opkg, the package manager of an OpenWrt before 25.12, as in GL.iNet's own firmware. */
+export function useApk(): boolean {
+  return fits({ apk: true }, useDevice());
+}
+
+/** False with a Wi-Fi driver of a maker's own: it counts power in percent, and has no Multi-Link or radar report. */
+export function useKernelWifi(): boolean {
+  return fits({ mac80211: true }, useDevice());
 }

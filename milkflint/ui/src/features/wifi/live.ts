@@ -125,6 +125,14 @@ export function channelLabel(b: Pick<LiveBand, 'channel' | 'block'>): string | u
   return `Channels ${String(first)}–${String(last)} (primary ${String(b.channel)})`;
 }
 
+/**
+ * MediaTek's closed driver has no survey, and iwinfo of GL.iNet's firmware ends rpcd when it is
+ * asked for one. That driver has no phy0: the radio of ra0, ra1 and ra2 is called ra0.
+ */
+export function canSurvey(ap: { ifname: string; info?: { phy?: string | undefined } | undefined }): boolean {
+  return ap.info?.phy !== ap.ifname && !/^rax?\d+$/.test(ap.info?.phy ?? '');
+}
+
 export function useWifiLive(): LiveBand[] | undefined {
   const previous = useRef(new Map<string, Previous>());
   const history = useRef(new Map<string, (number | undefined)[]>());
@@ -147,7 +155,11 @@ export function useWifiLive(): LiveBand[] | undefined {
     const aps = all.filter((a) => !mloIfnames.has(a.ifname));
     const mloAps = all.filter((a) => mloIfnames.has(a.ifname));
     const surveys = new Map(
-      await Promise.all(aps.map(async (ap) => [ap.ifname, await getSurvey(ap.ifname).catch((): SurveyEntry[] => [])] as const)),
+      await Promise.all(
+        aps.map(
+          async (ap) => [ap.ifname, canSurvey(ap) ? await getSurvey(ap.ifname).catch((): SurveyEntry[] => []) : []] as const,
+        ),
+      ),
     );
     const names = new Map(
       leases.flatMap((l) => (l.hostname === undefined ? [] : [[l.macaddr.toLowerCase(), l.hostname] as const])),

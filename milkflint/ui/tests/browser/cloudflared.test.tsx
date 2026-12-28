@@ -138,3 +138,9 @@ test('removing the token asks first and turns the tunnel off', async () => {
   await expect.element(screen.getByText('The tunnel is off.', { exact: false })).toBeVisible();
   expect(router.sent).toEqual([['set_token', { token: '' }]]);
 });
+
+test('GL.iNet firmware: the page says that the program is an older version', async () => {
+  const screen = await draw({ old_version: '2025.5.0' });
+  await expect.element(screen.getByText('An older version of the program')).toBeVisible();
+  await expect.element(screen.getByText(/cloudflared 2025\.5\.0, from OpenWrt 24\.10/)).toBeVisible();
+});

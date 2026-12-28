@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { noteChange } from '@/lib/history';
 import { call } from '@/lib/ubus';
 import { watchUndo } from '@/lib/undo';
 
@@ -15,7 +16,7 @@ export type SectionChange = z.infer<typeof changeSchema>;
 
 /** Newest first. A change from outside this page is found first, so it is in the list. */
 export async function loadSteps(): Promise<Step[]> {
-  await call('milkflint.history', 'note', { page: '' }, z.object({ ok: z.boolean().optional() }));
+  await noteChange('');
   const { steps } = await call('milkflint.history', 'list', {}, z.object({ steps: z.array(stepSchema) }));
   return steps.reverse();
 }

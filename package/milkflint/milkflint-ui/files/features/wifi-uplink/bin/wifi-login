@@ -1,0 +1,24 @@
+#!/usr/bin/ucode
+// wifi-login check   asks once whether the joined Wi-Fi network wants a login
+// wifi-login wait    after "Log in": asks again and again, and ends the detour when the internet answers
+'use strict';
+
+import { open } from 'fs';
+import * as portal from '/usr/libexec/milkflint/wifi-login.uc';
+
+const lock = open(`/tmp/milkflint-wifi-login-${ARGV[0] == 'wait' ? 'wait' : 'check'}.lock`, 'w', 0o600);
+if (!lock?.lock('xn'))
+	exit(0);
+if (ARGV[0] != 'wait') {
+	portal.save(portal.probe());
+	exit(0);
+}
+while (portal.open_s() > 0) {
+	const now = portal.save(portal.probe());
+	// gone from that network, or through
+	if (now.state == 'online' || now.state == 'none') {
+		portal.close_login();
+		break;
+	}
+	sleep(4000);
+}

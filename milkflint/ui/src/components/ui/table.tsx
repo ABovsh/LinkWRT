@@ -30,6 +30,7 @@ export function TableRow({ className, ...props }: ComponentProps<'tr'>): ReactEl
 export function TableHead({ className, ...props }: ComponentProps<'th'>): ReactElement {
   return (
     <th
+      scope="col"
       data-slot="table-head"
       className={cn(
         'h-10 px-3 text-left align-middle text-xs font-medium whitespace-nowrap text-muted-foreground first:pl-5 last:pr-5',

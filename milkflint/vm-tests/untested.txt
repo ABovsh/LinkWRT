@@ -22,6 +22,7 @@ system-overview      shows what others set
 test-bench           needs a second computer
 upgrade              run.py does an upgrade
 vlans                needs the switch of the Flint 4
+mtk-wifi             needs MediaTek's own Wi-Fi driver, which only GL.iNet's firmware has; router-tests/mtk-wifi.uc tests its plugin
 wifi-driver          needs the radios of the Flint 4
 wifi-health          needs the radios of the Flint 4
 wifi-iot             the same settings as wifi-guest

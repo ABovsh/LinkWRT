@@ -7,7 +7,7 @@ import type { FeatureId } from './ids';
 export const keywords: Partial<Readonly<Record<FeatureId, string>>> = {
   dashboard: 'overview status dashboard home',
   internet:
-    'wan pppoe dhcp vlan provider isp connection link speed duplex 10g phy sfp port lan move wan port wan/lan1 case motorcomm usb modem phone iphone tether 4g 5g lte sim apn mobile backup wwan hotspot repeater extender client wireless wisp travel hotel',
+    'wan pppoe dhcp vlan provider isp connection link speed duplex 10g phy sfp port lan move wan port wan/lan1 case motorcomm usb modem phone iphone tether 4g 5g lte sim apn mobile backup wwan hotspot repeater extender client wireless wisp travel hotel captive portal login page',
   dns: 'resolver nameserver doh dot quad9 cloudflare pi-hole encrypted',
   mode: 'access point ap bridge router mode',
   wifi: 'wireless ssid password network name channel band 2.4 5 ghz radio country transmit power dfs',
@@ -48,21 +48,23 @@ export const keywords: Partial<Readonly<Record<FeatureId, string>>> = {
   terminal: 'terminal shell console command line ssh ash root cli busybox',
   'content-filtering':
     'content filter filtering parental controls categories adult gambling malware social media games youtube tiktok roblox safesearch blocklist allowlist doh dot bypass exception private dns 853',
-  adguardhome: 'ads adblock filtering dns blocklist trackers live query log',
+  adguardhome: 'ads adblock filtering dns blocklist trackers',
   banip: 'blocklist ban ip country asn threats allow only inbound maxmind license key wireguard',
   upnp: 'upnp nat-pmp pcp ipv6 pinholes ports games console',
   'port-forwards': 'port forward nat dmz open ports games console camera server',
   'dynamic-dns': 'dynamic dns dyndns ddns hostname domain cloudflare ddclient WAN changing address selfhosting',
+  'mtk-wifi': 'mediatek driver ofdma mu-mimo beamforming twt target wake time spatial reuse dtim beacon rts',
   'wifi-driver':
     'airtime fairness twt target wake time spatial reuse bss colour mu edca mu-mimo mimo ofdma muru downlink uplink multicast dscp qos map beamforming driver',
-  tuning:
-    'zram swap compressed memory ram low flow offload packet steering rps cpu governor performance schedutil fan cooling temperature noise rpm',
+  tuning: 'zram swap compressed memory ram low flow offload packet steering rps cpu governor performance schedutil',
   'usb-share': 'usb disk samba smb share mount storage dlna minidlna tizen tv media',
   'system-overview': 'hardware model firmware memory storage about',
   startup: 'init services init.d rc.local boot enable disable start stop restart reload daemon',
   'admin-password': 'root login password ssh luci https certificate tls ssl router access',
   upgrade: 'firmware update sysupgrade flash image',
   time: 'hostname name time zone ntp clock',
+  controls:
+    'fan cooling temperature noise rpm led leds light lights night dark side switch toggle button slider vpn on off gl.inet hardware',
   'lcd-setup': 'lcd panel display splash slideshow screen front idle clock schedule on off dwell weather language',
   schedules: 'cron crontab reboot restart schedule wifi off command job timer',
   themes: 'theme appearance look colour color colours colors palette dark light mode honey plain custom accent contrast',

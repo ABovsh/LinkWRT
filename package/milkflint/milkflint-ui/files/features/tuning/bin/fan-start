@@ -6,6 +6,6 @@ import { cursor } from 'uci';
 import * as fan from '/usr/libexec/milkflint/fan.uc';
 
 const saved = cursor().get('milkflint', 'tuning', 'fan');
-const temps = type(saved) == 'string' ? fan.parse(...split(saved, ' ')) : null;
+const temps = type(saved) == 'string' ? fan.parse(fan.own(), ...split(saved, ' ')) : null;
 if (temps)
 	fan.set(temps);

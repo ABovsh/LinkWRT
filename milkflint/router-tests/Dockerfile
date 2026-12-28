@@ -15,7 +15,7 @@ RUN mkdir -p /var/lock && apk update && apk add rpcd-mod-ucode blkid e2fsprogs e
 
 # For run-plugins.sh: the ucode modules that the plugins import.
 FROM fast AS plugins
-RUN apk add ucode-mod-fs ucode-mod-uci ucode-mod-ubus ucode-mod-uloop ucode-mod-io ucode-mod-socket ucode-mod-nl80211 coreutils-stty
+RUN apk add ucode-mod-fs ucode-mod-uci ucode-mod-ubus ucode-mod-uloop ucode-mod-io ucode-mod-socket ucode-mod-resolv ucode-mod-nl80211 coreutils-stty
 
 # For run-disk.sh: also the servers that share the disk.
 FROM fast AS disk
@@ -26,5 +26,5 @@ CMD ["/sbin/init"]
 FROM plugins AS network
 RUN apk add ip-full wireguard-tools mwan3
 # network-boot.sh installs the milkflint-ui package with its own Makefile, and all its services run.
-RUN apk add make bash coreutils-install ucode-mod-resolv ucode-mod-rtnl
+RUN apk add make bash coreutils-install ucode-mod-rtnl
 CMD ["ash", "/repo/milkflint/router-tests/network-boot.sh"]

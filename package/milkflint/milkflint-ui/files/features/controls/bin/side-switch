@@ -1,0 +1,24 @@
+#!/usr/bin/ucode
+// The switch on the side of the router: side-switch pressed|released|now
+// The first two come from the kernel (/etc/rc.button/BTN_0), at each move and once at each start.
+'use strict';
+
+import { access, open } from 'fs';
+import * as controls from '/usr/libexec/milkflint/controls.uc';
+
+controls.remember(ARGV[0]);
+// early at a start there is no network yet: the init script asks again
+if (!access('/tmp/milkflint-switch-ready'))
+	exit(0);
+// moved twice quickly: one after the other, and each reads where the switch is by then
+const lock = open('/tmp/milkflint-switch.lock', 'w');
+lock.lock('x');
+const w = controls.wanted();
+if (w && controls.is_on(w.action) != w.on) {
+	system(`logger -t milkflint-switch "${w.action} ${w.on ? 'on' : 'off'}"`);
+	controls.turn(w.action, w.on);
+	// the VPN has a queue of its own: hardware offload would go past it
+	if (w.action == 'vpn')
+		system('ubus call milkflint.sqm sync >/dev/null 2>&1');
+}
+lock.close();

@@ -1,17 +1,28 @@
 import { TriangleAlertIcon } from 'lucide-react';
-import type { ReactElement } from 'react';
+import { type ReactElement, useEffect } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { announce } from '@/lib/announce';
 import { errorMessage } from '@/lib/utils';
 
 export function LoadError({ error, retry }: { error: unknown; retry: () => void }): ReactElement {
+  const text = errorMessage(error);
+  // after the name of the page, which is read out as it opens
+  useEffect(() => {
+    const later = setTimeout(() => {
+      announce(`Couldn’t load the settings. ${text}`);
+    }, 1000);
+    return () => {
+      clearTimeout(later);
+    };
+  }, [text]);
   return (
     <Alert variant="destructive">
       <TriangleAlertIcon />
       <AlertTitle>Couldn&apos;t load the settings</AlertTitle>
       <AlertDescription>
-        {errorMessage(error)}
+        {text}
         <Button variant="outline" size="sm" onClick={retry} className="mt-2">
           Try again
         </Button>

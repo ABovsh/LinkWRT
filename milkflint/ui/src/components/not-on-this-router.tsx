@@ -7,6 +7,7 @@ import type { Feature } from '@/features/types';
 function reason({ needs }: Feature): string {
   if (needs?.wifi === true) return 'It has no Wi-Fi radio. If you add one, this page comes into the menu.';
   if (needs?.display === true) return 'It has no display.';
+  if (needs?.apk === true) return 'Its firmware is not a plain OpenWrt. Use the upgrade of its maker.';
   return `It needs the package ${needs?.package ?? ''}, which is not on this router.`;
 }
 

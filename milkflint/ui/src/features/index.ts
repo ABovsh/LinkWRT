@@ -23,6 +23,7 @@ import { feature as internet } from './internet/feature';
 import { feature as ipv6 } from './ipv6/feature';
 import { feature as lan } from './lan/feature';
 import { feature as vlans } from './vlans/feature';
+import { feature as controls } from './controls/feature';
 import { feature as lcdSetup } from './lcd-setup/feature';
 import { feature as logs } from './logs/feature';
 import { feature as luciAccess } from './luci-access/feature';
@@ -57,6 +58,7 @@ import { feature as upgrade } from './upgrade/feature';
 import { feature as upnp } from './upnp/feature';
 import { feature as usbShare } from './usb-share/feature';
 import { feature as vpnClient } from './vpn-client/feature';
+import { feature as mtkWifi } from './mtk-wifi/feature';
 import { feature as wifiDriver } from './wifi-driver/feature';
 import { feature as wifiGuest } from './wifi-guest/feature';
 import { feature as wifiIot } from './wifi-iot/feature';
@@ -102,6 +104,7 @@ const byId: { readonly [K in FeatureId]: Feature & { id: K } } = {
   'data-statistics': dataStatistics,
   sqm,
   'wifi-driver': wifiDriver,
+  'mtk-wifi': mtkWifi,
   tuning,
   firewall,
   'firewall-log': firewallLog,
@@ -121,6 +124,7 @@ const byId: { readonly [K in FeatureId]: Feature & { id: K } } = {
   upgrade,
   time,
   'lcd-setup': lcdSetup,
+  controls,
   schedules,
   logs,
   'usb-share': usbShare,

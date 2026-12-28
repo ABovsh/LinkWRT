@@ -25,7 +25,7 @@ export function running(bus) {
 
 /** "mesh11sd status", read; null when there is no answer or it isn't JSON. */
 export function read() {
-	const p = popen('timeout 10 mesh11sd status 2>/dev/null', 'r');
+	const p = popen('/usr/libexec/milkflint/limit 10 mesh11sd status 2>/dev/null', 'r');
 	if (!p)
 		return null;
 	const text = trim(p.read('all') ?? '');

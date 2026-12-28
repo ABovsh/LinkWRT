@@ -3,12 +3,13 @@
 // of what the router hears, each band's channels by how crowded they are, and
 // every network heard, which opens in a side sheet.
 import { InfoIcon, TriangleAlertIcon } from 'lucide-react';
-import { type ReactElement, type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
+import { type ReactElement, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CardHeading } from '@/components/card-heading';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePoll } from '@/hooks/use-poll';
+import { announce } from '@/lib/announce';
 import { getRegulatory } from '@/lib/api/wireless';
 import { href } from '@/lib/router';
 import { cn, errorMessage } from '@/lib/utils';
@@ -176,6 +177,18 @@ export function NearbyNetworks(): ReactElement {
       starting.current = false;
     }
   };
+
+  // someone who can't see the picture hears that the scan they asked for is over
+  const wasScanning = useRef(false);
+  useEffect(() => {
+    if (wasScanning.current && !scanning)
+      announce(
+        state?.state === 'failed'
+          ? 'The scan didn’t finish.'
+          : `Scan finished: ${String(networks.length)} network${networks.length === 1 ? '' : 's'} heard.`,
+      );
+    wasScanning.current = scanning;
+  }, [scanning, state?.state, networks.length]);
 
   const elapsed = running ? Math.max(0, state.now - (state.started ?? state.now)) : undefined;
   const status = scanning

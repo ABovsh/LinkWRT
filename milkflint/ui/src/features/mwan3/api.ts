@@ -95,21 +95,17 @@ export async function readMwan3Service(): Promise<Mwan3ServiceState> {
   }
 }
 
+/** mwan3 for iptables answers without an end, or not at all: then the plugin reads the same itself. */
 async function readMwan3Status(): Promise<Mwan3StatusReply | undefined> {
-  try {
-    return await call('mwan3', 'status', {}, statusReplySchema);
-  } catch (err) {
-    if (
-      err instanceof UbusError &&
-      (err.code === UbusStatus.notFound || err.code === UbusStatus.invalidArgument || err.code === UbusStatus.methodNotFound)
-    ) {
-      return undefined;
+  for (const object of ['mwan3', 'milkflint.mwan3']) {
+    try {
+      return await call(object, 'status', {}, statusReplySchema);
+    } catch (err) {
+      const none = [UbusStatus.notFound, UbusStatus.invalidArgument, UbusStatus.methodNotFound, UbusStatus.noData];
+      if (!(err instanceof z.ZodError) && !(err instanceof UbusError && none.some((code) => code === err.code))) throw err;
     }
-    if (err instanceof z.ZodError) {
-      return undefined;
-    }
-    throw err;
   }
+  return undefined;
 }
 
 export async function loadMwan3Data(): Promise<Mwan3Data> {

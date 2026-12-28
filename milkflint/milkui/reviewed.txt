@@ -3,15 +3,17 @@
 # when the file changed since: then look whether it is right on a router that is not ours.
 #
 # feature/file          sha256 (first 12)   in MilkUI
-adguardhome/init                                               9d462c527656  its owner's until the page is saved (milkflint.theirs); else only while it is on
+adguardhome/init                                               794eae672a60  its owner's until the page is saved (milkflint.theirs); else only while it is on
 adguardhome/uci-defaults                                       c4b28e43c842  not packed; first-start sets the two values
 adguardhome/nftables.d/chain-pre/input/30-milkflint-adguardhome.nft ed89133b3b5b  only lets in what our own redirect sent there
 airtime/init                                                   53674cb091ec  idles until a band is turned on
 airtime/uci-defaults                                           cb0475f66b93  not packed; the package enables services
 apk-pins/uci-defaults                                          94a81fdc088e  not packed; no pins on someone's packages
 banip/init                                                     2f0147294292  its owner's until the page is saved (milkflint.theirs)
-banip/uci-defaults                                             8c0cc409bab5  not packed; it changes banIP's own config
+banip/uci-defaults                                             64dba08b8bbd  not packed; it changes banIP's own config
 cloudflared/init                                               cf725e22968f  does nothing without a token of the page
+controls/init                                                  37febbd96619  only asks where a switch on the side is, and acts when the page gave it a job
+controls/uci-defaults                                          998eb33ccf59  turns on our init script, which does nothing until a job is chosen
 dashboard/init                                                 4bb99a8e7c1a  reads only
 dashboard/uci-defaults                                         d13303ad2d72  not packed
 data-statistics/init                                           5713aefd1710  first-start sets it off when nlbwmon was off
@@ -21,9 +23,10 @@ device-control/uci-defaults                                    5e699f0a9286  not
 device-control/hotplug.d/ntp/30-milkflint-device-control       2cf183270331  tells our own service the clock is right
 device-limits/init                                             4f3da85e29e3  does nothing without a limit of the page
 device-limits/hotplug.d/net/95-milkflint-device-limits         e4498d593ed1  does nothing without a limit of the page
-dns/init                                                       14b094c0fc6d  follows dnsproxy's own config
+dns/init                                                       55deaa1dae40  follows dnsproxy's own config
 dns/uci-defaults                                               bcba05f4025f  not packed; it changes DHCP and DNS
-firewall-log/init                                              4601780ed2e6  its log programs are not there; the country download is off (first-start)
+dynamic-dns/uci-defaults                                       4d3ef74f21f8  not packed; the page itself reads what it saved wrong for Cloudflare with IPv6
+firewall-log/init                                              23c0d9c1f5eb  its own log rules and collector only when the page turned them on; the country list by itself only when asked (first-start)
 firewall-log/uci-defaults                                      d1e2c003a558  not packed
 ipv6/init                                                      170aa003af61  only starts an odhcpd that its owner has turned on
 logs/init                                                      c50b0051ea5b  saves nothing until it is turned on (first-start)
@@ -50,12 +53,12 @@ tailscale/uci-defaults                                         cec4afc768f4  not
 tuning/init                                                    bff8c1855d41  writes nothing until something is chosen; the fan is not ours
 tuning/uci-defaults                                            5b94a0f0807a  not packed; it changes firewall and network
 undo/init                                                      ffa441e4c43e  only undoes a change of a page
-upnp/init                                                      7821d38e1102  follows the config of UPnP itself
+upnp/init                                                      9d9a8581ef5b  follows the config of UPnP itself
 upnp/uci-defaults                                              71ebb47cb87b  not packed; it changes UPnP
 usb-share/uci-defaults                                         341843393125  not packed; it stops Samba
 usb-share/preinit                                              fd29c67261aa  not packed; a folder can be the owner's
 usb-share/hotplug.d/block/20-milkflint-usb-share               2beeb6ff20c4  does nothing without a share of the page
-vpn/init                                                       87242330b975  only its own wg_out rules
+vpn/init                                                       b649f55e19fc  only its own wg_out rules
 vpn/uci-defaults                                               191517c1145d  not packed
 vpn/hotplug.d/iface/35-milkflint-vpn                           b15456433fa0  only while the VPN of the page is on
 vpn/nftables.d/chain-pre/input/35-milkflint-vpn-dns.nft        8b573deadda6  only lets in what our own redirect sent there
@@ -65,4 +68,4 @@ wifi/uci-defaults                                              8a38847a3fa8  not
 wifi/hotplug.d/ieee80211/35-milkflint-muru-flags               44a7be8d4a0e  does nothing without a choice of the page
 wifi-guest/uci-defaults                                        fe41db486290  not packed; it changes networks
 wifi-roaming/uci-defaults                                      86a9d952b08d  not packed; it changes usteer
-wifi-uplink/init                                               15d8e765e73c  does nothing until the page has joined a network
+wifi-uplink/init                                               7564149443bf  does nothing until the page has joined a network

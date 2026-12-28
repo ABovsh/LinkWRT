@@ -97,6 +97,7 @@ export function open_db(path) {
 			die('an unknown kind');
 		db.records = db.nodes * db.node_bytes;
 		db.data = db.records + 16;
+		db.made = type(meta.build_epoch) == 'int' ? meta.build_epoch : 0;
 		// the addresses of IPv4 are at the end of 96 zeros in a tree of IPv6
 		db.six = meta.ip_version == 6;
 		db.four = 0;

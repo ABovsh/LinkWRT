@@ -455,6 +455,8 @@ export function DnsPage(): ReactElement {
             const [mainHint, backupHint] = slotHints(form.pair, form.mode, shortName(main));
             // a DNS program set up outside LinkWRT (ctrld, ...) that devices' lookups reach
             const outside = status?.outside;
+            // a dnsproxy without OpenWrt’s settings file: GL.iNet’s, which runs it for its own page
+            const theirProxy = status?.installed === true && !data.proxyInstalled;
             const now = dnsAnswer(data.form, data.routerIp, aghOn, outside);
             const outsideWarning = outside === undefined ? undefined : outsideNote(outside, data.form.mode);
             const notRunning = data.form.mode === 'encrypted' && status?.running === false;
@@ -536,7 +538,9 @@ export function DnsPage(): ReactElement {
                           hint:
                             m === 'encrypted' && !data.proxyInstalled
                               ? ADDON
-                                ? 'Your provider can’t read it. Install it below first.'
+                                ? theirProxy
+                                  ? 'This router’s own firmware has its settings for it.'
+                                  : 'Your provider can’t read it. Install it below first.'
                                 : 'Needs the dnsproxy package, which isn’t in this firmware.'
                               : modes[m].hint,
                           ...(m === 'encrypted' && data.proxyInstalled
@@ -548,7 +552,7 @@ export function DnsPage(): ReactElement {
                           set('mode', m);
                         }}
                       />
-                      {ADDON && !data.proxyInstalled && (
+                      {ADDON && !data.proxyInstalled && status !== undefined && !theirProxy && (
                         <NeedsPackage
                           page="dns"
                           name="Encrypted DNS"

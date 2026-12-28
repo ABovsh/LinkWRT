@@ -123,6 +123,30 @@ def put(source: Path, target: Path, mode: int = 0o644) -> None:
     target.chmod(mode)
 
 
+def for_older_ucode(folders: list[Path], where: str) -> int:
+    """Every script gets match, replace and split of older-ucode.uc: see there."""
+    count = 0
+    for path in sorted(p for folder in folders for p in folder.rglob("*") if p.is_file() and p.name != "older-ucode.uc"):
+        data = path.read_bytes()
+        script = data.startswith((b"#!/usr/bin/ucode", b"#!/usr/bin/env ucode"))
+        if b"\0" in data or data.startswith(b"{%") or not (script or path.suffix == ".uc" or "rpcd/ucode" in path.as_posix() or path.parent.name == "plugins"):
+            continue
+        text = data.decode()
+        names = [n for n in ("match", "replace", "split") if re.search(rf"(?<![\w.]){n}\(", text)]
+        if not names:
+            continue
+        for name in names:
+            if re.search(rf"\b(?:function|let|const|import \{{[^}}]*)\s+{name}\b", text):
+                fail(f"{path.name}: it has a {name} of its own, which older-ucode.uc would hide")
+        line = f"import {{ {', '.join(names)} }} from '{where}/older-ucode.uc';\n"
+        first = text.index("\n") + 1 if script else 0
+        if strict := re.compile(r"^'use strict';\n", re.M).search(text):
+            first = strict.end()
+        path.write_text(text[:first] + line + text[first:])
+        count += 1
+    return count
+
+
 def lay_out(work: Path, dist: Path, address: str, public_key: str) -> Path:
     """The files where the package puts them (as the Makefile of milkflint-ui does)."""
     files, own, root = work / "files", work / "own", work / "root"
@@ -155,11 +179,13 @@ def lay_out(work: Path, dist: Path, address: str, public_key: str) -> Path:
             put(file, root / "usr/libexec/milkui" / file.name, 0o755)
         for file in (folder / "licenses").glob("*"):
             put(file, root / f"www/licenses/{name}" / file.name)
-        for kind, target in (("nftables.d", "usr/share/nftables.d"), ("hotplug.d", "etc/hotplug.d")):
+        for kind, target in (("nftables.d", "usr/share/nftables.d"), ("hotplug.d", "etc/hotplug.d"), ("rc.button", "etc/rc.button")):
             for file in (folder / kind).rglob("*"):
                 if file.is_file():
                     put(file, root / target / file.relative_to(folder / kind))
     put(own / "start-page", root / "usr/libexec/milkui/start-page", 0o755)
+    put(own / "older-ucode.uc", root / "usr/libexec/milkui/older-ucode.uc", 0o755)
+    for_older_ucode([root / "usr", root / "www/cgi-bin"], "/usr/libexec/milkui")
     put(own / "luci-closed.uc", root / "usr/share/milkui/luci-closed.uc")
     put(own / "first-start", root / "etc/uci-defaults/90-milkui", 0o755)
     # the source, and what gets MilkUI again after an upgrade of OpenWrt took the package away
@@ -193,7 +219,8 @@ def problems(root: Path) -> list[str]:
                 out.append(f"{name}: needs ucode-mod-{module.decode()}, which is not in DEPENDS")
         if name.startswith("etc/uci-defaults/") and name != "etc/uci-defaults/90-milkui":
             out.append(f"{name}: only first-start may act at the first start")
-        if data[:2] == b"#!" and not name.startswith(("etc/uci-defaults/", "etc/hotplug.d/", "usr/libexec/", "etc/init.d/", "www/cgi-bin/")):
+        # the switch on the side: no router of OpenWrt has a BTN_0 there, and it acts only when the page gave it a job
+        if data[:2] == b"#!" and name != "etc/rc.button/BTN_0" and not name.startswith(("etc/uci-defaults/", "etc/hotplug.d/", "usr/libexec/", "etc/init.d/", "www/cgi-bin/")):
             out.append(f"{name}: a script in an unusual place")
     for name in ("www/index.html", "www/cgi-bin/luci"):
         if (root / name).exists():
@@ -252,8 +279,8 @@ def pack(work: Path, root: Path, apk: str, out: Path, version: str) -> Path:
     scripts = {
         "post-install": start + "add_group_and_user\ndefault_postinst\n" + again,
         "post-upgrade": start.replace("#!/bin/sh\n", "#!/bin/sh\nexport PKG_UPGRADE=1\n") + "add_group_and_user\ndefault_postinst\n" + again,
-        "pre-deinstall": start + "/usr/libexec/milkui/start-page remove\nrm -f /etc/sysctl.d/99-milkui-tuning.conf\ndefault_prerm\n",
-        "post-deinstall": "#!/bin/sh\nrm -rf /tmp/milkui /root/milkui-*\n"
+        "pre-deinstall": start + "/usr/libexec/milkui/start-page remove\n/usr/libexec/milkui/firewall-log-rules remove\nrm -f /etc/sysctl.d/99-milkui-tuning.conf\ndefault_prerm\n",
+        "post-deinstall": "#!/bin/sh\nrm -rf /tmp/milkui /root/milkui-* /usr/share/milkui/geoip\nrmdir /usr/share/milkui 2>/dev/null\n"
         # the timer of LuCI Access, and the two lines that fw4 took in from /usr/share/nftables.d
         "kill $(pgrep -f 'milkui[.]luci[.]until') 2>/dev/null\nnft list ruleset 2>/dev/null | grep -q MilkUI && /etc/init.d/firewall reload >/dev/null 2>&1\n"
         "(sleep 2; /etc/init.d/uhttpd restart; killall -HUP rpcd) >/dev/null 2>&1 &\n",
@@ -327,10 +354,14 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=ROOT / "milkflint/milkui/out")
     parser.add_argument("--check", action="store_true", help="only see that reviewed.txt is up to date, and that the guards work")
     parser.add_argument("--review", action="store_true")
+    parser.add_argument("--older-ucode", type=Path, nargs="+", metavar="FOLDER", help="only do that step in these folders, for run-plugins.sh")
     parser.add_argument("--next", action="store_true", help="also pack it as a later version, to test an update")
     parser.add_argument("--key", type=Path, help="the private key: also make the source that routers install from")
     parser.add_argument("--source", default=ADDRESS, help="the address of that source")
     options = parser.parse_args()
+    if options.older_ucode:
+        print(f"milkui: {for_older_ucode(options.older_ucode, '/usr/libexec/milkflint')} scripts made ready for the older ucode")
+        return
     reviewed(options.review)
     if options.review:
         return

@@ -1,0 +1,3 @@
+#!/bin/sh
+/etc/init.d/milkflint-controls enable
+exit 0

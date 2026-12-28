@@ -93,6 +93,7 @@ for fs in ext4 exfat; do
 	check "$fs: an account that a share uses cannot be deleted" in_use '@.error' delete_account '{"name":"ben"}'
 	check "$fs: a share can be deleted" true '@.ok' share_delete "{\"section\":\"$(section_of all)\",\"accounts\":[\"ben\"]}"
 	expect "$fs: the share is gone" '' "$(section_of all)"
+	samba_ready
 	expect "$fs: ben stays, because another share uses the account" yes "$(samba both "$ben" ls)"
 done
 

@@ -10,6 +10,9 @@ start() {
 	if [ "$(uci -q get upnpd.config.enabled)" = "1" ]; then
 		/etc/init.d/miniupnpd enabled || /etc/init.d/miniupnpd enable
 		/etc/init.d/miniupnpd running || /etc/init.d/miniupnpd start
+	# LinkUI on someone's own OpenWrt: without a switch in its settings it is on, and it reads the switch itself
+	elif [ -e /usr/share/milkflint/addon ]; then
+		[ "$(uci -q get upnpd.config.enabled)" != 0 ] || ! /etc/init.d/miniupnpd running || /etc/init.d/miniupnpd stop
 	elif /etc/init.d/miniupnpd enabled || /etc/init.d/miniupnpd running; then
 		/etc/init.d/miniupnpd stop
 		/etc/init.d/miniupnpd disable

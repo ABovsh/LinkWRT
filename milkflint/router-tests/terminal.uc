@@ -151,6 +151,28 @@ ok('a shell without a terminal does not keep the service busy', work < 50, work)
 ask(other, 'close', { id: quiet.id });
 system('killall sleep 2>/dev/null');
 
+// A prompt that nobody uses closes, and says so before. A program is never stopped, and a question keeps it.
+system('uci set milkflint.terminal=terminal; uci set milkflint.terminal.idle=0.3; uci commit milkflint');
+const unused = ask(other, 'open', { rows: 24, cols: 80 });
+typed('sleep 1234\n');
+let warned = false;
+last = null;
+from = unused.from;
+const until_closed = time() + 50;
+while (time() < until_closed && !last?.ended) {
+	last = ask(other, 'read', { id: unused.id, from });
+	if (last == null) break;
+	from = last.at;
+	if (last.idle > 0) warned = true;
+}
+ok('a prompt that nobody uses closes, and the page hears why', last?.ended && last.unused, sprintf('%J', last));
+ok('it was said before', warned);
+ok('a program is not stopped', length(out('pgrep -f "[s]leep 1234"')) > 0);
+system('uci set milkflint.terminal.idle=30; uci commit milkflint');
+typed('\x03');
+ok('a time limit is saved', c.call('milkflint.terminal', 'limit', { minutes: 15 })?.ok && out('uci get milkflint.terminal.idle') == '15');
+ok('and one that is none is refused', c.call('milkflint.terminal', 'limit', { minutes: -1 })?.error != null);
+
 typed('sleep 4321\n');
 sleep(500);
 ok('a program runs', length(out('pgrep -f "[s]leep 4321"')) > 0);

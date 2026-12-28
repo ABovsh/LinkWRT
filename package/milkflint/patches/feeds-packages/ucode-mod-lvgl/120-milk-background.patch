@@ -1,0 +1,13 @@
+The panel has a ninth background.
+
+--- a/ucode/lvgl/runtime.uc
++++ b/ucode/lvgl/runtime.uc
+@@ -26,7 +26,7 @@
+ const BRIGHT_MAX = 100;
+ 
+ const BG_NONE	= 0;
+-const BG_MAX	= 8;
++const BG_MAX	= 9;
+ 
+ const CARD_OPA_MAX = 128;
+ 

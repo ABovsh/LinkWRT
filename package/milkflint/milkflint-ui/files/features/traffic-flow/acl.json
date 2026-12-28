@@ -3,12 +3,12 @@
 		"description": "Live Traffic Flow telemetry (conntrack, GeoIP/ASN, CPU, SQM, WAN rate)",
 		"read": {
 			"ubus": {
-				"milkflint.trafficflow": [ "snapshot" ]
+				"milkflint.trafficflow": [ "snapshot", "geo_status" ]
 			}
 		},
 		"write": {
 			"ubus": {
-				"milkflint.trafficflow": [ "get_geo" ]
+				"milkflint.trafficflow": [ "get_geo", "geo_settings" ]
 			}
 		}
 	}

@@ -4,7 +4,8 @@
 // on the command line.
 'use strict';
 
-import { access, popen } from 'fs';
+import { access, popen, readfile } from 'fs';
+import { cursor } from 'uci';
 
 function sh(cmd) {
 	const p = popen(cmd, 'r');
@@ -117,7 +118,17 @@ function status() {
 	};
 }
 
+// GL.iNet's start script has a switch of its own besides the start link
+function own_switch(on) {
+	if (!match(readfile('/etc/init.d/tailscale') ?? '', /config_get enabled "settings"/))
+		return;
+	const c = cursor();
+	c.set('tailscale', 'settings', 'enabled', on ? '1' : '0');
+	c.commit('tailscale');
+}
+
 function ensure_started() {
+	own_switch(true);
 	system('/etc/init.d/tailscale enable >/dev/null 2>&1');
 	if (!running()) {
 		system('/etc/init.d/tailscale start >/dev/null 2>&1');
@@ -132,9 +143,10 @@ function set_enabled(on) {
 		ensure_started();
 	} else {
 		if (running())
-			system('timeout 8 tailscale down >/dev/null 2>&1 || true');
+			system('/usr/libexec/milkflint/limit 8 tailscale down >/dev/null 2>&1 || true');
 		system('/etc/init.d/tailscale stop >/dev/null 2>&1');
 		system('/etc/init.d/tailscale disable >/dev/null 2>&1');
+		own_switch(false);
 	}
 	return status();
 }
@@ -157,7 +169,7 @@ function login() {
 
 function logout() {
 	if (running())
-		system('timeout 8 tailscale logout >/dev/null 2>&1 || true');
+		system('/usr/libexec/milkflint/limit 8 tailscale logout >/dev/null 2>&1 || true');
 	return status();
 }
 

@@ -4,8 +4,11 @@ import type { Change } from '@/lib/api/uci';
 
 export const servicesReply = z.object({
   services: z.array(z.record(z.string(), z.union([z.string(), z.boolean(), z.number(), z.array(z.string())]))),
+  /** the program that tells the provider the address */
+  installed: z.boolean().default(true),
 });
-export type Service = z.output<typeof servicesReply>['services'][number];
+export type Loaded = z.output<typeof servicesReply>;
+export type Service = Loaded['services'][number];
 
 /** Their names in ddns-scripts. The v4 of Cloudflare is the version of its API: it does IPv4 and IPv6. */
 const KNOWN = ['cloudflare.com-v4', 'duckdns.org', 'no-ip.com', 'ovh.com', 'dynv6.com', 'dyndns.org'] as const;

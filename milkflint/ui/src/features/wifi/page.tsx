@@ -38,6 +38,7 @@ import {
   type RadioForm,
   validateNetwork,
 } from './model';
+import { useKernelWifi } from '@/lib/device';
 import { RadarCard } from './radar';
 import { SaveArea, type SaveConfirm } from '@/components/save-area';
 
@@ -75,6 +76,7 @@ function WifiOffNotice({ forms, onTurnOn }: { forms: readonly RadioForm[]; onTur
 const loadNetworks = (): ReturnType<typeof loadWifi> => loadWifi('networks');
 
 export function WifiPage(): ReactElement {
+  const kernelWifi = useKernelWifi();
   const { data, error, loading, reload } = useLoad(loadNetworks);
   const live = useWifiLive();
   const [edits, setEdits] = useState<Record<string, RadioForm>>({});
@@ -286,7 +288,7 @@ export function WifiPage(): ReactElement {
               ))}
             </div>
             {/* any two bands can be its links */}
-            {mlo !== undefined && savedMlo !== undefined && saved.length >= MLO_MIN_LINKS && (
+            {kernelWifi && mlo !== undefined && savedMlo !== undefined && saved.length >= MLO_MIN_LINKS && (
               <MloCard
                 mlo={mlo}
                 saved={savedMlo}
@@ -298,7 +300,7 @@ export function WifiPage(): ReactElement {
                 }}
               />
             )}
-            <RadarCard id={RADAR_CARD} />
+            {kernelWifi && <RadarCard id={RADAR_CARD} />}
           </>
         )}
       </div>

@@ -36,7 +36,11 @@ const deviceSchema = z.object({
   up: z.boolean().optional(),
   carrier: z.boolean().optional(),
   /** the link's speed and duplex, e.g. "1000F" (only while it has a link) */
-  speed: z.string().optional(),
+  speed: z
+    .string()
+    // older firmware says "-1F" for a port without a cable
+    .transform((s) => (s.startsWith('-') ? undefined : s))
+    .optional(),
   /** the speeds the port can do, e.g. "2500baseT-F" */
   'link-supported': z.array(z.string()).optional(),
   macaddr: z.string().optional(),
@@ -48,8 +52,9 @@ const deviceSchema = z.object({
   txqueuelen: z.number().optional(),
   statistics: z
     .object({
-      rx_bytes: z.number(),
-      tx_bytes: z.number(),
+      // a bridge that is turned off has no numbers
+      rx_bytes: z.number().default(0),
+      tx_bytes: z.number().default(0),
       rx_packets: z.number().optional(),
       tx_packets: z.number().optional(),
     })
