@@ -13,9 +13,11 @@ import { Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { usePoll } from '@/hooks/use-poll';
+import { ADDON } from '@/lib/product';
 import { formatBitrate, formatBytes, formatNumber } from '@/lib/format';
 import { href } from '@/lib/router';
 import { getTrafficSnapshot, matchesFilter, type TrafficFilter, type TrafficSnapshot } from './api';
+import { CountryData } from './country-data';
 import { CountryList } from './country-list';
 import { GlobeCanvas } from './globe-canvas';
 import { MapCanvas } from './map-canvas';
@@ -452,6 +454,7 @@ export function TrafficFlowPage(): ReactElement {
                     );
                   })
                 )}
+                {ADDON && data.geoSource !== 'none' && <CountryData />}
               </CardContent>
             </Card>
 

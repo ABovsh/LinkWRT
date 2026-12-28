@@ -110,8 +110,14 @@ function WeekCards({ week, before, names }: { week: Week; before: Week | undefin
           <CardContent>
             <InfoRow label="Addresses banIP blocked for an attack">{formatNumber(week.attackers)}</InfoRow>
             <InfoRow label="DNS lookups blocked">
-              {week.dns === 0 ? '—' : `${formatNumber(week.dns_blocked)} of ${formatNumber(week.dns)}`}
+              {week.dns === 0 ? 'Not counted' : `${formatNumber(week.dns_blocked)} of ${formatNumber(week.dns)}`}
             </InfoRow>
+            {week.dns === 0 && (
+              <p className="pb-2 text-xs text-muted-foreground">
+                The router counts them when AdGuard Home was set up from its page here. One that you installed yourself keeps its
+                numbers behind its own password.
+              </p>
+            )}
             {week.new_devices.slice(-10).map((d) => (
               <InfoRow key={d.mac} label={`New: ${names.get(d.mac) ?? d.name}`}>
                 {when(d.at)}
@@ -203,6 +209,14 @@ export function WeeklyReportPage(): ReactElement {
                 </Button>
               ))}
             </div>
+            {report?.week === null && (
+              <Alert variant="info">
+                <AlertTitle>This week is not counted</AlertTitle>
+                <AlertDescription>
+                  Weekly Report is off. These are the weeks from before. Turn it on to see this week.
+                </AlertDescription>
+              </Alert>
+            )}
             <WeekCards week={week} before={weeks[picked + 1]} names={data.names} />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <GoLink href={href('notifications')}>Get it on your phone every Monday</GoLink>

@@ -14,6 +14,8 @@ const router = vi.hoisted(() => ({
   sizes: [] as { rows: number; cols: number }[],
   calls: [] as string[],
   ended: false,
+  idle: 0,
+  unused: false,
   down: false,
   /** How often it is asked before the service is there. */
   slow: 0,
@@ -57,7 +59,13 @@ vi.mock('@/lib/ubus', async (importOriginal) => {
         });
       });
     if (router.down) throw new real.UnreachableError('off');
-    return { data: toBase64(router.text.subarray(from)), at: String(router.text.length), ended: router.ended };
+    return {
+      data: toBase64(router.text.subarray(from)),
+      at: String(router.text.length),
+      ended: router.ended,
+      idle: router.idle,
+      unused: router.unused,
+    };
   };
   return {
     ...real,
@@ -70,7 +78,17 @@ vi.mock('@/lib/ubus', async (importOriginal) => {
 const PROMPT = '\x1b[1;31mroot@Milk\x1b[0m:\x1b[1;36m~\x1b[0m# ';
 
 beforeEach(async () => {
-  Object.assign(router, { text: new Uint8Array(), typed: '', sizes: [], calls: [], ended: false, down: false, slow: 0 });
+  Object.assign(router, {
+    text: new Uint8Array(),
+    typed: '',
+    sizes: [],
+    calls: [],
+    ended: false,
+    idle: 0,
+    unused: false,
+    down: false,
+    slow: 0,
+  });
   router.heard.clear();
   await page.viewport(1280, 800);
 });
@@ -273,7 +291,7 @@ test('a font of this computer can be chosen, it stays, and icons come from a Ner
   expect(usual).toContain('Symbols Nerd Font Mono');
   expect(usual.endsWith('monospace')).toBe(true);
 
-  await screen.getByRole('button', { name: 'Font', exact: true }).click();
+  await screen.getByRole('button', { name: 'Font and time limit', exact: true }).click();
   // a name with a quote cannot break out of the list
   await screen.getByLabelText('Font of this computer').fill('My "Own; Font');
   await screen.getByRole('button', { name: 'Use this font' }).click();
@@ -284,9 +302,34 @@ test('a font of this computer can be chosen, it stays, and icons come from a Ner
   const again = await render(<TerminalPage />);
   await shows('root@Milk');
   expect(fontOf()).toBe(`"My Own Font", ${usual}`);
-  await again.getByRole('button', { name: 'Font', exact: true }).click();
+  await again.getByRole('button', { name: 'Font and time limit', exact: true }).click();
   await again.getByLabelText('Font of this computer').fill('');
   await again.getByRole('button', { name: 'Use this font' }).click();
   await expect.poll(fontOf).toBe(usual);
   expect(localStorage.getItem('milkflint.terminal.font')).toBeNull();
+});
+
+test('it says that an unused shell closes, a button keeps it, and later it says why it closed', async () => {
+  const screen = await render(<TerminalPage />);
+  says(PROMPT);
+  await shows('root@Milk');
+  router.idle = 50;
+  says(' ');
+  await expect.element(screen.getByRole('button', { name: 'Keep it open' })).toBeVisible();
+  router.idle = 0;
+  await screen.getByRole('button', { name: 'Keep it open' }).click();
+  await expect.poll(() => router.calls).toContain('milkflint.terminal.shell keep');
+  await expect.element(screen.getByRole('button', { name: 'Keep it open' })).not.toBeInTheDocument();
+  router.idle = 0;
+  router.unused = true;
+  router.ended = true;
+  says(' ');
+  await expect.element(screen.getByText('Nobody used this shell, so the router closed it.')).toBeVisible();
+});
+
+test('the time limit is saved', async () => {
+  const screen = await render(<TerminalPage />);
+  await screen.getByRole('button', { name: 'Font and time limit' }).click();
+  await screen.getByLabelText('Close a prompt that nobody uses').selectOptions('Never');
+  await expect.poll(() => router.calls).toContain('milkflint.terminal limit');
 });

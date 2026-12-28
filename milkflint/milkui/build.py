@@ -279,7 +279,7 @@ def pack(work: Path, root: Path, apk: str, out: Path, version: str) -> Path:
     scripts = {
         "post-install": start + "add_group_and_user\ndefault_postinst\n" + again,
         "post-upgrade": start.replace("#!/bin/sh\n", "#!/bin/sh\nexport PKG_UPGRADE=1\n") + "add_group_and_user\ndefault_postinst\n" + again,
-        "pre-deinstall": start + "/usr/libexec/milkui/start-page remove\nrm -f /etc/sysctl.d/99-milkui-tuning.conf\ndefault_prerm\n",
+        "pre-deinstall": start + "/usr/libexec/milkui/start-page remove\n/usr/libexec/milkui/firewall-log-rules remove\nrm -f /etc/sysctl.d/99-milkui-tuning.conf\ndefault_prerm\n",
         "post-deinstall": "#!/bin/sh\nrm -rf /tmp/milkui /root/milkui-*\n"
         # the timer of LuCI Access, and the two lines that fw4 took in from /usr/share/nftables.d
         "kill $(pgrep -f 'milkui[.]luci[.]until') 2>/dev/null\nnft list ruleset 2>/dev/null | grep -q MilkUI && /etc/init.d/firewall reload >/dev/null 2>&1\n"

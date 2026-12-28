@@ -164,6 +164,28 @@ export async function getCountryList(): Promise<void> {
   if (!ok) throw new Error('The router could not start the download.');
 }
 
+const geoStatusSchema = z.object({
+  /** MilkUI's own list, which this page looks after. The images bring theirs. */
+  own: z.boolean(),
+  /** When DB-IP made it, in seconds. 0: there is none. */
+  made: z.number(),
+  state: z.enum(['', 'busy', 'failed', 'room']).catch(''),
+  country_bytes: z.number(),
+  network_bytes: z.number(),
+  auto: z.boolean(),
+  networks: z.boolean(),
+});
+export type GeoStatus = z.output<typeof geoStatusSchema>;
+
+export function loadGeoStatus(): Promise<GeoStatus> {
+  return call('milkflint.trafficflow', 'geo_status', {}, geoStatusSchema);
+}
+
+export async function saveGeoSettings(auto: boolean, networks: boolean): Promise<void> {
+  const { ok } = await call('milkflint.trafficflow', 'geo_settings', { auto, networks }, z.object({ ok: z.boolean() }));
+  if (!ok) throw new Error('The router could not save it.');
+}
+
 /** Whether a connection is one the filter asks for: for what was read before the filter changed, and for a replay. */
 export function matchesFilter(f: TrafficFlow, { cc, asn, device, port }: TrafficFilter): boolean {
   return (

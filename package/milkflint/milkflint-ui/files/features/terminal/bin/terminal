@@ -9,6 +9,7 @@ import * as fs from 'fs';
 import * as io from 'io';
 import * as uloop from 'uloop';
 import { connect } from 'ubus';
+import { cursor } from 'uci';
 
 const NAME = 'milkflint.terminal.shell';
 /** Output that is kept for a page that comes back. */
@@ -21,6 +22,9 @@ const MAX_SHELLS = 8;
 /** How long a page waits for output. uhttpd gives up after 60 s, and the page after 30 s. */
 const WAIT = 20000;
 const LOOK = 10000;
+/** A prompt that nobody used for so many minutes closes. 0: never. The page says it a minute before. */
+const IDLE = 30;
+const WARN = 60;
 /** One question that sets the size of the window: TIOCSWINSZ. */
 const SET_SIZE = 0x5414;
 
@@ -36,6 +40,8 @@ exec "$SHELL"`;
 const shells = {};
 let conn;
 let empty_since = time();
+
+const clock_s = () => clock(true)[0];
 
 function random_id() {
 	return hexenc(fs.open('/dev/urandom')?.read(16) ?? '');
@@ -62,7 +68,7 @@ function answer(s, from) {
 		at += n;
 	}
 	const next = from + length(out);
-	return { data: b64enc(out), at: `${next}`, ended: !!s.ended && next == s.end };
+	return { data: b64enc(out), at: `${next}`, ended: !!s.ended && next == s.end, idle: s.idle ?? 0, unused: !!s.unused };
 }
 
 function tell(s) {
@@ -72,6 +78,12 @@ function tell(s) {
 		w.timer?.cancel();
 		w.req.reply(answer(s, w.from));
 	}
+}
+
+/** Something was typed or written, or the person said that it stays. */
+function used(s) {
+	s.used = clock_s();
+	s.idle = 0;
 }
 
 function take_output(s) {
@@ -85,6 +97,7 @@ function take_output(s) {
 		if (last >= 0 && length(s.parts[last]) + length(data) <= 4096) s.parts[last] += data;
 		else push(s.parts, data);
 		s.end += length(data);
+		used(s);
 	}
 	while (s.end - s.first > KEEP)
 		s.first += length(shift(s.parts));
@@ -118,7 +131,7 @@ function on_exit(s) {
 	if (!shells[s.id]) return;
 	// what is left. Not without an end: a program in the background can still write.
 	for (let i = 0; i < 4 && take_output(s); i++);
-	s.ended = time();
+	s.ended ??= time();
 	s.reader?.delete();
 	s.reader = null;
 	tell(s);
@@ -153,7 +166,7 @@ function new_shell(sid, args) {
 	const master = io.open('/dev/ptmx', io.O_RDWR | io.O_NOCTTY | io.O_NONBLOCK | io.O_CLOEXEC);
 	if (!master?.grantpt() || !master.unlockpt()) return null;
 	const tty = master.ptsname();
-	const s = { id: random_id(), sid, master, parts: [], first: 0, end: 0, read: 0, waiting: [], input: '', seen: time() };
+	const s = { id: random_id(), sid, master, parts: [], first: 0, end: 0, read: 0, waiting: [], input: '', seen: time(), used: clock_s() };
 	if (!match(tty, /^\/dev\/pts\/[0-9]+$/s) || length(s.id) != 32 || !set_size(s, args)) {
 		master.close();
 		return null;
@@ -241,6 +254,7 @@ function methods() {
 					const data = type(req.args.data) == 'string' ? b64dec(req.args.data) : null;
 					if (data == null || length(s.input) + length(data) > MAX_INPUT) return { error: 'The terminal could not take that.' };
 					s.input += data;
+					used(s);
 					send_input(s);
 					return { ok: true };
 				}
@@ -250,6 +264,16 @@ function methods() {
 				call: function(req) {
 					const s = mine(req);
 					return s ? { ok: set_size(s, req.args) } : GONE;
+				}
+			},
+			// the page was asked, and the person wants to keep it
+			keep: {
+				args: { id: '', ubus_rpc_session: '' },
+				call: function(req) {
+					const s = mine(req);
+					if (!s) return GONE;
+					used(s);
+					return { ok: true };
 				}
 			},
 			close: {
@@ -268,6 +292,37 @@ function methods() {
 	};
 }
 
+/** Whether a program runs in it now, and not only the prompt: that one is never stopped. */
+function has_program(s) {
+	const stat = fs.readfile(`/proc/${s.process?.pid()}/stat`) ?? '';
+	// what is after the name, which can have spaces: state, parent, group, session, terminal, group in front
+	const f = split(substr(stat, rindex(stat, ')') + 2), ' ');
+	return f[2] != f[5];
+}
+
+/** Closes a prompt that nobody used for long, and warns the page before. */
+function look_idle(s) {
+	const minutes = +(cursor().get('milkflint', 'terminal', 'idle') ?? IDLE);
+	if (!(minutes > 0) || s.ended || has_program(s)) {
+		used(s);
+		return;
+	}
+	const left = s.used + minutes * 60 - clock_s();
+	if (left > 0) {
+		s.idle = left <= WARN ? int(left) + 1 : 0;
+		if (s.idle) tell(s);
+		return;
+	}
+	s.unused = true;
+	s.ended = time();
+	s.reader?.delete();
+	s.reader = null;
+	// the kernel sends a hangup to the shell. What it wrote stays a while, for the page.
+	s.master?.close();
+	s.master = null;
+	tell(s);
+}
+
 /** Ends the shells of logins that are gone, and then itself. */
 let look;
 look = function() {
@@ -276,6 +331,7 @@ look = function() {
 	const known = {};
 	for (let l in logins ?? []) known[l.ubus_rpc_session] = true;
 	for (let s in values(shells)) {
+		if (!s.ended) look_idle(s);
 		if ((logins && !known[s.sid]) || (s.ended && time() - s.ended > 60)) {
 			tell(s);
 			forget(s);

@@ -1,0 +1,10 @@
+#!/usr/bin/ucode
+// The log rules of MilkUI as the settings say, or none with "remove" (firewall-log.uc).
+'use strict';
+
+import { apply } from '/usr/libexec/milkflint/firewall-log.uc';
+
+const error = apply(ARGV[0] == 'remove');
+if (error != '')
+	warn(`milkflint: no log rules: ${error}\n`);
+exit(error == '' ? 0 : 1);

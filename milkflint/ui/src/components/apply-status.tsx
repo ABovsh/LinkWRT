@@ -1,6 +1,7 @@
 import { CheckCircle2Icon, LoaderCircleIcon, TriangleAlertIcon, XIcon } from 'lucide-react';
 import { type ReactElement, type ReactNode, useEffect, useState } from 'react';
 import type { ApplyState } from '@/hooks/use-apply';
+import { announce } from '@/lib/announce';
 import { href } from '@/lib/router';
 import { cn } from '@/lib/utils';
 
@@ -20,9 +21,15 @@ export function Toast({
   children?: ReactNode;
   onClose?: () => void;
 }): ReactElement {
+  const failed = tone === 'destructive';
+  const more = typeof children === 'string' ? `. ${children}` : '';
+  useEffect(() => {
+    if (!failed) announce(title + more);
+  }, [failed, title, more]);
   return (
     <div
-      role={tone === 'destructive' ? 'alert' : 'status'}
+      // an alert is read as it comes; the rest goes through the region that is always there
+      role={failed ? 'alert' : undefined}
       className={cn(
         'pointer-events-auto flex w-full animate-[mf-toast-in_var(--mf-duration-base)_var(--mf-ease-enter)] items-start gap-3 rounded-xl border bg-popover px-4 py-3 text-sm text-popover-foreground shadow-lg sm:w-96',
         tone === 'destructive' && 'border-destructive/40',

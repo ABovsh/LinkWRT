@@ -9,6 +9,10 @@ export interface ShellListener {
   /** Resolves when it is on the screen. `again`: it was there before, for a page that comes back. */
   output: (bytes: Uint8Array, again: boolean) => Promise<void>;
   state: (state: ShellState, why?: string) => void;
+  /** Seconds until the router closes it, because nobody uses it. 0: it stays. */
+  closing: (seconds: number) => void;
+  /** After how many minutes that is. 0: never. */
+  limit: (minutes: number) => void;
 }
 
 export interface Size {
@@ -16,9 +20,15 @@ export interface Size {
   cols: number;
 }
 
-const started = z.object({ ready: z.boolean().default(true) });
+const started = z.object({ ready: z.boolean().default(true), idle: z.number().default(0) });
 const opened = z.object({ id: z.string(), from: z.string(), end: z.string() });
-const output = z.object({ data: z.string(), at: z.string(), ended: z.boolean() });
+const output = z.object({
+  data: z.string(),
+  at: z.string(),
+  ended: z.boolean(),
+  idle: z.number().default(0),
+  unused: z.boolean().default(false),
+});
 const refused = z.object({ error: z.string() });
 const taken = z.union([refused, z.looseObject({})]);
 
@@ -64,7 +74,14 @@ export class Shell {
     if (id !== undefined) await exec('milkflint.terminal.shell', 'close', { id }).catch(() => undefined);
   }
 
+  /** The person still wants it, without typing something. */
+  keep(): void {
+    this.#listener.closing(0);
+    if (this.#id !== undefined) void exec('milkflint.terminal.shell', 'keep', { id: this.#id }).catch(() => undefined);
+  }
+
   type(text: string): void {
+    this.#listener.closing(0);
     const bytes = new TextEncoder().encode(text);
     for (let i = 0; i < bytes.length; i += PIECE) this.#typed.push(bytes.subarray(i, i + PIECE));
     void this.#send();
@@ -119,7 +136,9 @@ export class Shell {
   async #open(): Promise<z.output<typeof opened>> {
     // it takes a moment to start, and asking for a shell before that is an error
     for (let i = 0; i < 40 && !this.#gone(); i++) {
-      if ((await call('milkflint.terminal', 'start', {}, started)).ready) break;
+      const { ready, idle } = await call('milkflint.terminal', 'start', {}, started);
+      this.#listener.limit(idle);
+      if (ready) break;
       await wait(100);
     }
     for (let i = 0; ; i++) {
@@ -165,8 +184,9 @@ export class Shell {
           at = answer.at;
           // the next question waits until this is drawn: a flood cannot fill the browser
           if (answer.data !== '') await this.#listener.output(fromBase64(answer.data), again);
+          this.#listener.closing(answer.ended ? 0 : answer.idle);
           if (answer.ended) {
-            this.#listener.state('ended');
+            this.#listener.state('ended', answer.unused ? 'Nobody used this shell, so the router closed it.' : undefined);
             return;
           }
         } catch (err) {
@@ -187,4 +207,11 @@ export class Shell {
       );
     }
   }
+}
+
+const saved = z.object({ ok: z.boolean().optional(), error: z.string().optional() });
+
+export async function saveLimit(minutes: number): Promise<void> {
+  const { ok, error } = await call('milkflint.terminal', 'limit', { minutes }, saved);
+  if (ok !== true) throw new Error(error ?? 'The router could not save it.');
 }

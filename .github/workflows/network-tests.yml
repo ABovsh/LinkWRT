@@ -63,6 +63,7 @@ jobs:
           - content-filtering
           - device-control
           - devices
+          - firewall-log
           - firewall
           - vlans
           - vpn-client

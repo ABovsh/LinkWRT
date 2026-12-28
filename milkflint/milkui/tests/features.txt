@@ -6,3 +6,4 @@ themes
 tuning
 history
 terminal
+firewall-log

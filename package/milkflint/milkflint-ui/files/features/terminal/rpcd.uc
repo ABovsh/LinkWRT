@@ -3,6 +3,7 @@
 'use strict';
 
 import { connect } from 'ubus';
+import { cursor } from 'uci';
 
 const SHELLS = 'milkflint.terminal.shell';
 /** When it was started last. A slow router is asked again before it is there, and one is enough. */
@@ -27,7 +28,19 @@ return {
 					}
 				}
 				c?.disconnect();
-				return { ok: true, ready };
+				return { ok: true, ready, idle: +(cursor().get('milkflint', 'terminal', 'idle') ?? 30) };
+			}
+		},
+		// after how many minutes a prompt that nobody uses closes. 0: never
+		limit: {
+			args: { minutes: 0 },
+			call: function(req) {
+				const minutes = req.args.minutes;
+				if (type(minutes) != 'int' || minutes < 0 || minutes > 1440) return { error: 'That is not a time limit.' };
+				const c = cursor();
+				c.set('milkflint', 'terminal', 'terminal');
+				c.set('milkflint', 'terminal', 'idle', `${minutes}`);
+				return c.commit('milkflint') ? { ok: true } : { error: 'The router could not save it.' };
 			}
 		}
 	}

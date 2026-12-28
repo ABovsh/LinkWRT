@@ -135,11 +135,19 @@ function Devices({
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="border-b text-left text-xs text-muted-foreground">
-                  <th className="py-2.5 pr-3 pl-5 font-medium">Device</th>
-                  <th className="px-3 py-2.5 font-medium">Address</th>
-                  <th className="px-3 py-2.5 font-medium">Now</th>
-                  <th className="px-3 py-2.5 font-medium">Carried</th>
-                  <th className="py-2.5 pr-5 pl-3">
+                  <th scope="col" className="py-2.5 pr-3 pl-5 font-medium">
+                    Device
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 font-medium">
+                    Address
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 font-medium">
+                    Now
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 font-medium">
+                    Carried
+                  </th>
+                  <th scope="col" className="py-2.5 pr-5 pl-3">
                     <span className="sr-only">Open</span>
                   </th>
                 </tr>

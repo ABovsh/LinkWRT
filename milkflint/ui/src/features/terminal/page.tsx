@@ -18,11 +18,11 @@ import { type ComponentProps, type CSSProperties, type ReactElement, useCallback
 import { PageHeader } from '@/components/layout/page-header';
 import { PopOut } from '@/components/pop-out';
 import { copyText } from '@/lib/copy-text';
-import { cn } from '@/lib/utils';
+import { cn, errorMessage } from '@/lib/utils';
 import { terminalTheme, terminalVars } from '@/theme/terminal';
 import { fontStack, savedFont, saveFont } from './font';
 import { glide } from './glide';
-import { Shell, type ShellState } from './shell';
+import { saveLimit, Shell, type ShellState } from './shell';
 
 const TEXT_SIZE = 'milkflint.terminal.text';
 const SMALLEST = 10;
@@ -85,6 +85,9 @@ export function TerminalPage(): ReactElement {
   const shellRef = useRef<Shell>(null);
   const [state, setState] = useState<ShellState>('opening');
   const [why, setWhy] = useState<string>();
+  const [closing, setClosing] = useState(0);
+  const [limit, setLimit] = useState(30);
+  const [limitError, setLimitError] = useState<string>();
   const [title, setTitle] = useState('');
   const [selected, setSelected] = useState(false);
   const [above, setAbove] = useState(false);
@@ -144,6 +147,8 @@ export function TerminalPage(): ReactElement {
             });
           });
         },
+        closing: setClosing,
+        limit: setLimit,
         state: (next, text) => {
           setState(next);
           setWhy(text);
@@ -265,7 +270,7 @@ export function TerminalPage(): ReactElement {
     <div>
       <PageHeader
         title="Terminal"
-        description="The command line of your router. You are root here: a command can change or delete everything, and Undo does not cover it. The shell goes on when you look at another page, and closes when you sign out."
+        description="The command line of your router. You are root here: a command can change or delete everything, and Undo does not cover it. The shell goes on when you look at another page, and closes when you sign out, or when nobody uses it for a while. A program that runs is never stopped."
       />
       <PopOut label="terminal" className="h-[calc(100dvh-12rem)] min-h-96" ownKeys>
         {({ out, toggle }) => (
@@ -318,7 +323,7 @@ export function TerminalPage(): ReactElement {
                 <AArrowUpIcon />
               </BarButton>
               <BarButton
-                title="Font"
+                title="Font and time limit"
                 aria-expanded={choosing}
                 onClick={() => {
                   setPasting(false);
@@ -365,6 +370,24 @@ export function TerminalPage(): ReactElement {
               >
                 <ArrowDownIcon />
               </BarButton>
+              {closing > 0 && state === 'open' && !choosing && !pasting && (
+                <div
+                  role="alert"
+                  className="absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--term-line)] bg-[var(--term-raised)] py-2 pr-2 pl-4 text-sm shadow-lg transition-[opacity,translate] duration-300 motion-safe:starting:translate-y-3 motion-safe:starting:opacity-0"
+                >
+                  <span>Nobody uses this shell. It closes in less than a minute.</span>
+                  <BarButton
+                    title="Keep it open"
+                    className="bg-[var(--term-yellow)] px-3 font-medium text-[var(--term-ground)] hover:bg-[var(--term-text)] hover:text-[var(--term-ground)]"
+                    onClick={() => {
+                      shellRef.current?.keep();
+                      termRef.current?.focus();
+                    }}
+                  >
+                    Keep it open
+                  </BarButton>
+                </div>
+              )}
               {state === 'ended' && (
                 <div className="absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--term-line)] bg-[var(--term-raised)] py-2 pr-2 pl-4 text-sm shadow-lg transition-[opacity,translate] duration-300 motion-safe:starting:translate-y-3 motion-safe:starting:opacity-0">
                   <span>{why ?? 'This shell is closed.'}</span>
@@ -412,6 +435,31 @@ export function TerminalPage(): ReactElement {
                     Empty is the usual font. Icons of a prompt come from a common Nerd Font, when this computer has one. The
                     choice stays in this browser.
                   </p>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--term-line)] pt-3 text-sm">
+                    <label htmlFor="terminal-limit">Close a prompt that nobody uses</label>
+                    <select
+                      id="terminal-limit"
+                      value={limit}
+                      onChange={(e) => {
+                        const minutes = Number(e.target.value);
+                        const before = limit;
+                        setLimit(minutes);
+                        setLimitError(undefined);
+                        saveLimit(minutes).catch((err: unknown) => {
+                          setLimit(before);
+                          setLimitError(errorMessage(err));
+                        });
+                      }}
+                      className="rounded-md bg-[var(--term-ground)] p-2 text-sm text-[var(--term-text)] focus-visible:outline-2 focus-visible:outline-[var(--term-cyan)]"
+                    >
+                      {[...new Set([5, 15, 30, 60, 240, 0, limit])].map((m) => (
+                        <option key={m} value={m}>
+                          {m === 0 ? 'Never' : m >= 60 && m % 60 === 0 ? `After ${String(m / 60)} h` : `After ${String(m)} min`}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {limitError !== undefined && <p className="mt-1 text-xs text-[var(--term-pink)]">{limitError}</p>}
                   <div className="mt-2 flex justify-end gap-2">
                     <BarButton
                       title="Cancel"

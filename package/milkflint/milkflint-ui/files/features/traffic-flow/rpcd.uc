@@ -9,10 +9,11 @@
 //   - recent blocked inbound probes from Firewall Log (/tmp/log-viewer/events.json if present)
 'use strict';
 
-import { access, mkdir, open, popen, readfile, stat, writefile } from 'fs';
+import { access, mkdir, open, popen, readfile, stat, unlink, writefile } from 'fs';
 import { cursor } from 'uci';
 import { connect } from 'ubus';
 import * as geo from '/usr/libexec/milkflint/geo.uc';
+import { query as own_log } from '/usr/libexec/milkflint/firewall-log.uc';
 
 // rpcd runs one call at a time, so this stays short: one pass over the table with
 // split() (a regex for each line took 50 times as long), and what is known from the
@@ -34,6 +35,7 @@ const MAX_GEO_BATCH = 200;
 // without the program of Firewall Log this plugin reads the list itself, a few each time
 const GEO_PROGRAM = '/usr/bin/flint4-geoip';
 const MAX_GEO_OWN = 40;
+const GEO_DIR = '/usr/share/milkflint/geoip';
 const GEO_FETCH = '/usr/libexec/milkflint/geo-fetch';
 const GEO_FETCH_STATE = '/var/run/milkflint/geo-fetch';
 const MAX_GEO_CACHE = 6000;
@@ -45,6 +47,27 @@ const MAX_FLOWS_OUT = 80;
 function geo_fetch_state() {
 	const said = trim(readfile(GEO_FETCH_STATE) ?? '');
 	return (said == 'busy' && time() - (stat(GEO_FETCH_STATE)?.mtime ?? 0) > 1200) ? 'failed' : said;
+}
+
+const ADDON = access('/usr/share/milkflint/addon') == true;
+
+function geo_fetch() {
+	mkdir('/var/run/milkflint', 0o755);
+	writefile(GEO_FETCH_STATE, 'busy\n');
+	return system([ 'start-stop-daemon', '-S', '-b', '-x', GEO_FETCH ]) == 0;
+}
+
+function geo_status() {
+	const db = ADDON ? geo.open_db(`${GEO_DIR}/GeoLite2-Country.mmdb`) : null;
+	const made = db?.made ?? 0;
+	geo.close_db(db);
+	const s = cursor().get_all('milkflint', 'geoip') ?? {};
+	const size = (name) => stat(`${GEO_DIR}/${name}`)?.size ?? 0;
+	return {
+		own: ADDON, made, state: geo_fetch_state(),
+		country_bytes: size('GeoLite2-Country.mmdb'), network_bytes: size('GeoLite2-ASN.mmdb'),
+		auto: s.auto == '1', networks: s.networks != '0'
+	};
 }
 
 let last = null;
@@ -556,9 +579,11 @@ function read_blocked_probes(geo_src, now) {
 	const out = [];
 	const ips = [];
 	const picked = [];
-	if (access('/usr/sbin/log-viewer-query', 'x') == true) {
+	let page = null;
+	if (access('/usr/sbin/log-viewer-query', 'x') != true)
+		page = own_log('blocked', 'all', '', 16);
+	else {
 		const raw = trim(sh('/usr/libexec/milkflint/limit 2 /usr/sbin/log-viewer-query --verdict blocked --limit 16 --sort time --order desc 2>/dev/null'));
-		let page = null;
 		if (raw != '') {
 			try {
 				page = json(raw);
@@ -567,6 +592,8 @@ function read_blocked_probes(geo_src, now) {
 				page = null;
 			}
 		}
+	}
+	{
 		const lines = (type(page) == 'object' && type(page.lines) == 'array') ? page.lines : [];
 		for (let line in lines) {
 			if (type(line) != 'string')
@@ -923,11 +950,34 @@ return {
 		// Gets the country list, for a router whose image has none.
 		get_geo: {
 			call: function() {
-				if (geo_source().mode != 'none')
+				if (geo_source().mode != 'none' && !ADDON)
 					return { ok: true };
-				mkdir('/var/run/milkflint', 0o755);
-				writefile(GEO_FETCH_STATE, 'busy\n');
-				return { ok: system([ 'start-stop-daemon', '-S', '-b', '-x', GEO_FETCH ]) == 0 };
+				return { ok: geo_fetch() };
+			}
+		},
+
+		// MilkUI: how old the list is, how big, and whether it stays up to date by itself
+		geo_status: {
+			call: geo_status
+		},
+		geo_settings: {
+			args: { auto: false, networks: true },
+			call: function(req) {
+				if (!ADDON)
+					return { ok: false };
+				const c = cursor();
+				c.set('milkflint', 'geoip', 'geoip');
+				c.set('milkflint', 'geoip', 'auto', req.args.auto == true ? '1' : '0');
+				c.set('milkflint', 'geoip', 'networks', req.args.networks == false ? '0' : '1');
+				if (!c.commit('milkflint'))
+					return { ok: false };
+				if (req.args.networks == false)
+					unlink(`${GEO_DIR}/GeoLite2-ASN.mmdb`);
+				else if (geo_source().mode != 'none' && !access(`${GEO_DIR}/GeoLite2-ASN.mmdb`))
+					geo_fetch();
+				geo_cache = {};
+				system('/etc/init.d/milkflint-firewall-log restart >/dev/null 2>&1 &');
+				return { ok: true };
 			}
 		}
 	}

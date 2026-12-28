@@ -152,10 +152,18 @@ function ReportDetails({ report }: { report: ChipReport }): ReactElement {
           <table className="w-full max-w-md text-xs tabular">
             <thead className="text-muted-foreground">
               <tr className="text-left">
-                <th className="py-1 font-normal">List</th>
-                <th className="py-1 font-normal">Start</th>
-                <th className="py-1 font-normal">Width</th>
-                <th className="py-1 font-normal">Power</th>
+                <th scope="col" className="py-1 font-normal">
+                  List
+                </th>
+                <th scope="col" className="py-1 font-normal">
+                  Start
+                </th>
+                <th scope="col" className="py-1 font-normal">
+                  Width
+                </th>
+                <th scope="col" className="py-1 font-normal">
+                  Power
+                </th>
               </tr>
             </thead>
             <tbody>

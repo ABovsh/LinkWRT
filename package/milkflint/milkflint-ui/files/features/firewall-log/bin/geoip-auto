@@ -8,10 +8,22 @@
 
 DB=/usr/share/GeoIP/GeoLite2-Country.mmdb
 MAX_DAYS=30
+# MilkUI has one list, which Live Traffic downloads too
+own=
+if [ -e /usr/share/milkflint/addon ] && [ ! -x /usr/bin/flint4-geoip-update ]; then
+	own=1
+	DB=/usr/share/milkflint/geoip/GeoLite2-Country.mmdb
+fi
 
 check() {
 	[ -s "$DB" ] && [ -z "$(find "$DB" -mtime "+$MAX_DAYS")" ] && return 0
 	[ -n "$(ip -4 route show default; ip -6 route show default)" ] || return 2
+	if [ -n "$own" ]; then
+		/usr/libexec/milkflint/geo-fetch || return 1
+		[ -s "$DB" ] || return 1
+		logger -t milkflint-geoip "The country list is up to date"
+		return 0
+	fi
 	local update=/usr/bin/flint4-geoip-update
 	[ ! -r /etc/milkflint/maxmind.key ] || update=/usr/libexec/milkflint/maxmind-geo
 	mkdir -p /tmp/log-viewer
