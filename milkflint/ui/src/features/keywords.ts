@@ -48,7 +48,7 @@ export const keywords: Partial<Readonly<Record<FeatureId, string>>> = {
   terminal: 'terminal shell console command line ssh ash root cli busybox',
   'content-filtering':
     'content filter filtering parental controls categories adult gambling malware social media games youtube tiktok roblox safesearch blocklist allowlist doh dot bypass',
-  adguardhome: 'ads adblock filtering dns blocklist trackers',
+  adguardhome: 'ads adblock filtering dns blocklist trackers live query log',
   banip: 'blocklist ban ip country asn threats allow only inbound maxmind license key wireguard',
   upnp: 'upnp nat-pmp pcp ipv6 pinholes ports games console',
   'port-forwards': 'port forward nat dmz open ports games console camera server',
