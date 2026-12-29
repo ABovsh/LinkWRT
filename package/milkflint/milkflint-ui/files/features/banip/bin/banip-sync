@@ -24,6 +24,7 @@
 //   there at boot before the internet is; `geo` (the monitor, every five
 //   minutes) downloads lists that are a day old or missing. An empty choice,
 //   or banIP off, deletes the table.
+// - an internet line that was switched off is taken out of what banIP remembers;
 // - the router's inside networks (home, guests, Remote access) in banIP's
 //   allowlist, as marked lines, in the file and the loaded set: banIP's log
 //   monitor then never blocks a device of your own.
@@ -149,6 +150,32 @@ function networks() {
 		return;
 	b.write_atomic(path, text, 0o644);
 	b.apply_list('allowlist', before, b.parse_list(text));
+}
+
+// banIP remembers the internet lines that it found, and only ever changes one for another.
+// With one that was switched off since, such as IPv6, it stops and takes its rules away.
+function forget_lines() {
+	if (c.get('banip', 'global', 'ban_autodetect') == '0')
+		return;
+	let changed = false;
+	for (let v in [ '4', '6' ]) {
+		const old = b.as_list(c.get('banip', 'global', `ban_ifv${v}`));
+		const kept = filter(old, (name) => !b.line_gone(c, name));
+		if (length(kept) == length(old))
+			continue;
+		if (length(kept))
+			c.set('banip', 'global', `ban_ifv${v}`, kept);
+		else {
+			c.delete('banip', 'global', `ban_ifv${v}`);
+			c.set('banip', 'global', `ban_protov${v}`, '0');
+		}
+		changed = true;
+	}
+	if (!changed)
+		return;
+	c.commit('banip');
+	// it does nothing when the lists are loaded, and waits for a run that is about to stop
+	system('/usr/libexec/milkflint/banip-action start > /dev/null 2>&1 &');
 }
 
 // banIP looks for its internet lines when it runs. One that came up since (a second
@@ -353,6 +380,8 @@ function geo(refresh) {
 }
 
 if (what == 'all') {
+	if (wanted)
+		forget_lines();
 	service();
 	crontab();
 	if (wanted) {
