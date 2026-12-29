@@ -14,4 +14,17 @@ if [ -z "$(uci -q get milkflint.defaults.tailscale_off)" ]; then
 		commit milkflint
 	UCI
 fi
+
+# Tailscale's nftables OUTPUT chain blocks Multi-WAN. Change the old
+# default once, before either service starts, and keep later choices.
+if [ -z "$(uci -q get milkflint.defaults.tailscale_iptables)" ] &&
+	[ "$(uci -q get tailscale.settings)" = settings ]; then
+	case "$(uci -q get tailscale.settings.fw_mode)" in
+		''|nftables)
+			uci set tailscale.settings.fw_mode=iptables &&
+				uci commit tailscale || exit 1
+			;;
+	esac
+	uci set milkflint.defaults.tailscale_iptables=1 && uci commit milkflint || exit 1
+fi
 exit 0

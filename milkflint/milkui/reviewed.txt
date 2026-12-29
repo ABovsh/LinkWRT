@@ -49,7 +49,7 @@ schedules/uci-defaults                                         870c05b6e1f7  not
 sqm/uci-defaults                                               0d6c7750b002  not packed; it changes SQM
 startup/init                                                   e4743fc32043  not packed
 startup/uci-defaults-upgrade                                   ec804ee0e402  not packed
-tailscale/uci-defaults                                         cec4afc768f4  not packed; it turns Tailscale off
+tailscale/uci-defaults                                         969e6eff87d9  not packed; it sets the firewall mode and turns Tailscale off on first boot
 tuning/init                                                    bff8c1855d41  writes nothing until something is chosen; the fan is not ours
 tuning/uci-defaults                                            5b94a0f0807a  not packed; it changes firewall and network
 undo/init                                                      ffa441e4c43e  only undoes a change of a page
