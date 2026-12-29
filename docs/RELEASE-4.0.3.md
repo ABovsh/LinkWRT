@@ -1,8 +1,10 @@
-# LinkWRT 4.0.2
+# LinkWRT 4.0.3
 
 <p align="center"><img src="https://github.com/REFFIXX/LinkWRT/raw/main/media/banner.svg" width="100%" alt="LinkWRT"></p>
 
 **An update for all five routers.** It makes access point mode better, repairs what you told us about, and has a fix for the 10G WAN port of the Flint 4. Thank you!
+
+There is no 4.0.2: we found one more thing to repair just before it came out, so everything that was planned for it is in here.
 
 ## New
 
