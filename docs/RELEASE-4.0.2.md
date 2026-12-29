@@ -28,7 +28,7 @@
 
 **Security**
 
-- **banIP 2.0.1-r6:** the allowlist goes first after a reload too, a list that answers with an error page no longer replaces the good one, and the list of encrypted DNS servers blocks fewer addresses by mistake.
+- **banIP 2.0.1-r6:** the allowlist goes first after a reload too, a list that answers with an error page no longer replaces the good one, and the list of encrypted DNS servers blocks fewer addresses by mistake. The list **urlhaus** no longer needs a personal key.
 
 ## Upgrade
 

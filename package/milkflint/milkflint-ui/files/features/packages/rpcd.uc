@@ -216,7 +216,7 @@ function search_packages(query) {
 	const installed = {};
 	for (let p in read_installed())
 		installed[p.name] = p;
-	const r = run_apk(`apk search -v -d -- ${sh_quote(q)}`, 20, true);
+	const r = run_apk(`apk --timeout 15 search -v -d -- ${sh_quote(q)}`, 20, true);
 	if (!r.ok && r.output == '')
 		return { error: 'Could not search packages.', results: [] };
 	const out = [];
@@ -282,7 +282,7 @@ function install_file() {
 		return { ok: false, output: 'Blocked: a kernel module only works with the firmware it was made for.' };
 	if (is_protected(file.name) || read_pins()[file.name] != null)
 		return { ok: false, output: `Blocked: ${file.name} is part of the firmware.` };
-	const r = run_apk(`apk add --allow-untrusted -- ${UPLOAD}`, 180);
+	const r = run_apk(`apk --timeout 15 add --allow-untrusted -- ${UPLOAD}`, 180);
 	if (!r.ok)
 		return { ...r, name: file.name };
 	const fs = statvfs('/etc');
@@ -342,7 +342,7 @@ return {
 		},
 		update: {
 			call: function() {
-				return run_apk('apk update', 60);
+				return run_apk('apk --timeout 15 update', 60);
 			}
 		},
 		install: {
@@ -367,7 +367,7 @@ return {
 						ok: false,
 						output: `${name} is pinned to LinkWRT’s built-in version (${pins[name]}).`
 					};
-				return run_apk(`apk add -- ${sh_quote(name)}`, 60);
+				return run_apk(`apk --timeout 15 add -- ${sh_quote(name)}`, 60);
 			}
 		},
 		need_status: {
@@ -402,9 +402,11 @@ return {
 				const then = (what.then ? ` && { ${what.then} >/dev/null 2>&1; true; }` : '');
 				const log = NEED_STATE + '.log';
 				// the internet can be away for a moment, for example after a save of a network page: three tries
-				const add = `apk --wait 60 update >${log} 2>&1; apk --wait 60 add ${join(' ', what.packages)} >${log} 2>&1`;
+				// `add` gets a list that is missing or old by itself, so only another try gets them all anew. A
+				// source of the owner that is gone holds up each step for the whole timeout.
+				const add = `[ $r = 0 ] || apk --timeout 15 --wait 60 update >${log} 2>&1; apk --timeout 15 --wait 60 add ${join(' ', what.packages)} >${log} 2>&1`;
 				const away = `grep -qE 'wget: exited|unexpected end of file|temporary error|no such package' ${log}`;
-				const tries = `r=1; for wait in 10 20 0; do ${add}; r=$?; [ $r = 0 ] && break; ${away} || break; sleep $wait; done; [ $r = 0 ]`;
+				const tries = `r=0; for wait in 10 20 0; do ${add}; r=$?; [ $r = 0 ] && break; ${away} || break; sleep $wait; done; [ $r = 0 ]`;
 				const failed = `{ ! ${away} || echo 'Your router could not download the packages from OpenWrt. Check that its internet works, then try again.'; tail -c 700 ${log}; } >${NEED_STATE}`;
 				system(`(if ${tries}${off}${then}; then echo ok >${NEED_STATE}; else ${failed}; fi; rm -f ${log}) </dev/null >/dev/null 2>&1 & echo $! > ${NEED_STATE}.pid`);
 				return need_status();
