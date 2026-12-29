@@ -41,6 +41,8 @@ vi.mock('@/lib/ubus', async (importOriginal) => {
             return { interface: router.interfaces };
           case 'milkflint.mwan3 service':
             return { installed: true, enabled: router.running, running: router.running };
+          case 'mwan3 status':
+            return { policies: { ipv4: { backup: [{ interface: 'modem', percent: 100 }] } } };
           case 'milkflint.mwan3 control':
             router.controls.push(params['action']);
             return { ok: true };
@@ -127,6 +129,7 @@ test('the mobile network, even when the modem has let its data session go idle',
     devices: [{ ...phone, maker: 'Huawei', product: 'E8372', usb_id: '12d1:0001' }],
     signal: {
       age: 1,
+      check: { age: 61, ok: true },
       reading: {
         generation: '2G',
         network: 'EDGE',
@@ -140,6 +143,7 @@ test('the mobile network, even when the modem has let its data session go idle',
   };
   const screen = await card();
   await expect.element(screen.getByText('Ready')).toBeVisible();
+  await expect.element(screen.getByText(/checked 1 min ago/)).toBeVisible();
   await expect.element(screen.getByText('EDGE')).toBeVisible();
   await expect.element(screen.getByText('Weak')).toBeVisible();
   await expect.element(screen.getByText('−103 dBm')).toBeVisible();
@@ -148,6 +152,7 @@ test('the mobile network, even when the modem has let its data session go idle',
   await expect.element(screen.getByText('312 MB')).toBeVisible();
   await expect.element(screen.getByText('No active data session')).toBeVisible();
   await expect.element(screen.getByText('Weak 2G signal. Try the modem closer to a window.')).toBeVisible();
+  await expect.element(screen.getByText('The modem may be slow')).toBeVisible();
 });
 
 test('a reading expires even when the next call fails', async () => {
@@ -197,7 +202,38 @@ test('a refusal stays in the dialog and changes nothing', async () => {
   expect(router.staged).toEqual([]);
 });
 
-test('the modem in use: its address, a clash with the home network, and removal', async () => {
+for (const [signal, badge] of [
+  [{ check: { age: 1, ok: true } }, 'Ready'],
+  [{ check: { age: 1, ok: false } }, 'No internet'],
+  [{ check: { age: 181, ok: false } }, 'Not checked'],
+  [{ main: true }, 'In use'],
+] as const) {
+  test(`a phone without signal readings can show ${badge}`, async () => {
+    router.configs['network'] = {
+      modem: { '.type': 'interface', '.name': 'modem', proto: 'dhcp', device: 'usb0', metric: '20' },
+    };
+    router.interfaces = [{ interface: 'modem', up: true, proto: 'dhcp' }];
+    router.status['signal'] = signal;
+    const screen = await card();
+    await expect.element(screen.getByText(badge)).toBeVisible();
+  });
+}
+
+test('Multi-WAN can be using the phone even when the kernel prefers the WAN', async () => {
+  router.running = true;
+  router.configs['mwan3'] = {
+    default: { '.type': 'rule', '.name': 'default', dest_ip: '0.0.0.0/0', use_policy: 'backup' },
+  };
+  router.configs['network'] = {
+    modem: { '.type': 'interface', '.name': 'modem', proto: 'dhcp', device: 'usb0', metric: '20' },
+  };
+  router.interfaces = [{ interface: 'modem', up: true, proto: 'dhcp' }];
+  router.status['signal'] = { main: false, check: { age: 1, ok: true } };
+  const screen = await card();
+  await expect.element(screen.getByText('In use')).toBeVisible();
+});
+
+test('an address alone, a clash with the home network, and removal', async () => {
   router.configs['network'] = {
     ...router.configs['network'],
     modem: { '.type': 'interface', '.name': 'modem', proto: 'dhcp', device: 'usb0', metric: '20' },
@@ -207,7 +243,7 @@ test('the modem in use: its address, a clash with the home network, and removal'
     { interface: 'modem', up: true, proto: 'dhcp', 'ipv4-address': [{ address: '192.168.8.100', mask: 24 }] },
   ];
   const screen = await card();
-  await expect.element(screen.getByText('Ready')).toBeVisible();
+  await expect.element(screen.getByText('Not checked')).toBeVisible();
   await expect.element(screen.getByText(/Address 192\.168\.8\.100\/24/)).toBeVisible();
   await expect.element(screen.getByText('Same address range as your own network')).toBeVisible();
   await screen.getByRole('button', { name: 'Remove…' }).click();
