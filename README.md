@@ -15,12 +15,17 @@
 </p>
 
 <p align="center">
-  <a href="#routers">Routers</a> · <a href="#install">Install</a> · <a href="#whats-in-it">What's in it</a> · <a href="#from-milk-to-link">From Milk to Link</a>
+  <a href="https://reffix.dk/demo"><img src="https://img.shields.io/badge/%E2%96%B6%20%20Try%20it%20live-reffix.dk%2Fdemo-66d9ef?style=for-the-badge&labelColor=0b1013" alt="Try it live at reffix.dk/demo"></a><br>
+  <sub>The whole interface in your browser, with a pretend router. Nothing to install.</sub>
+</p>
+
+<p align="center">
+  <a href="https://reffix.dk/demo">Demo</a> · <a href="#routers">Routers</a> · <a href="#install">Install</a> · <a href="#whats-in-it">What's in it</a> · <a href="#from-milk-to-link">From Milk to Link</a>
 </p>
 
 **LinkWRT** is open-source firmware for GL.iNet routers: stock **OpenWrt**, open Wi-Fi drivers, and one fast web UI. It is the new name for the Milk firmwares, and brings them together in one place.
 
-<p align="center"><img src="media/traffic.png" width="100%" alt="Live Traffic: connections on a globe, and every device with its speed"></p>
+<p align="center"><a href="https://reffix.dk/demo"><img src="media/traffic.png" width="100%" alt="Live Traffic: connections on a globe, and every device with its speed"></a></p>
 
 <table>
   <tr>
