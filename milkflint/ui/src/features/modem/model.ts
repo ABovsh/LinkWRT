@@ -7,6 +7,22 @@ import { bool, type Change, list, type Section, str } from '@/lib/api/uci';
 import type { ModemDevice } from './api';
 
 export const MODEM = 'modem';
+
+export function signalQuality(
+  generation: string,
+  dbm: number | null | undefined,
+): 'Strong' | 'Good' | 'Fair' | 'Weak' | undefined {
+  if (dbm === null || dbm === undefined) return undefined;
+  const [strong, good, fair] =
+    generation === '2G' ? [-70, -85, -100] : generation === '3G' ? [-75, -90, -105] : [-90, -100, -110];
+  return dbm >= strong ? 'Strong' : dbm >= good ? 'Good' : dbm >= fair ? 'Fair' : 'Weak';
+}
+
+export function signalTip(generation: string | null | undefined, quality: string | undefined): string | undefined {
+  if (quality === 'Weak') return `Weak ${generation ?? ''} signal. Try the modem closer to a window.`;
+  if (generation === '2G') return 'The modem is on 2G. Try the modem closer to a window.';
+  return undefined;
+}
 /** Higher than the WAN's metric, so the modem's route is only used when the WAN's is gone. */
 const BASE_METRIC = 20;
 /** mwan3 leaves out members above this. */

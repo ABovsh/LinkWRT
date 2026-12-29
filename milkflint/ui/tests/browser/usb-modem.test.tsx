@@ -28,6 +28,9 @@ vi.mock('@/lib/ubus', async (importOriginal) => {
         switch (`${object} ${method}`) {
           case 'milkflint.modem status':
             return router.status;
+          case 'milkflint.modem signal':
+            if (router.status['signal'] === false) throw new Error('No answer');
+            return router.status['signal'] ?? {};
           case 'milkflint.modem iphone':
             router.controls.push(params['on'] === true ? 'pair' : 'unpair');
             router.status = { ...router.status, pairing: params['on'] === true ? 'on' : 'off' };
@@ -112,6 +115,54 @@ test('a phone becomes the backup without typing anything, and Multi-WAN is turne
     values: { network: ['wan', 'modem'] },
   });
   expect(router.controls).toEqual(['enable']);
+});
+
+test('the mobile network, even when the modem has let its data session go idle', async () => {
+  router.configs['network'] = {
+    modem: { '.type': 'interface', '.name': 'modem', proto: 'dhcp', device: 'usb0', metric: '20' },
+  };
+  router.interfaces = [{ interface: 'modem', up: true, proto: 'dhcp' }];
+  router.status = {
+    ...router.status,
+    devices: [{ ...phone, maker: 'Huawei', product: 'E8372', usb_id: '12d1:0001' }],
+    signal: {
+      age: 1,
+      reading: {
+        generation: '2G',
+        network: 'EDGE',
+        dbm: -103,
+        operator: '<b>Mobile</b>',
+        roaming: true,
+        bytes: 327155712,
+        connected: false,
+      },
+    },
+  };
+  const screen = await card();
+  await expect.element(screen.getByText('Ready')).toBeVisible();
+  await expect.element(screen.getByText('EDGE')).toBeVisible();
+  await expect.element(screen.getByText('Weak')).toBeVisible();
+  await expect.element(screen.getByText('−103 dBm')).toBeVisible();
+  await expect.element(screen.getByText('<b>Mobile</b>')).toBeVisible();
+  await expect.element(screen.getByText('Roaming')).toBeVisible();
+  await expect.element(screen.getByText('312 MB')).toBeVisible();
+  await expect.element(screen.getByText('No active data session')).toBeVisible();
+  await expect.element(screen.getByText('Weak 2G signal. Try the modem closer to a window.')).toBeVisible();
+});
+
+test('a reading expires even when the next call fails', async () => {
+  router.configs['network'] = {
+    modem: { '.type': 'interface', '.name': 'modem', proto: 'dhcp', device: 'usb0', metric: '20' },
+  };
+  router.status = {
+    ...router.status,
+    devices: [{ ...phone, usb_id: '12d1:0001' }],
+    signal: { age: 48, reading: { generation: '4G', network: 'LTE', dbm: -113, sinr: 5 } },
+  };
+  const screen = await card();
+  await expect.element(screen.getByText('−113 dBm, SINR 5')).toBeVisible();
+  router.status['signal'] = false;
+  await expect.element(screen.getByText('LTE'), { timeout: 15_000 }).not.toBeInTheDocument();
 });
 
 test('a running Multi-WAN is not started again', async () => {
