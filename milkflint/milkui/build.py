@@ -270,7 +270,10 @@ def make_source(out: Path, apk: str, key: Path, address: str, public_key: str) -
     text = (HERE / "files/install.sh").read_text()
     room = max(p.stat().st_size for p in packages) // 1024 * 2
     same_extras(text)
-    for name, value in {"SOURCE": address, "NEED": str(room), "KEY": public_key.strip()}.items():
+    # What it takes where nothing is compressed, with the packages that come with it: 6.7 MB on the ext4 of a PC
+    # for a package of 1.5 MB. The case "full" of tests/edge.py installs with just this much.
+    plain = room * 5 // 2
+    for name, value in {"SOURCE": address, "NEED_PLAIN": str(plain), "NEED": str(room), "KEY": public_key.strip()}.items():
         text = text.replace(f"@{name}@", value.replace("\n", "\n\t") if name == "KEY" else value)
     if left := re.search(r"@[A-Z]+@", text):
         fail(f"install.sh still has {left[0]}")
