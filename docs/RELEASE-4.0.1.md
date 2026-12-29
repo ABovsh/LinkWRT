@@ -21,6 +21,7 @@
 
 - **Block WAN subnet** of a VLAN stops ping too, not only TCP and UDP. VLANs that already have it get the fix with the upgrade. (ytsymbaliuk)
 - **banIP** starts again after IPv6 is turned off. (MilesTEG1)
+- **Encrypted DNS** has the new dnsproxy 0.87.2, which fixes two security problems that were made public on 28 December.
 - **Firewall Log** shows only what was sent to your router, not the broadcasts of the network around it. (ABovsh)
 
 **The rest**
