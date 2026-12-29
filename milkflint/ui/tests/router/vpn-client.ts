@@ -49,6 +49,7 @@ assert.ok(!('error' in conf));
 /** Saves the page with these settings changed. */
 async function save(edit: (form: ClientForm) => ClientForm): Promise<void> {
   const data = await loadClient();
+  assert.ok(data.profiles);
   const form = edit(data.form);
   await saveProfiles(syncActiveProfile(data.profiles, form));
   await router.save(toChanges(form, data));

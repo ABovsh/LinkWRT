@@ -80,10 +80,9 @@ import {
   type ProfileStore,
   profileFromForm,
   renameProfile,
-  syncActiveProfile,
   upsertProfile,
 } from './profiles';
-import { saveProfiles } from './profiles-api';
+import { saveAndApplyProfiles } from './profiles-api';
 import { CLIENT, CLIENT_BYPASS4, CLIENT_BYPASS_DHCP, CLIENT_META, CLIENT_PEER, CLIENT_TABLE } from './sections';
 
 function ImportDialog({
@@ -612,11 +611,9 @@ export function VpnClientPage(): ReactElement {
   const renew = useRef(false);
   const restartBanip = useRef(false);
   const [profileError, setProfileError] = useState<string>();
-  const profilesFailed = useRef(false);
   const onApplied = useCallback(() => {
     setEdit(undefined);
-    if (!profilesFailed.current) setProfilesEdit(undefined);
-    profilesFailed.current = false;
+    setProfilesEdit(undefined);
     setImported(undefined);
     // a new server, keys or port on a tunnel that was already up
     const refresh = () => {
@@ -640,12 +637,13 @@ export function VpnClientPage(): ReactElement {
 
   const saved = data?.form;
   const form = edit ?? saved;
-  const profiles = profilesEdit ?? data?.profiles;
+  const profiles = data?.profiles === undefined ? undefined : (profilesEdit ?? data.profiles);
   const errors: Errors = form === undefined || data === undefined ? {} : validate(form, data);
   const dirty =
     (edit !== undefined && JSON.stringify(edit) !== JSON.stringify(saved)) ||
     (profilesEdit !== undefined && JSON.stringify(profilesEdit) !== JSON.stringify(data?.profiles));
-  const invalid = Object.keys(errors).length > 0;
+  const turningOff = saved?.enabled === true && form?.enabled === false;
+  const invalid = profiles === undefined ? !turningOff : Object.keys(errors).length > 0;
   const fix = data === undefined || dirty ? [] : drift(data);
   const running = status?.interfaces.find((i) => i.name === CLIENT);
   // the router's clock, which the handshakes are on
@@ -724,14 +722,16 @@ export function VpnClientPage(): ReactElement {
             profileError !== undefined
               ? {
                   phase: 'failed',
-                  tone: state.phase === 'done' ? 'warning' : 'destructive',
-                  title: state.phase === 'done' ? 'Saved, but profiles didn’t update' : 'Couldn’t save profiles',
-                  hint: state.phase === 'done' ? 'Your WireGuard settings were saved. Try saving the profiles again.' : undefined,
+                  tone: 'destructive',
+                  title: 'Couldn’t save profiles',
                   message: profileError,
                 }
               : state
           }
         />
+        {data !== undefined && data.profiles === undefined && (
+          <LoadError error="Couldn’t read VPN profiles. You can still turn the VPN off." retry={reload} />
+        )}
         {error !== undefined && data === undefined ? (
           <LoadError error={error} retry={reload} />
         ) : loading || data === undefined || form === undefined || saved === undefined || conn === undefined ? (
@@ -1215,27 +1215,21 @@ export function VpnClientPage(): ReactElement {
         busy={state.phase === 'applying'}
         invalid={invalid}
         onSave={() => {
-          if (data === undefined || form === undefined || profiles === undefined) return;
-          const synced = syncActiveProfile(profiles, form);
-          const applied = summary(data.exists ? data.form : undefined, form, data);
-          const changes = toChanges(form, data);
+          if (data === undefined || form === undefined || (profiles === undefined && !turningOff)) return;
+          const next = profiles === undefined ? { ...data.form, enabled: false } : form;
+          const applied = summary(data.exists ? data.form : undefined, next, data);
+          const changes = toChanges(next, data);
           renew.current =
             form.enabled &&
             changes.some((c) => c.config === 'network' && 'section' in c && c.section === clientPeer(form, data).name);
-          void (async () => {
-            let profilesSaved = true;
-            try {
-              await saveProfiles(synced);
-              setProfilesEdit(synced);
-              setProfileError(undefined);
-            } catch (err) {
-              profilesSaved = false;
-              profilesFailed.current = true;
-              setProfileError(errorMessage(err));
-            }
+          void saveAndApplyProfiles(profiles, next, async (synced) => {
+            setProfilesEdit(synced);
+            setProfileError(undefined);
             const ok = await apply(changes, withSqmSync(changes, { note: applied.join(' ') }));
-            if (ok && profilesSaved) setProfilesEdit(undefined);
-          })();
+            if (ok) setProfilesEdit(undefined);
+          }).catch((err: unknown) => {
+            setProfileError(errorMessage(err));
+          });
         }}
         onRevert={() => {
           setEdit(undefined);

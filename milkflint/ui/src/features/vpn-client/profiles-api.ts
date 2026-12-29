@@ -2,7 +2,7 @@
 // /etc/milkflint/vpn-profiles.json.
 import { z } from 'zod';
 import { call } from '@/lib/ubus';
-import { migrateFromConfig, type ProfileFields, type ProfileStore, type VpnProfile } from './profiles';
+import { migrateFromConfig, type ProfileFields, type ProfileStore, syncActiveProfile, type VpnProfile } from './profiles';
 
 const profileSchema = z.object({
   id: z.string(),
@@ -66,15 +66,11 @@ function fromReply(r: z.output<typeof storeSchema>): ProfileStore {
   };
 }
 
-/** Load profiles; empty store when the plugin isn't there yet. */
+/** Throw on a failed read: an empty list would trigger migration and overwrite the real profiles. */
 export async function loadProfiles(): Promise<ProfileStore> {
-  try {
-    const r = await call('milkflint.vpn', 'profiles', {}, storeSchema);
-    if (r.error !== undefined) return { active: undefined, profiles: [] };
-    return fromReply(r);
-  } catch {
-    return { active: undefined, profiles: [] };
-  }
+  const r = await call('milkflint.vpn', 'profiles', {}, storeSchema);
+  if (r.error !== undefined || r.profiles === undefined) throw new Error('Couldn’t read VPN profiles.');
+  return fromReply(r);
 }
 
 /** Persist the whole store (after migrate / rename / activate / sync). */
@@ -90,6 +86,7 @@ export async function saveProfiles(store: ProfileStore): Promise<ProfileStore> {
     storeSchema,
   );
   if (r.error !== undefined) throw new Error(`Couldn’t save VPN profiles (${r.error}).`);
+  if (r.profiles === undefined) throw new Error('Couldn’t save VPN profiles.');
   return fromReply(r);
 }
 
@@ -102,4 +99,14 @@ export async function ensureMigrated(form: ProfileFields): Promise<ProfileStore>
   const migrated = migrateFromConfig(loaded, form);
   if (migrated.profiles.length === loaded.profiles.length) return loaded;
   return saveProfiles(migrated);
+}
+
+export async function saveAndApplyProfiles(
+  store: ProfileStore | undefined,
+  form: ProfileFields,
+  apply: (synced: ProfileStore | undefined) => Promise<void>,
+): Promise<void> {
+  const synced = store === undefined ? undefined : syncActiveProfile(store, form);
+  if (synced !== undefined) await saveProfiles(synced);
+  await apply(synced);
 }
