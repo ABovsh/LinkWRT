@@ -45,6 +45,7 @@ notifications/hotplug.d/iface/95-milkflint-notifications       e775f4924c68  lea
 packages/init                                                  059c64cab918  puts back what the page added, after an upgrade
 packages/uci-defaults                                          87cbf613b25c  not packed; first-start does it
 packages/upgrade.sh                                            55ec425851cd  saves the list of added packages
+packages/apk-hook                                              565fac0d5970  keeps a copy of a package that was installed from a file; reads only, and never stops apk
 schedules/uci-defaults                                         870c05b6e1f7  not packed
 sqm/uci-defaults                                               0d6c7750b002  not packed; it changes SQM
 startup/init                                                   e4743fc32043  not packed

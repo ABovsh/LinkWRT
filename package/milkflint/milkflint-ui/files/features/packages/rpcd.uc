@@ -15,7 +15,6 @@ const MAX_OUTPUT = 8000;
 const MAX_RESULTS = 80;
 // The page uploads a package here.
 const UPLOAD = '/tmp/milkflint-package.apk';
-const MAX_FILE = 64 * 1024 * 1024;
 
 // Packages essential to the router/UI/SSH/LCD that must never be removed or
 // overwritten from public snapshot feeds via this UI.
@@ -250,32 +249,13 @@ function search_packages(query) {
 	return { results: sort(out, (a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0) };
 }
 
-// Name, version and fingerprint of a package file, or null. The first lines
-// have them; the list of its files, which can be long, comes after.
-function read_file(path) {
-	const p = popen(`apk adbdump -- ${sh_quote(path)} 2>/dev/null`, 'r');
-	if (!p)
-		return null;
-	const out = {};
-	for (let i = 0; i < 200; i++) {
-		const line = p.read('line');
-		if (!line || index(line, 'paths:') == 0)
-			break;
-		const m = match(line, /^  (name|version|hashes): ([^ \n]+)\n?$/s);
-		if (m && out[m[1]] == null)
-			out[m[1]] = m[2];
-	}
-	p.close();
-	return valid_pkg(out.name) && match(out.hashes ?? '', /^[0-9a-f]{40}$/s) ? out : null;
-}
-
 function install_file() {
 	const size = stat(UPLOAD)?.size;
 	if (!size)
 		return { ok: false, output: 'The file did not arrive. Try again.' };
-	if (size > MAX_FILE)
+	if (size > kept.MAX_FILE)
 		return { ok: false, output: 'That file is too big for a package.' };
-	const file = read_file(UPLOAD);
+	const file = kept.read_file(UPLOAD);
 	if (!file)
 		return { ok: false, output: 'This is not a package for this router. It needs an .apk file for OpenWrt 25.12 or later; an .ipk file is for older versions.' };
 	if (is_kmod(file.name))
@@ -285,10 +265,7 @@ function install_file() {
 	const r = run_apk(`apk --timeout 15 add --allow-untrusted -- ${UPLOAD}`, 180);
 	if (!r.ok)
 		return { ...r, name: file.name };
-	const fs = statvfs('/etc');
-	const room = fs ? fs.bavail * fs.frsize : 0;
-	const kept_copy = room > size + 8 * 1024 * 1024 && kept.keep_copy(file.name, file.hashes, UPLOAD);
-	return { ...r, name: file.name, version: file.version, copy: kept_copy };
+	return { ...r, name: file.name, version: file.version, copy: kept.has_room(size) && kept.keep_copy(file.name, file.hashes, UPLOAD) };
 }
 
 // What an upgrade does with the packages someone added.

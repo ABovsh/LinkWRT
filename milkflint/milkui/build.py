@@ -54,7 +54,7 @@ WORDS = [
 # Only for the firmware, or only for the display of the Flint 4.
 WITHOUT = {("features", "lcd-setup"), ("features", "apk-pins"), ("features", "startup", "init")}
 # Files of a feature that act by themselves: each is looked at before it goes on someone's router.
-ACTS = ("init", "uci-defaults", "uci-defaults-migrate", "uci-defaults-upgrade", "preinit", "upgrade.sh")
+ACTS = ("init", "uci-defaults", "uci-defaults-migrate", "uci-defaults-upgrade", "preinit", "upgrade.sh", "apk-hook")
 DEPENDS = """luci-base rpcd rpcd-mod-file rpcd-mod-iwinfo rpcd-mod-luci rpcd-mod-rpcsys rpcd-mod-ucode cgi-io
     uhttpd uhttpd-mod-ubus uhttpd-mod-ucode ucode ucode-mod-fs ucode-mod-uci ucode-mod-ubus ucode-mod-uloop
     ucode-mod-io ucode-mod-resolv ucode-mod-nl80211 ucode-mod-socket ucode-mod-rtnl""".split()
@@ -178,6 +178,7 @@ def lay_out(work: Path, dist: Path, address: str, public_key: str) -> Path:
             ("init", f"etc/init.d/milkui-{name}", 0o755),
             ("upgrade.sh", f"lib/upgrade/milkui-{name}.sh", 0o644),
             ("cgi", f"www/cgi-bin/milkui-{name}", 0o755),
+            ("apk-hook", f"lib/apk/commit_hooks.d/milkui-{name}", 0o755),
         ):
             if (folder / file).is_file():
                 put(folder / file, root / target, mode)
@@ -231,7 +232,7 @@ def problems(root: Path) -> list[str]:
         if name.startswith("etc/uci-defaults/") and name != "etc/uci-defaults/90-milkui":
             out.append(f"{name}: only first-start may act at the first start")
         # the switch on the side: no router of OpenWrt has a BTN_0 there, and it acts only when the page gave it a job
-        if data[:2] == b"#!" and name != "etc/rc.button/BTN_0" and not name.startswith(("etc/uci-defaults/", "etc/hotplug.d/", "usr/libexec/", "etc/init.d/", "www/cgi-bin/")):
+        if data[:2] == b"#!" and name != "etc/rc.button/BTN_0" and not name.startswith(("etc/uci-defaults/", "etc/hotplug.d/", "usr/libexec/", "etc/init.d/", "www/cgi-bin/", "lib/apk/commit_hooks.d/")):
             out.append(f"{name}: a script in an unusual place")
     for name in ("www/index.html", "www/cgi-bin/luci"):
         if (root / name).exists():

@@ -82,7 +82,7 @@ define Build/Compile
 endef
 
 # Core files, then each feature's router side by convention
-# (files/features/<id>/: rpcd.uc, acl.json, init, uci-defaults, preinit, cgi,
+# (files/features/<id>/: rpcd.uc, acl.json, init, uci-defaults, preinit, cgi, apk-hook,
 # bin/*, nftables.d/<position>/<chain>/*.nft for fw4's includes,
 # hotplug.d/<subsystem>/* for /etc/hotplug.d, rc.button/*, licenses/*:
 # the license texts of what the feature installs, served at /licenses/<id>/
@@ -125,6 +125,7 @@ define Package/milkflint-ui/install
 		[ ! -f $$$$f/init ] || $(INSTALL_BIN) $$$$f/init $(1)/etc/init.d/milkflint-$$$$id; \
 		[ ! -f $$$$f/uci-defaults ] || $(INSTALL_BIN) $$$$f/uci-defaults $(1)/etc/uci-defaults/91-milkflint-$$$$id; \
 		[ ! -f $$$$f/upgrade.sh ] || $(INSTALL_DATA) $$$$f/upgrade.sh $(1)/lib/upgrade/milkflint-$$$$id.sh; \
+		[ ! -f $$$$f/apk-hook ] || { $(INSTALL_DIR) $(1)/lib/apk/commit_hooks.d && $(INSTALL_BIN) $$$$f/apk-hook $(1)/lib/apk/commit_hooks.d/milkflint-$$$$id; }; \
 		[ ! -f $$$$f/preinit ] || $(INSTALL_DATA) $$$$f/preinit $(1)/lib/preinit/81_milkflint-$$$$id; \
 		[ ! -f $$$$f/cgi ] || $(INSTALL_BIN) $$$$f/cgi $(1)/www/cgi-bin/milkflint-$$$$id; \
 		[ ! -d $$$$f/bin ] || $(INSTALL_BIN) $$$$f/bin/* $(1)/usr/libexec/milkflint/; \
