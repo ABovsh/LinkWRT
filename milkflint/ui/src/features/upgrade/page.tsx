@@ -444,7 +444,7 @@ export function UpgradePage(): ReactElement {
                       id="up-force"
                       label="Install anyway"
                       {...explain(
-                        'Only if you know this image is right for GL-BE14000, because the wrong one can stop the router from starting.',
+                        'Only if you know this image is right for this router, because the wrong one can stop the router from starting.',
                         [],
                         { recommended: 'Off' },
                       )}
