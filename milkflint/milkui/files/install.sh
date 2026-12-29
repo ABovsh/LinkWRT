@@ -1,11 +1,27 @@
 #!/bin/sh
 # LinkUI on your own OpenWrt:
 #   sh -c "$(wget -qO- @SOURCE@/install.sh)"
-# It looks at the router first, asks one question, and installs one package with OpenWrt's own
-# package manager. LuCI stays on the router. To remove it: apk del milkui
-# Without questions: add  sh replace  or  sh beside  at the end.
+# It looks at the router first, asks two questions, and installs with OpenWrt's own package
+# manager. LuCI stays on the router. To remove it: apk del milkui
+# Without questions: add  sh replace  or  sh beside  at the end, and  all  after it for the extras.
 SOURCE='@SOURCE@'
 NEED=@NEED@
+# The extras: page of LinkUI, MB, its first package, its name. The page's own Install button has the
+# rest (features/packages/rpcd.uc); build.py stops when the two differ. The big ones come last.
+# All of them wait for their switch. Compressed memory has none, so it is not here.
+EXTRAS='data-statistics 2 nlbwmon Data usage
+dynamic-dns 2 ddns-scripts Dynamic DNS
+mwan3 2 mwan3 Multi-WAN
+sqm 2 sqm-scripts Smart Queue
+upnp 2 miniupnpd-nftables UPnP
+wireguard 2 kmod-wireguard WireGuard
+banip 3 banip banIP
+iphone 10 kmod-usb-net-ipheth iPhone over USB
+dns 14 dnsproxy Encrypted DNS
+adguardhome 40 adguardhome AdGuard Home
+tailscale 40 tailscale Tailscale'
+# MB that stay free for the settings and logs of the router
+SPARE=8
 
 say() { printf '%s\n' "$*"; }
 stop() {
@@ -14,8 +30,72 @@ stop() {
 	exit 1
 }
 
+free_mb() { echo $(($(df -k /etc | awk 'END { print $(NF-2) }') / 1024)); }
+
+# What this router lacks and has room for, in $fits; the names of what does not fit, in $big.
+choose_extras() {
+	fits= big= names= total=0
+	left=$(($(free_mb) - SPARE - $1))
+	while read -r page mb package name; do
+		# what is there already has its own settings, and stays as it is
+		apk info -e "$package" >/dev/null 2>&1 && continue
+		[ "$page" != iphone ] || [ -n "$(ls /sys/bus/usb/devices 2>/dev/null)" ] || continue
+		if [ "$left" -lt "$mb" ]; then
+			big="$big${big:+, }$name"
+			continue
+		fi
+		left=$((left - mb)) total=$((total + mb))
+		fits="$fits $page" names="$names${names:+, }$name"
+	done <<-LIST
+	$EXTRAS
+	LIST
+}
+
+# The Install button of each page, one after the other. All of it stays off until its page turns it on.
+add_extras() {
+	i=0
+	until ubus list milkui.packages >/dev/null 2>&1; do
+		i=$((i + 1))
+		[ "$i" -lt 30 ] || { say 'The extras have to wait: LinkUI does not answer yet. Their pages have an Install button.'; return; }
+		sleep 1
+	done
+	failed= added=
+	for page in $fits; do
+		name=$(say "$EXTRAS" | sed -n "s/^$page [0-9]* [^ ]* //p") mb=$(say "$EXTRAS" | sed -n "s/^$page \([0-9]*\) .*/\1/p")
+		printf '  %s... ' "$name"
+		if [ "$(free_mb)" -lt $((mb + SPARE)) ]; then
+			say 'no room left'
+			failed=1
+			continue
+		fi
+		answer=$(ubus -t 60 call milkui.packages need "{\"page\":\"$page\"}" 2>/dev/null)
+		while [ "$(jsonfilter -s "$answer" -e '@.busy' 2>/dev/null)" = true ]; do
+			sleep 2
+			answer=$(ubus -t 60 call milkui.packages need_status 2>/dev/null)
+		done
+		if [ "$(jsonfilter -s "$answer" -e '@.ok' 2>/dev/null)" = true ]; then
+			say ok
+			added=1
+		else
+			say 'not now'
+			failed=1
+		fi
+	done
+	# its page counts from the install on; here it waits for its switch like the others
+	case " $fits " in *' data-statistics '*)
+		uci -q batch <<-'UCI'
+			set milkui.datastats=datastats
+			set milkui.datastats.enabled=0
+			commit milkui
+		UCI
+		/etc/init.d/milkui-data-statistics restart >/dev/null 2>&1
+	esac
+	[ -z "$failed" ] || say 'What is missing has an Install button on its page.'
+}
+
 main() {
-	choice=$1
+	choice=$1 extras=$2
+	case $extras in '' | all) ;; *) stop "\"$extras\" is not a choice." 'Use all, or leave it out.' ;; esac
 	case $choice in '' | replace | beside) ;; *) stop "\"$choice\" is not a choice." 'Use replace or beside.' ;; esac
 
 	# 1. does it fit this router?
@@ -43,7 +123,8 @@ main() {
 	model=$(cat /tmp/sysinfo/model 2>/dev/null)
 	say '' "LinkUI on ${model:-this router}, OpenWrt $DISTRIB_RELEASE" ''
 
-	# 2. the one question
+	# 2. the questions
+	asked= added=
 	now=$(uci -q get milkui.luci.start)
 	if [ -z "$choice" ] && [ -n "$now" ]; then
 		[ "$now" = luci ] && choice=beside || choice=replace
@@ -58,6 +139,23 @@ main() {
 			printf 'Your choice [1]: '
 			read -r answer </dev/tty || exit 1
 			case $answer in '' | 1) choice=replace; break ;; 2) choice=beside; break ;; esac
+			say 'Type 1 or 2.'
+		done
+		say ''
+		asked=1
+	fi
+	choose_extras $((NEED / 1024 + 1))
+	if [ -n "$asked" ] && [ -z "$extras" ] && [ -n "$fits" ]; then
+		say 'Do you want the extras too?' '' \
+			"  1  Yes, the complete LinkUI (suggested). About $total MB more, of $(free_mb) MB free:" \
+			"     $names." \
+			'     All of them stay off. You turn on what you want in LinkUI.' \
+			'  2  No, only LinkUI. Each page has an Install button for later.' ''
+		[ -z "$big" ] || say "This router has no room for: $big." ''
+		while :; do
+			printf 'Your choice [1]: '
+			read -r answer </dev/tty || exit 1
+			case $answer in '' | 1) extras=all; break ;; 2) break ;; esac
 			say 'Type 1 or 2.'
 		done
 		say ''
@@ -99,12 +197,23 @@ main() {
 	uci commit milkui
 	/usr/libexec/milkui/start-page apply
 	/etc/init.d/uhttpd restart >/dev/null 2>&1
+
+	# 5. the extras. LinkUI works already, so from here on it can be stopped.
+	if [ "$extras" = all ] && [ -n "$fits" ]; then
+		trap - INT
+		say 'Installing the extras. This takes a few minutes...'
+		add_extras
+		[ -z "$big" ] || say "No room for: $big."
+	fi
 	address=$(uci -q get network.lan.ipaddr)
 	address=${address%% *}
 	address=${address%%/*}
 	where=/
 	[ "$choice" = replace ] || where=/milkui/
 	say '' "Done. Open http://${address:-the address of the router}$where and log in with the password of the router."
+	[ -z "$added" ] || say '' 'The extras are installed, and all of them are OFF.' \
+		'Open the page of each one that you want to use in LinkUI, and turn it on there.' \
+		'Until then your internet and DNS work as before.' ''
 	[ "$choice" = beside ] || uci -q get uhttpd.main.ucode_prefix | grep -q luci-closed ||
 		say 'LuCI stays open too, at /cgi-bin/luci/: the web server of this OpenWrt is too old to close it. The newest OpenWrt can.'
 	grep -q '^root:[^:*!x]' /etc/shadow 2>/dev/null || say 'The router has no password yet. LinkUI helps you to set one.'
@@ -112,4 +221,4 @@ main() {
 }
 
 # the last line, so that half a download does nothing
-main "$1"
+main "$1" "$2"

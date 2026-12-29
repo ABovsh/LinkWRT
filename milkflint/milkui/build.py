@@ -264,11 +264,24 @@ def make_source(out: Path, apk: str, key: Path, address: str, public_key: str) -
             apk_command(apk, ["mkndx", "--allow-untrusted", "--sign-key", str(key), "--output", str(out / name), *map(str, there)], {out: "rw", key.parent: "ro"})
     text = (HERE / "files/install.sh").read_text()
     room = max(p.stat().st_size for p in packages) // 1024 * 2
+    same_extras(text)
     for name, value in {"SOURCE": address, "NEED": str(room), "KEY": public_key.strip()}.items():
         text = text.replace(f"@{name}@", value.replace("\n", "\n\t") if name == "KEY" else value)
     if left := re.search(r"@[A-Z]+@", text):
         fail(f"install.sh still has {left[0]}")
     (out / "install.sh").write_text(text)
+
+
+def same_extras(installer: str) -> None:
+    """The extras of the installer are the pages with an Install button, with the same room.
+    Not zram: it has no switch, so its Install button turns it on."""
+    plugin = (HERE.parents[1] / "package/milkflint/milkflint-ui/files/features/packages/rpcd.uc").read_text()
+    table = re.search(r"^const NEED = \{(.*?)^\};", plugin, re.M | re.S)
+    pages = {(page, mb, first) for page, first, mb in re.findall(r"'([\w-]+)': \{ packages: \[ '([\w-]+)'.*?mb: (\d+)", table[1]) if page != "zram"} if table else set()
+    here = re.search(r"^EXTRAS='(.*?)'$", installer, re.M | re.S)
+    extras = {tuple(line.split(" ", 3)[:3]) for line in here[1].splitlines()} if here else set()
+    if not pages or pages != extras:
+        fail(f"the extras of install.sh are not the Install buttons of the pages: {sorted(pages ^ extras)}")
 
 
 def pack(work: Path, root: Path, apk: str, out: Path, version: str) -> Path:
