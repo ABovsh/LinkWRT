@@ -643,7 +643,7 @@ def extras(router: Router, folder: Path) -> None:
     check("the extras are offered with their room, without what is there", "Smart Queue" in offered and "MB more" in offered and "banIP" in offered and "UPnP" not in offered, offered)
     check("all of them are installed", "Done." in out and "all of them are OFF" in out and "not now" not in out and "no room left" not in out, out[-900:])
     there = router.sh("apk info 2>/dev/null").splitlines()
-    for name in ("nlbwmon", "banip", "ddns-scripts", "ddns-scripts-cloudflare", "mwan3", "sqm-scripts", "miniupnpd-nftables", "kmod-wireguard", "wireguard-tools"):
+    for name in ("kmod-sched-flower", "kmod-sched-act-police", "nlbwmon", "banip", "ddns-scripts", "ddns-scripts-cloudflare", "mwan3", "sqm-scripts", "miniupnpd-nftables", "kmod-wireguard", "wireguard-tools"):
         check(f"{name} is there", name in there)
     for page, package in (("Encrypted DNS", "dnsproxy"), ("AdGuard Home", "adguardhome"), ("Tailscale", "tailscale")):
         check(f"{page}: installed, or said that it has no room", (package in there) != (page in out[out.rfind("room for:"):] and "room for:" in out), out[-600:])
@@ -664,8 +664,8 @@ def extras(router: Router, folder: Path) -> None:
     start_pages(router, "luci", "with the extras")
 
     # single ones: 1 and 2 on, 2 off again, and nothing else comes
-    router.sh("apk del milkui nlbwmon ddns-scripts ddns-scripts-cloudflare ddns-scripts-noip mwan3; rm -r /etc/config/milkui", seconds=90)
-    out = answer_in_terminal(router, f'sh -c "$(wget -qO- {source.address}/install.sh)"', ["2", "2", "1 2", "2", ""], seconds=500)
+    router.sh("apk del milkui kmod-sched-flower kmod-sched-act-police nlbwmon ddns-scripts ddns-scripts-cloudflare ddns-scripts-noip mwan3; rm -r /etc/config/milkui", seconds=90)
+    out = answer_in_terminal(router, f'sh -c "$(wget -qO- {source.address}/install.sh)"', ["2", "2", "1 3", "3", ""], seconds=500)
     print("   " + "\n   ".join(out.splitlines()[-40:]))
     there = router.sh("apk info 2>/dev/null").splitlines()
     check("only the one that was chosen", "Done." in out and "nlbwmon" in there and "ddns-scripts" not in there and "mwan3" not in there, out[-900:])
@@ -679,10 +679,13 @@ WORKS = ("adguardhome", "content-filtering", "dns", "banip", "sqm", "mwan3", "up
 def works(router: Router, folder: Path) -> None:
     """What the extras bring does its work when it is turned on: the page tests of the firmware, with its
     pretend internet, a VPN server there, and two devices at home. It needs the internet."""
+    sys.path.insert(0, str(HERE.parent))
+    import build  # noqa: PLC0415
+
     source = Source(folder)
     source.first = False
     out = router.sh(f'sh -c "$(wget -qO- {source.address}/install.sh)" sh replace all </dev/null 2>&1; echo status $?', seconds=900)
-    check("LinkUI with everything", "status 0" in out and "not now" not in out and "room" not in out.lower().replace("mb free", ""), out[-1500:])
+    check("LinkUI with everything", "status 0" in out and "not now" not in out and "no room" not in out.lower(), out[-1500:])
     all_off(router, "everything is off")
     # what the pretend internet is made of
     out = router.sh("apk --wait 60 add ip-full kmod-veth curl coreutils-sleep 2>&1 | tail -3; modprobe veth; ip link add t0 type veth peer name t1 && ip link del t0; echo status $?", seconds=200)

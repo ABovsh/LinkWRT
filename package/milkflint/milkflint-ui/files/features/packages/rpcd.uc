@@ -102,6 +102,7 @@ const NEED = {
 	'dns': { packages: [ 'dnsproxy' ], mb: 14, off: 'dnsproxy' },
 	'iphone': { packages: [ 'kmod-usb-net-ipheth', 'usbmuxd' ], mb: 10 },
 	'mwan3': { packages: [ 'mwan3' ], mb: 2, off: 'mwan3' },
+	'speed-limit': { packages: [ 'kmod-sched-flower', 'kmod-sched-act-police', 'tc-tiny' ], mb: 1 },
 	'sqm': { packages: [ 'sqm-scripts' ], mb: 2 },
 	'tailscale': { packages: [ 'tailscale' ], mb: 40, off: 'tailscale' },
 	'upnp': { packages: [ 'miniupnpd-nftables' ], mb: 2, off: 'miniupnpd' },
@@ -369,6 +370,15 @@ return {
 		need_status: {
 			call: need_status
 		},
+		// for a page that can't tell by itself if its packages are there
+		need_there: {
+			args: { page: '' },
+			call: function(req) {
+				const page = req.args.page;
+				const what = type(page) == 'string' && exists(NEED, page) ? NEED[page] : null;
+				return { there: what != null && !length(filter(what.packages, (name) => !access(`/lib/apk/packages/${name}.list`))) };
+			}
+		},
 		need: {
 			args: { page: '' },
 			call: function(req) {
@@ -384,14 +394,16 @@ return {
 					return { ...need_status(), error: `There is ${room} MB free on the router, and this needs about ${what.mb} MB.` };
 				unlink(NEED_STATE);
 				writefile(NEED_STATE + '.page', page);
-				const off = (what.off ? ` && { /etc/init.d/${what.off} stop; /etc/init.d/${what.off} disable; true; }` : '') + (what.then ? ` && { ${what.then} >/dev/null 2>&1; true; }` : '');
+				// also after a failure: the program itself can be there already, and it must not run by itself
+				const off = what.off ? `; r=$?; [ ! -x /etc/init.d/${what.off} ] || { /etc/init.d/${what.off} stop; /etc/init.d/${what.off} disable; }; [ $r = 0 ]` : '';
+				const then = (what.then ? ` && { ${what.then} >/dev/null 2>&1; true; }` : '');
 				const log = NEED_STATE + '.log';
 				// the internet can be away for a moment, for example after a save of a network page: three tries
 				const add = `apk --wait 60 update >${log} 2>&1; apk --wait 60 add ${join(' ', what.packages)} >${log} 2>&1`;
 				const away = `grep -qE 'wget: exited|unexpected end of file|temporary error|no such package' ${log}`;
 				const tries = `r=1; for wait in 10 20 0; do ${add}; r=$?; [ $r = 0 ] && break; ${away} || break; sleep $wait; done; [ $r = 0 ]`;
 				const failed = `{ ! ${away} || echo 'Your router could not download the packages from OpenWrt. Check that its internet works, then try again.'; tail -c 700 ${log}; } >${NEED_STATE}`;
-				system(`(if ${tries}${off}; then echo ok >${NEED_STATE}; else ${failed}; fi; rm -f ${log}) </dev/null >/dev/null 2>&1 & echo $! > ${NEED_STATE}.pid`);
+				system(`(if ${tries}${off}${then}; then echo ok >${NEED_STATE}; else ${failed}; fi; rm -f ${log}) </dev/null >/dev/null 2>&1 & echo $! > ${NEED_STATE}.pid`);
 				return need_status();
 			}
 		},

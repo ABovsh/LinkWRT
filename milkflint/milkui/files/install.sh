@@ -10,6 +10,7 @@ NEED=@NEED@
 # button has the rest (features/packages/rpcd.uc); build.py stops when the two differ. The big ones
 # come last. All of them wait for their switch. Compressed memory has none, so it is not here.
 EXTRAS='data-statistics|2|nlbwmon|Data usage|how much each device uses
+speed-limit|1|kmod-sched-flower|Speed limits|hold back one device
 dynamic-dns|2|ddns-scripts|Dynamic DNS|a name for your home address
 mwan3|2|mwan3|Multi-WAN|two internet lines, or a backup
 sqm|2|sqm-scripts|Smart Queue|no lag while someone downloads
@@ -197,6 +198,8 @@ add_extras() {
 			added=1
 		else
 			done_with no "$text" 'not now'
+			why=$(jsonfilter -s "$answer" -e '@.error' 2>/dev/null | head -n 1)
+			[ -z "$why" ] || say "      $d$why$o"
 			failed=1
 		fi
 	done
