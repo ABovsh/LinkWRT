@@ -93,6 +93,9 @@ const ADDON = access('/usr/share/milkflint/addon') == true;
 // has a switch, so it waits for that.
 // the same choices as in our firmware: without them its flood limits count for the whole home
 const BANIP_THEN = '/usr/libexec/milkflint/banip-defaults';
+// Issue 151: mwan3's own config sends IPv6 through "balanced" with the IPv6 lines off, and refuses what
+// a policy has no line for: with Multi-WAN on, IPv6 stopped for the whole home. Only while it is new.
+const MWAN3_THEN = "[ -n \"$(uci -q get mwan3.balanced.last_resort)\" ] || { uci set mwan3.balanced.last_resort=default && uci commit mwan3; }";
 const NEED = {
 	'adguardhome': { packages: [ 'adguardhome' ], mb: 40, off: 'adguardhome' },
 	'banip': { packages: [ 'banip' ], mb: 3, off: 'banip', then: BANIP_THEN },
@@ -101,7 +104,7 @@ const NEED = {
 	'zram': { packages: [ 'zram-swap' ], mb: 1 },
 	'dns': { packages: [ 'dnsproxy' ], mb: 14, off: 'dnsproxy' },
 	'iphone': { packages: [ 'kmod-usb-net-ipheth', 'usbmuxd' ], mb: 10 },
-	'mwan3': { packages: [ 'mwan3' ], mb: 2, off: 'mwan3' },
+	'mwan3': { packages: [ 'mwan3' ], mb: 2, off: 'mwan3', then: MWAN3_THEN },
 	'speed-limit': { packages: [ 'kmod-sched-flower', 'kmod-sched-act-police', 'tc-tiny' ], mb: 1 },
 	'sqm': { packages: [ 'sqm-scripts' ], mb: 2 },
 	'tailscale': { packages: [ 'tailscale' ], mb: 40, off: 'tailscale' },

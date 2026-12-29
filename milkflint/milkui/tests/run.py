@@ -483,6 +483,9 @@ class Source:
 
 def answer_in_terminal(router: Router, run: str, answers: str | list[str], command_line: str = "", leave: bool = False, seconds: int = 170) -> str:
     """The installer in a terminal, with a person who types these answers."""
+    if "LINKUI_SHOW" in os.environ:
+        # for the picture in the README: a router, and not the machine of the test
+        router.sh("echo 'OpenWrt One' >/tmp/sysinfo/model")
     command = ["ssh", "-tt", "-q", "-p", str(router.ssh_port), "-i", router.key, "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null", "root@127.0.0.1", command_line or run]
     talk = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env={**os.environ, "TERM": "xterm-256color"})
     time.sleep(6 * router.slow)
@@ -692,27 +695,34 @@ def works(router: Router, folder: Path) -> None:
     check("the pretend internet can be made", "status 0" in out, out)
     source_folder = ROOT / "milkflint/vm-tests/vm"
 
-    def scripts() -> None:
+    def scripts(names: tuple[str, ...] | list[str] = WORKS) -> None:
         # /tmp is empty after a restart
-        router.sh("mkdir -p /tmp/vm/features")
+        router.sh("rm -rf /tmp/vm; mkdir -p /tmp/vm/features")
         for name in ("lib.sh", "network.sh", "run.sh"):
-            router.sh(f"cat >/tmp/vm/{name}", build.rename((source_folder / name).read_bytes()))
-        for name in WORKS:
+            text = (source_folder / name).read_bytes()
+            # everything out there is behind the pretend line wanb. In the machine of the firmware wan has no way
+            # out at all; here the extras came over it, so it gives that up now
+            router.sh(f"cat >/tmp/vm/{name}", build.rename(text.replace(b"set network.wan.metric='10'", b"set network.wan.metric='10'\n\t\tset network.wan.defaultroute='0'")))
+        for name in names:
             router.sh(f"cat >/tmp/vm/features/{name}.sh", build.rename((source_folder / "features" / f"{name}.sh").read_bytes()))
 
     scripts()
+    # what the pages of Device Control and Data Usage write when they are used; the firmware has it from its first start
+    router.sh("cat >/etc/uci-defaults/91-milkui-device-control", build.rename((ROOT / "package/milkflint/milkflint-ui/files/features/device-control/uci-defaults").read_bytes()))
+    router.sh("uci set milkui.datastats.enabled=1; uci commit milkui; /etc/init.d/milkui-data-statistics restart")
     for step, seconds in (("setup", 200), ("on", 400)):
         out = router.sh(f"sh /tmp/vm/run.sh {step} </dev/null 2>&1; echo status $?", seconds=seconds)
         print("   " + out.replace("\n", "\n   "))
         check(f"turned on ({step})", "status 0" in out and "not ok" not in out)
+    router.sh("rm -f /etc/uci-defaults/91-milkui-device-control")
     router.restart()
     router.settle()
-    scripts()
-    out = router.sh("sh /tmp/vm/run.sh check </dev/null 2>&1; echo status $?", seconds=1500)
-    print("   " + out.replace("\n", "\n   "))
     for name in WORKS:
+        scripts([name])
+        out = router.sh("sh /tmp/vm/run.sh check </dev/null 2>&1; echo status $?", seconds=600)
         mine = [line for line in out.splitlines() if re.match(rf"(not )?ok - {re.escape(name)}: ", line)]
-        check(f"{name} works after a restart ({len(mine)})", bool(mine) and not any(line.startswith("not") for line in mine), "\n    ".join(line for line in mine if line.startswith("not")) or "no answer")
+        if not check(f"{name} works after a restart ({len(mine)})", bool(mine) and "status 0" in out and not any(line.startswith("not") for line in mine), "\n    ".join(line for line in mine if line.startswith("not")) or "no answer"):
+            print("   " + out.replace("\n", "\n   "))
 
 
 def live(router: Router) -> None:
@@ -756,6 +766,12 @@ def main() -> None:
                 extras(router, options.apk)
             elif options.part == "works":
                 works(router, options.apk)
+                hold = Path(os.environ.get("LINKUI_HOLD", "/nonexistent"))
+                if hold.exists():
+                    # to look at the router by hand: it goes when this file goes
+                    hold.write_text(f"ssh -q -p {router.ssh_port} -i {router.key} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@127.0.0.1\n")
+                    while hold.exists():
+                        time.sleep(1)
             elif options.part == "live":
                 live(router)
             elif options.part in ("pages", "wifi", "radios", "ap"):
