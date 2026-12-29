@@ -5,6 +5,7 @@ import type { ModemDevice } from '../src/features/modem/api.ts';
 import {
   draftFor,
   isBackup,
+  lineInUse,
   type ModemConfigs,
   type ModemDraft,
   modemChanges,
@@ -29,6 +30,26 @@ test('the signal depends on the generation, and only a weak signal or 2G needs a
   assert.equal(signalTip('2G', 'Weak'), 'Weak 2G signal. Try the modem closer to a window.');
   assert.match(signalTip('2G', undefined) ?? '', /2G/);
   assert.match(signalTip('4G', 'Weak') ?? '', /window/);
+});
+
+test('the default IPv4 policy takes precedence over the kernel route', () => {
+  const rules = [section('rule', 'default', { dest_ip: '0.0.0.0/0', use_policy: 'backup' })];
+  assert.equal(lineInUse(rules, undefined, true), true);
+  assert.equal(lineInUse(rules, { backup: [{ interface: 'wan', percent: 100 }] }, true), false);
+  assert.equal(lineInUse(rules, { backup: [{ interface: 'modem_4', percent: 100 }] }, false), true);
+  assert.equal(
+    lineInUse(
+      rules,
+      {
+        backup: [
+          { interface: 'wan', percent: 50 },
+          { interface: 'modem', percent: 50 },
+        ],
+      },
+      true,
+    ),
+    false,
+  );
 });
 
 test('the modem signal is read-only', () => {

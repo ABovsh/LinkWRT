@@ -4,6 +4,7 @@
 // main connection is rewritten, apart from switching on its health check
 // when Multi-WAN did not have one.
 import { bool, type Change, list, type Section, str } from '@/lib/api/uci';
+import type { Mwan3StatusReply } from '../mwan3/api';
 import type { ModemDevice } from './api';
 
 export const MODEM = 'modem';
@@ -205,6 +206,17 @@ function freeName(sections: readonly Section[], wanted: string): string {
     const name = `${wanted.slice(0, 12)}_${String(i)}`;
     if (!names.has(name)) return name;
   }
+}
+
+export function lineInUse(
+  rules: readonly Section[],
+  policies: Mwan3StatusReply['policies']['ipv4'] | undefined,
+  main: boolean,
+): boolean {
+  const policy = str(catchAll(rules), 'use_policy');
+  if (policies === undefined || policy === undefined || policy === 'default') return main;
+  const lines = policies[policy];
+  return lines?.length === 1 && isUplink(lines[0]?.interface);
 }
 
 /** The IPv4 rule that decides for traffic no earlier rule names. mwan3 takes the first match. */
