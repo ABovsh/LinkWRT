@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { getInterfaces, type NetworkInterface } from '@/lib/api/network';
 import { getConfig } from '@/lib/api/uci';
 import { call } from '@/lib/ubus';
-import { controlMwan3, type Mwan3ServiceState, readMwan3Config, readMwan3Service } from '../mwan3/api';
+import { controlMwan3, type Mwan3ServiceState, readMwan3Config, readMwan3Service, readMwan3Status } from '../mwan3/api';
 import type { ModemConfigs } from './model';
 
 const statusSchema = z.object({
@@ -29,6 +29,8 @@ export type ModemDevice = ModemStatus['devices'][number];
 const signalSchema = z
   .object({
     age: z.number().nonnegative(),
+    main: z.boolean(),
+    check: z.object({ age: z.number().nonnegative(), ok: z.boolean() }).nullish(),
     reading: z.object({
       generation: z.enum(['2G', '3G', '4G', '5G']).nullish(),
       network: z.string().nullish(),
@@ -42,15 +44,13 @@ const signalSchema = z
   })
   .partial();
 
-interface Signal {
-  reading: NonNullable<z.output<typeof signalSchema>['reading']>;
-  expires: number;
-}
+export type Signal = z.output<typeof signalSchema> & { expires: number; checked: number };
 
-export async function loadSignal(device: string): Promise<Signal | undefined> {
+export async function loadSignal(device: string): Promise<Signal> {
   const start = Date.now();
-  const { age, reading } = await call('milkflint.modem', 'signal', { device }, signalSchema);
-  return age === undefined || reading === undefined ? undefined : { reading, expires: start + (60 - age) * 1000 };
+  const signal = await call('milkflint.modem', 'signal', { device }, signalSchema);
+  const expires = start + (60 - (signal.age ?? 60)) * 1000;
+  return { ...signal, expires, checked: start - (signal.check?.age ?? 0) * 1000 };
 }
 
 export interface ModemData {
@@ -58,6 +58,7 @@ export interface ModemData {
   configs: ModemConfigs;
   interfaces: NetworkInterface[];
   service: Mwan3ServiceState;
+  policies: Awaited<ReturnType<typeof readMwan3Status>>;
 }
 
 export async function loadConfigs(): Promise<ModemConfigs> {
@@ -72,7 +73,8 @@ export async function loadModem(): Promise<ModemData> {
     getInterfaces(),
     readMwan3Service(),
   ]);
-  return { status, configs, interfaces, service };
+  const policies = service.running ? await readMwan3Status().catch(() => undefined) : undefined;
+  return { status, configs, interfaces, service, policies };
 }
 
 /** Start (or stop) the service that pairs with an iPhone. */

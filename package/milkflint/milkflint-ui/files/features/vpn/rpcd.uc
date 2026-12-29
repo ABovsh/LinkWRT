@@ -17,6 +17,7 @@ const MAX_PROFILES = 32;
 const MAX_BYTES = 131072;
 const STALE = 180;
 const FALLTHROUGH = '/tmp/milkflint-vpn-fallthrough';
+const CHECK = '/tmp/milkflint-vpn-check';
 
 function output(cmd) {
 	const p = popen(cmd, 'r');
@@ -198,6 +199,31 @@ function load_profiles() {
 	return { active, profiles };
 }
 
+function can_check() {
+	return installed() && access('/usr/bin/flock', 'x') &&
+		system('/sbin/ip netns list >/dev/null 2>&1', 1000) == 0;
+}
+
+function start_check(id) {
+	const fail = (reason) => ({ state: 'error', reason });
+	if (!can_check())
+		return fail('Check unavailable.');
+	const p = filter(load_profiles().profiles ?? [], (p) => p.id == id)[0];
+	if (!p)
+		return fail('Profile not found.');
+	if (length(p.disguise))
+		return fail('WireGuard only.');
+	const at = join('-', clock(true));
+	// Keep the pipe on fd 3 when the shell backgrounds the worker. Only the
+	// worker holds the lock after the shell exits, even if rpcd restarts.
+	const job = popen(`exec 3<&0; exec 9>${CHECK}.lock; flock -n 9 || exit 1; ` +
+		`ucode -e 'system(ARGV, 20000);' -- ucode -e 'import { run } from "/usr/libexec/milkflint/vpn-check.uc"; run(ARGV[0]);' ${at} <&3 >/dev/null 2>&1 &`, 'w');
+	if (!job)
+		return fail('Can’t start.');
+	job.write(sprintf('%J', p));
+	return job.close() == 0 ? { at } : fail('Another check is running.');
+}
+
 function save_profiles(active, profiles) {
 	const text = sprintf('%J', { active, profiles });
 	if (length(text) > MAX_BYTES)
@@ -277,6 +303,7 @@ function client_status(now, by_name) {
 		stale,
 		handshake_age: (hs > 0) ? (now - hs) : null,
 		profile,
+		can_check: can_check(),
 		fallthrough
 	};
 }
@@ -326,6 +353,27 @@ return {
 		udp_ports: {
 			call: function() {
 				return { ports: udp_ports() };
+			}
+		},
+		check: {
+			args: { id: '' },
+			call: function(req) {
+				return start_check(req.args.id);
+			}
+		},
+		check_result: {
+			args: { at: '' },
+			call: function(req) {
+				const at = req.args.at;
+				if (!match(at, /^[0-9]+-[0-9]+$/s))
+					return { state: 'error', reason: 'Check not found.' };
+				const result = json(readfile(CHECK) ?? '{}');
+				if (result.at == at)
+					return result;
+				// the check itself stops after 20 seconds
+				if (clock(true)[0] - +split(at, '-')[0] > 21)
+					return { state: 'error', reason: 'The check timed out.' };
+				return { state: 'checking' };
 			}
 		},
 		profiles: {

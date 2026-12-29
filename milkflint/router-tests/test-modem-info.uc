@@ -67,6 +67,23 @@ assert(info.fresh(cached, '1-1:2', 69));
 assert(!info.fresh(cached, '1-1:3', 11));
 assert(!info.fresh(cached, '1-1:2', 70));
 assert(!info.fresh(cached, '1-1:2', 9));
+let attempts = 0;
+function ping() {
+	return ++attempts == 2;
+}
+const checked = info.checkInternet(null, '1-1:2', 10, ping);
+assert(checked.ok && attempts == 2);
+assert(info.checkInternet(checked, '1-1:2', 69, ping).ok && attempts == 2);
+assert(!info.checkInternet(checked, '1-1:2', 70, ping).ok && attempts == 4);
+assert(!info.checkInternet(checked, '1-1:3', 11, ping).ok && attempts == 6);
+assert(info.checkResult(checked, '1-1:2', 190).age == 180);
+assert(!info.checkResult(checked, '1-1:2', 191));
+assert(!info.checkResult(checked, '1-1:3', 11));
+assert(!info.checkResult(checked, '1-1:2', 9));
+const routes = 'usb0\t00000000\t00000000\t0001\t0\t0\t30\t00000000\n' +
+	'wan\t00000000\t00000000\t0001\t0\t0\t20\t00000000\n';
+assert(info.mainDevice(routes) == 'wan');
+assert(info.mainDevice(split(routes, '\n')[0]) == 'usb0');
 let plugged = true;
 const replies = {
 	'webserver/SesTokInfo': '<response><SesInfo>SessionID=abc</SesInfo></response>',

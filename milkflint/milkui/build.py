@@ -54,7 +54,7 @@ WORDS = [
 # Only for the firmware, or only for the display of the Flint 4.
 WITHOUT = {("features", "lcd-setup"), ("features", "apk-pins"), ("features", "startup", "init")}
 # Files of a feature that act by themselves: each is looked at before it goes on someone's router.
-ACTS = ("init", "uci-defaults", "uci-defaults-migrate", "uci-defaults-upgrade", "preinit", "upgrade.sh")
+ACTS = ("init", "uci-defaults", "uci-defaults-migrate", "uci-defaults-upgrade", "preinit", "upgrade.sh", "apk-hook")
 DEPENDS = """luci-base rpcd rpcd-mod-file rpcd-mod-iwinfo rpcd-mod-luci rpcd-mod-rpcsys rpcd-mod-ucode cgi-io
     uhttpd uhttpd-mod-ubus uhttpd-mod-ucode ucode ucode-mod-fs ucode-mod-uci ucode-mod-ubus ucode-mod-uloop
     ucode-mod-io ucode-mod-resolv ucode-mod-nl80211 ucode-mod-socket ucode-mod-rtnl""".split()
@@ -178,6 +178,7 @@ def lay_out(work: Path, dist: Path, address: str, public_key: str) -> Path:
             ("init", f"etc/init.d/milkui-{name}", 0o755),
             ("upgrade.sh", f"lib/upgrade/milkui-{name}.sh", 0o644),
             ("cgi", f"www/cgi-bin/milkui-{name}", 0o755),
+            ("apk-hook", f"lib/apk/commit_hooks.d/milkui-{name}", 0o755),
         ):
             if (folder / file).is_file():
                 put(folder / file, root / target, mode)
@@ -231,7 +232,7 @@ def problems(root: Path) -> list[str]:
         if name.startswith("etc/uci-defaults/") and name != "etc/uci-defaults/90-milkui":
             out.append(f"{name}: only first-start may act at the first start")
         # the switch on the side: no router of OpenWrt has a BTN_0 there, and it acts only when the page gave it a job
-        if data[:2] == b"#!" and name != "etc/rc.button/BTN_0" and not name.startswith(("etc/uci-defaults/", "etc/hotplug.d/", "usr/libexec/", "etc/init.d/", "www/cgi-bin/")):
+        if data[:2] == b"#!" and name != "etc/rc.button/BTN_0" and not name.startswith(("etc/uci-defaults/", "etc/hotplug.d/", "usr/libexec/", "etc/init.d/", "www/cgi-bin/", "lib/apk/commit_hooks.d/")):
             out.append(f"{name}: a script in an unusual place")
     for name in ("www/index.html", "www/cgi-bin/luci"):
         if (root / name).exists():
@@ -270,7 +271,10 @@ def make_source(out: Path, apk: str, key: Path, address: str, public_key: str) -
     text = (HERE / "files/install.sh").read_text()
     room = max(p.stat().st_size for p in packages) // 1024 * 2
     same_extras(text)
-    for name, value in {"SOURCE": address, "NEED": str(room), "KEY": public_key.strip()}.items():
+    # What it takes where nothing is compressed, with the packages that come with it: 6.7 MB on the ext4 of a PC
+    # for a package of 1.5 MB. The case "full" of tests/edge.py installs with just this much.
+    plain = room * 5 // 2
+    for name, value in {"SOURCE": address, "NEED_PLAIN": str(plain), "NEED": str(room), "KEY": public_key.strip()}.items():
         text = text.replace(f"@{name}@", value.replace("\n", "\n\t") if name == "KEY" else value)
     if left := re.search(r"@[A-Z]+@", text):
         fail(f"install.sh still has {left[0]}")
@@ -300,9 +304,15 @@ def pack(work: Path, root: Path, apk: str, out: Path, version: str) -> Path:
     start = '#!/bin/sh\n[ -s "${IPKG_INSTROOT}/lib/functions.sh" ] || exit 0\n. "${IPKG_INSTROOT}/lib/functions.sh"\nexport root="${IPKG_INSTROOT}" pkgname=milkui\n'
     # later, so that an install from a web page gets its answer first
     again = '[ -n "$root" ] || (sleep 2; /etc/init.d/uhttpd restart; killall -HUP rpcd) >/dev/null 2>&1 &\n'
+    # A power cut in the middle of an install or an update leaves files that apk takes for changes of the
+    # owner: it then puts the good ones next to them, as .apk-new, and LinkUI's services never start. These
+    # are LinkUI's own files. The settings, the key and the source stay as they are.
+    mend = "grep '^/etc/' /lib/apk/packages/milkui.list | grep -vE '^/etc/(config|apk|milkui)/' | while read -r file; do [ -f \"$file.apk-new\" ] && mv -f \"$file.apk-new\" \"$file\"; done\n"
+    # and once it is installed, the plug can go
+    again = "sync\n" + again
     scripts = {
-        "post-install": start + "add_group_and_user\ndefault_postinst\n" + again,
-        "post-upgrade": start.replace("#!/bin/sh\n", "#!/bin/sh\nexport PKG_UPGRADE=1\n") + "add_group_and_user\ndefault_postinst\n" + again,
+        "post-install": start + mend + "add_group_and_user\ndefault_postinst\n" + again,
+        "post-upgrade": start.replace("#!/bin/sh\n", "#!/bin/sh\nexport PKG_UPGRADE=1\n") + mend + "add_group_and_user\ndefault_postinst\n" + again,
         "pre-deinstall": start + "/usr/libexec/milkui/start-page remove\n/usr/libexec/milkui/firewall-log-rules remove\nrm -f /etc/sysctl.d/99-milkui-tuning.conf\ndefault_prerm\n",
         "post-deinstall": "#!/bin/sh\nrm -rf /tmp/milkui /root/milkui-* /usr/share/milkui/geoip\nrmdir /usr/share/milkui 2>/dev/null\n"
         # the timer of LuCI Access, and the two lines that fw4 took in from /usr/share/nftables.d

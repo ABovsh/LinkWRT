@@ -23,11 +23,14 @@ import { inAnySubnet, ipv4, localIpv4Subnets } from '@/lib/api/network';
 import type { Change } from '@/lib/api/uci';
 import { formatBytes } from '@/lib/format';
 import { errorMessage } from '@/lib/utils';
+import { ago } from '../wifi-scan/model';
+import type { Signal } from './api';
 import { ensureMwan3Running, loadConfigs, loadModem, loadSignal, type ModemData, type ModemDevice, pairIphone } from './api';
 import {
   deviceOf,
   draftFor,
   isDialled,
+  lineInUse,
   MODEM,
   type ModemDraft,
   type ModemProto,
@@ -89,24 +92,34 @@ function Reading({ label, children, note }: { label: string; children: ReactNode
   );
 }
 
-function MobileNetwork({ device }: { device: string }): ReactElement | null {
-  const { data } = usePoll(() => loadSignal(device), 10_000, device);
+function useSignal(device: string) {
+  const { data } = usePoll(() => loadSignal(device), 10_000, device, device !== '');
   const [now, setNow] = useState(() => Date.now());
   // usePoll keeps the last answer on error. Let it expire even if the next call hangs.
   useEffect(() => {
     if (data === undefined) return;
+    const next = [data.expires, data.checked + 180_000].filter((time) => time > now);
+    if (next.length === 0) return;
     const t = window.setTimeout(
       () => {
         setNow(Date.now());
       },
-      Math.max(0, data.expires - Date.now()),
+      Math.max(0, Math.min(...next) - Date.now()),
     );
     return () => {
       window.clearTimeout(t);
     };
-  }, [data]);
-  if (data === undefined || now >= data.expires) return null;
-  const { generation, network, dbm, sinr, operator, roaming, bytes, connected } = data.reading;
+  }, [data, now]);
+  if (data === undefined) return undefined;
+  return {
+    ...data,
+    reading: now < data.expires ? data.reading : undefined,
+    check: now < data.checked + 180_000 ? data.check : undefined,
+  };
+}
+
+function MobileNetwork({ reading }: { reading: NonNullable<Signal['reading']> }): ReactElement {
+  const { generation, network, dbm, sinr, operator, roaming, bytes, connected } = reading;
   const quality = typeof generation === 'string' ? signalQuality(generation, dbm) : undefined;
   const tip = signalTip(generation, quality);
   const bars = { Strong: -55, Good: -60, Fair: -70, Weak: -78 };
@@ -139,7 +152,7 @@ function MobileNetwork({ device }: { device: string }): ReactElement | null {
       </dl>
       {connected === false && <p className="text-xs text-muted-foreground">No active data session</p>}
       {tip !== undefined && (
-        <Note tone="warning" icon={<TriangleAlertIcon />} title="The backup may be slow">
+        <Note tone="warning" icon={<TriangleAlertIcon />} title="The modem may be slow">
           {tip}
         </Note>
       )}
@@ -152,6 +165,7 @@ function savedState(
   data: ModemData,
   saved: ModemDraft,
   present: boolean,
+  signal: Signal | undefined,
 ): { badge: ReactElement; detail: string; clash: string | undefined } {
   const uplink = data.interfaces.find((i) => i.interface === uplinkOf(saved.proto));
   const parent = data.interfaces.find((i) => i.interface === MODEM);
@@ -170,7 +184,15 @@ function savedState(
     return { badge: <Badge variant="warning">Not plugged in</Badge>, detail: `It connects when you plug it in. ${role}`, clash };
   }
   if (uplink?.up === true) {
-    return { badge: <Badge variant="success">Ready</Badge>, detail: `Address ${ipv4(uplink) ?? '—'}. ${role}`, clash };
+    const check = signal?.check;
+    const checked = check ? `Checked ${ago(check.age)}.` : 'Internet not checked recently.';
+    if (lineInUse(data.configs.mwan3, data.policies?.policies.ipv4, signal?.main === true))
+      return { badge: <Badge variant="info">In use</Badge>, detail: `This is the main connection now. ${checked}`, clash };
+    if (!check)
+      return { badge: <Badge variant="secondary">Not checked</Badge>, detail: `Address ${ipv4(uplink) ?? '—'}. ${role}`, clash };
+    if (!check.ok) return { badge: <Badge variant="warning">No internet</Badge>, detail: checked, clash };
+    const detail = `Internet through it works, checked ${ago(check.age)}. ${role}`;
+    return { badge: <Badge variant="success">Ready</Badge>, detail, clash };
   }
   const error = modemError(parent?.errors?.[0]?.code);
   return error === undefined
@@ -224,7 +246,8 @@ export function UsbModemCard({ busy = false, onChanged }: { busy?: boolean; onCh
   const devices = data?.status.devices ?? [];
   const current = saved === undefined ? undefined : devices.find((d) => d.proto === saved.proto && deviceOf(d) === saved.device);
   const others = devices.filter((d) => d !== current);
-  const live = data === undefined || saved === undefined ? undefined : savedState(data, saved, current !== undefined);
+  const signal = useSignal(current?.netdev ?? '');
+  const live = data === undefined || saved === undefined ? undefined : savedState(data, saved, current !== undefined, signal);
 
   return (
     <>
@@ -268,7 +291,7 @@ export function UsbModemCard({ busy = false, onChanged }: { busy?: boolean; onCh
                       </Button>
                     </Row>
                   )}
-                  {current?.proto === 'dhcp' && current.usb_id.startsWith('12d1:') && <MobileNetwork device={current.netdev} />}
+                  {signal?.reading !== undefined && <MobileNetwork reading={signal.reading} />}
                   {others.map((d) => {
                     const user = usedBy(data.configs.network, d);
                     return (

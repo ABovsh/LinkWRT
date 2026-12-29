@@ -32,6 +32,30 @@ function replyWith(reply: unknown, save: (sent: Record<string, unknown>) => unkn
 const tunnel = { ...blankForm({ sqm: false, wanRates: undefined }), endpointHost: 'vpn.example' };
 const empty = { active: null, profiles: [] };
 
+test('Check sends only the saved id, then asks for this run until the answer arrives', async () => {
+  const calls: unknown[] = [];
+  globalThis.fetch = (_input, init) => {
+    const body: unknown = JSON.parse(typeof init?.body === 'string' ? init.body : 'null');
+    const { id, params } = request.parse(Array.isArray(body) ? body[0] : body);
+    calls.push(params.slice(1));
+    const answer =
+      calls.length === 1 ? { at: '42-1' } : calls.length === 2 ? { state: 'checking' } : { state: 'ready', device: 'wan0' };
+    return Promise.resolve(Response.json([{ jsonrpc: '2.0', id, result: [0, answer] }]));
+  };
+  assert.deepEqual(await api.checkProfile('spare'), { state: 'ready', device: 'wan0' });
+  assert.deepEqual(calls, [
+    ['milkflint.vpn', 'check', { id: 'spare' }],
+    ['milkflint.vpn', 'check_result', { at: '42-1' }],
+    ['milkflint.vpn', 'check_result', { at: '42-1' }],
+  ]);
+});
+
+test('a refused check gives the reason without polling or saving', async () => {
+  const calls = replyWith({ state: 'error', reason: 'Already in use.' });
+  assert.deepEqual(await api.checkProfile('duplicate'), { state: 'error', reason: 'Already in use.' });
+  assert.deepEqual(calls, ['check']);
+});
+
 for (const [reason, reply] of [
   ['rpcd restarted', new Error('offline')],
   ['unreadable file', { error: 'read' }],

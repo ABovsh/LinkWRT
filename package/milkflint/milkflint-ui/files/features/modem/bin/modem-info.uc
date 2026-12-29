@@ -78,17 +78,42 @@ function identity(device) {
 	if (!match(device ?? '', /^[a-zA-Z0-9_-]{1,15}$/s))
 		return null;
 	const dev = `/sys/class/net/${device}/device`;
-	if (!match(readlink(`${dev}/driver`) ?? '', /\/(cdc_ether|rndis_host|cdc_ncm)$/s))
-		return null;
 	const path = realpath(`${dev}/..`);
-	if (!path || trim(readfile(`${path}/idVendor`) ?? '') != '12d1')
+	if (!path)
 		return null;
 	const number = trim(readfile(`${path}/devnum`) ?? '');
 	return match(number, /^[0-9]+$/s) ? `${path}:${number}` : null;
 }
 
+function hilink(device) {
+	const dev = `/sys/class/net/${device}/device`;
+	return match(readlink(`${dev}/driver`) ?? '', /\/(cdc_ether|rndis_host|cdc_ncm)$/s) &&
+		trim(readfile(`${dev}/../idVendor`) ?? '') == '12d1';
+}
+
 export function fresh(cached, id, now) {
 	return id && cached?.id == id && cached.time <= now && now - cached.time < 60;
+};
+
+export function mainDevice(routes) {
+	let best = null;
+	for (let line in split(routes, '\n')) {
+		const f = split(line, '\t');
+		if (f[1] == '00000000' && f[7] == '00000000' && (hex(f[3]) & 1) && (!best || +f[6] < +best[6]))
+			best = f;
+	}
+	return best?.[0];
+};
+
+export function checkInternet(previous, id, now, ping) {
+	if (fresh(previous, id, now))
+		return previous;
+	return { id, time: now, ok: ping('1.1.1.1') || ping('9.9.9.9') };
+};
+
+export function checkResult(check, id, now) {
+	const age = now - check?.time;
+	return check?.id == id && age >= 0 && age <= 180 ? { age, ok: check.ok } : null;
 };
 
 function cache() {
@@ -103,9 +128,11 @@ export function query(device) {
 	const cached = cache();
 	const now = clock(true)[0];
 	const age = now - cached?.time;
-	if (!fresh(cached, id, now) || age >= 15)
-		system(`/usr/libexec/milkflint/limit 10 ucode -e 'import { run } from "/usr/libexec/milkflint/modem-info.uc"; run(ARGV[0]);' ${device} </dev/null >/dev/null 2>&1 &`);
-	return fresh(cached, id, now) ? { age, reading: cached.reading } : {};
+	if (!fresh(cached.check, id, now) || (hilink(device) && (!fresh(cached, id, now) || age >= 15)))
+		system(`/usr/libexec/milkflint/limit 16 ucode -e 'import { run } from "/usr/libexec/milkflint/modem-info.uc"; run(ARGV[0]);' ${device} </dev/null >/dev/null 2>&1 &`);
+	const main = mainDevice(readfile('/proc/net/route') ?? '') == device;
+	const check = checkResult(cached.check, id, now);
+	return fresh(cached, id, now) ? { main, check, age, reading: cached.reading } : { main, check };
 };
 
 function request(device, ip, path, cookie) {
@@ -138,21 +165,31 @@ export function run(device) {
 	const lock = open(FILE + '.lock', 'w', 0o600);
 	if (!lock?.lock('xn'))
 		return;
+	const driver = readlink(`/sys/class/net/${device}/device/driver`) ?? '';
+	const line = match(driver, /\/(qmi_wwan|cdc_mbim)$/s) ? 'modem_4' : 'modem';
 	function target() {
 		const id = identity(device);
 		if (!id)
 			return null;
-		const p = popen('ubus call network.interface.modem status');
+		const p = popen(`ubus call network.interface.${line} status`);
 		const state = p?.read(LIMIT);
 		if (p?.close() != 0)
 			return null;
-		const ip = gateway(json(state), device);
-		return ip ? { id, gateway: ip } : null;
+		const live = json(state);
+		if (!live.up || live.l3_device != device)
+			return null;
+		return { id, gateway: hilink(device) ? gateway(live, device) : null };
 	}
-	const info = collect(target, (path, cookie, ip) => request(device, ip, path, cookie));
-	if (info) {
+	const start = target();
+	if (start) {
+		const cached = cache();
+		const check = checkInternet(cached.check, start.id, clock(true)[0],
+			(ip) => system(`ping -4 -n -I ${device} -c 1 -s 0 -W 3 ${ip} >/dev/null 2>&1`) == 0);
+		if (target()?.id != start.id)
+			return;
+		const info = start.gateway && collect(target, (path, cookie, ip) => request(device, ip, path, cookie));
+		const data = sprintf('%J', { ...(info || cached), check });
 		const out = open(FILE + '.new', 'w', 0o600);
-		const data = sprintf('%J', info);
 		const written = out?.write(data);
 		if (out?.close() && written == length(data))
 			rename(FILE + '.new', FILE);

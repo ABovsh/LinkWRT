@@ -23,6 +23,7 @@ cp "$files/features/sqm/uci-defaults" "$root/libexec/sqm-uci-defaults"
 cp "$files/features/mwan3/uci-defaults" "$root/libexec/mwan3-uci-defaults"
 cp "$files/features/dynamic-dns/uci-defaults" "$root/libexec/ddns-uci-defaults"
 cp "$files/features/controls/init" "$root/libexec/controls-init"
+cp "$files/features/packages/apk-hook" "$root/libexec/packages-apk-hook"
 # On an older OpenWrt they are LinkUI, whose build does this too.
 if [ -n "${OPENWRT:-}" ]; then
 	cp "$here/../milkui/files/older-ucode.uc" "$root/libexec/"
