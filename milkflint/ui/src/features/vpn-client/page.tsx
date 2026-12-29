@@ -8,6 +8,7 @@ import {
   ArrowDownIcon,
   ArrowUpIcon,
   ChevronDownIcon,
+  EllipsisIcon,
   EyeIcon,
   EyeOffIcon,
   FileUpIcon,
@@ -18,11 +19,23 @@ import {
   Undo2Icon,
   XIcon,
 } from 'lucide-react';
-import { Fragment, type ReactElement, type ReactNode, useCallback, useId, useRef, useState } from 'react';
+import {
+  type ComponentProps,
+  createContext,
+  Fragment,
+  type ReactElement,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { ApplyStatus } from '@/components/apply-status';
 import { CardHeading } from '@/components/card-heading';
 import { explain } from '@/components/explain';
 import { Field } from '@/components/field';
+import { useDismiss } from '@/components/layout/dismiss';
 import { PageHeader } from '@/components/layout/page-header';
 import { Note } from '@/components/note';
 import { FormSkeleton, LoadError } from '@/components/page-states';
@@ -82,7 +95,7 @@ import {
   renameProfile,
   upsertProfile,
 } from './profiles';
-import { saveAndApplyProfiles } from './profiles-api';
+import { checkProfile, type ProfileCheck, saveAndApplyProfiles } from './profiles-api';
 import { CLIENT, CLIENT_BYPASS4, CLIENT_BYPASS_DHCP, CLIENT_META, CLIENT_PEER, CLIENT_TABLE } from './sections';
 
 function ImportDialog({
@@ -598,6 +611,70 @@ function ServerFields({
 
 const SERVER_ERRORS = ['disguise', 'host', 'port', 'public', 'private', 'psk', 'addresses', 'mtu'];
 
+function checkBadge(answer: ProfileCheck | undefined): ReactElement {
+  if (answer === undefined) return <Badge variant="secondary">Checking…</Badge>;
+  if (answer.state === 'error') return <Badge variant="warning">Couldn’t check. {answer.reason}</Badge>;
+  if (answer.state === 'dns') return <Badge variant="warning">Server name not found</Badge>;
+  const label = { ready: 'Ready', silent: 'Not answering', blocked: 'Answers, but no traffic' }[answer.state];
+  return (
+    <Badge variant={answer.state === 'ready' ? 'secondary' : 'warning'}>
+      {label} · {answer.device}
+    </Badge>
+  );
+}
+
+const CloseMenu = createContext<() => void>(() => undefined);
+
+function MenuItem({ onClick, ...props }: ComponentProps<typeof Button>): ReactElement {
+  const close = useContext(CloseMenu);
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      {...props}
+      onClick={(event) => {
+        close();
+        onClick?.(event);
+      }}
+    />
+  );
+}
+
+function ProfileMenu({ name, children }: { name: string; children: ReactNode }): ReactElement {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  useDismiss(open, setOpen, root);
+  return (
+    <div ref={root} className="relative">
+      <Button
+        ref={button}
+        variant="ghost"
+        size="sm"
+        aria-label={name}
+        aria-expanded={open}
+        onClick={() => {
+          setOpen(!open);
+        }}
+      >
+        <EllipsisIcon />
+      </Button>
+      {open && (
+        <div className="absolute top-full right-0 z-50 flex flex-col rounded-lg border bg-popover p-1 shadow-lg">
+          <CloseMenu
+            value={() => {
+              button.current?.focus();
+              setOpen(false);
+            }}
+          >
+            {children}
+          </CloseMenu>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function VpnClientPage(): ReactElement {
   const { data, error, loading, reload } = useLoad(loadClient);
   const [edit, setEdit] = useState<ClientForm>();
@@ -611,7 +688,15 @@ export function VpnClientPage(): ReactElement {
   const renew = useRef(false);
   const restartBanip = useRef(false);
   const [profileError, setProfileError] = useState<string>();
+  const [checks, setChecks] = useState<Map<string, ProfileCheck | undefined>>(new Map());
+  const checking = [...checks.values()].includes(undefined);
+  const check = async (id: string): Promise<void> => {
+    setChecks((previous) => new Map(previous).set(id, undefined));
+    const result = await checkProfile(id).catch((): ProfileCheck => ({ state: 'error', reason: 'Couldn’t reach the router.' }));
+    setChecks((previous) => new Map(previous).set(id, result));
+  };
   const onApplied = useCallback(() => {
+    setChecks(new Map());
     setEdit(undefined);
     setProfilesEdit(undefined);
     setImported(undefined);
@@ -872,6 +957,7 @@ export function VpnClientPage(): ReactElement {
                                   <div className="flex flex-wrap items-center gap-2">
                                     <span className="font-medium">{p.name}</span>
                                     {active && <Badge variant="success">Active</Badge>}
+                                    {!dirty && checks.has(p.id) && <span role="status">{checkBadge(checks.get(p.id))}</span>}
                                   </div>
                                   <p className="truncate font-mono text-xs text-muted-foreground">
                                     {p.endpointHost === '' ? 'No server yet' : `${p.endpointHost}:${p.endpointPort}`}
@@ -892,32 +978,40 @@ export function VpnClientPage(): ReactElement {
                                       Activate
                                     </Button>
                                   )}
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => {
-                                      setRenameId(p.id);
-                                      setRenameValue(p.name);
-                                    }}
-                                  >
-                                    Rename
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="text-destructive hover:bg-destructive-subtle hover:text-destructive"
-                                    disabled={profiles.profiles.length <= 1 && active}
-                                    onClick={() => {
-                                      const next = deleteProfile(profiles, p.id);
-                                      setProfiles(next);
-                                      const nextActive = next.profiles.find((x) => x.id === next.active);
-                                      if (nextActive !== undefined && p.id === profiles.active)
-                                        setEdit(applyProfile(form, nextActive));
-                                    }}
-                                  >
-                                    <Trash2Icon />
-                                    Delete
-                                  </Button>
+                                  <ProfileMenu name={p.name}>
+                                    {status?.client?.can_check === true && !active && !isDisguised(p.disguise) && (
+                                      <MenuItem
+                                        disabled={dirty || checking}
+                                        onClick={() => {
+                                          void check(p.id);
+                                        }}
+                                      >
+                                        Check
+                                      </MenuItem>
+                                    )}
+                                    <MenuItem
+                                      onClick={() => {
+                                        setRenameId(p.id);
+                                        setRenameValue(p.name);
+                                      }}
+                                    >
+                                      Rename
+                                    </MenuItem>
+                                    <MenuItem
+                                      className="text-destructive hover:bg-destructive-subtle hover:text-destructive"
+                                      disabled={profiles.profiles.length <= 1 && active}
+                                      onClick={() => {
+                                        const next = deleteProfile(profiles, p.id);
+                                        setProfiles(next);
+                                        const nextActive = next.profiles.find((x) => x.id === next.active);
+                                        if (nextActive !== undefined && p.id === profiles.active)
+                                          setEdit(applyProfile(form, nextActive));
+                                      }}
+                                    >
+                                      <Trash2Icon />
+                                      Delete
+                                    </MenuItem>
+                                  </ProfileMenu>
                                 </div>
                               </li>
                             );
