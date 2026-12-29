@@ -1,8 +1,10 @@
 // banIP after a run that was cut off (banip/bin/banip.uc half_loaded, banip-action): its table is
-// there, and not all of its lists. The nft here is a small one of our own. Run by run-plugins.sh.
+// there, and not all of its lists. And with an internet line that was switched off after banIP
+// found it (banip-sync): it must forget that line, or it does not start. The nft here is a small one of our own. Run by run-plugins.sh.
 'use strict';
 
 import { access, chmod, mkdir, unlink, writefile } from 'fs';
+import { cursor } from 'uci';
 import { half_loaded } from '/usr/libexec/milkflint/banip.uc';
 
 const DIR = '/tmp/banip-test';
@@ -50,6 +52,45 @@ const start = () => {
 check(start(), 'a start repairs it');
 has('_reject', 'allowlist.v4', 'blocklist.v4');
 check(!start(), 'and downloads nothing when all is there');
+
+// an internet line that is off: LinkWRT issue 2
+for (let f in [ '/usr/bin/banip-service.sh', '/usr/bin/gawk' ])
+	if (!access(f)) {
+		writefile(f, '#!/bin/sh\n');
+		chmod(f, 0o755);
+	}
+system('mkdir -p /etc/banip');
+// what banIP remembers after a sync with these settings
+function sync(commands) {
+	system(`touch /etc/config/network /etc/config/milkflint
+		for s in wan wan6 pppoe; do uci -q delete network.$s; done
+		for s in wan wan6 pppoe; do uci set network.$s=interface; done
+		uci -q delete banip.global.ban_ifv4; uci -q delete banip.global.ban_ifv6
+		uci set banip.global.ban_autodetect=1
+		uci add_list banip.global.ban_ifv4=wan; uci set banip.global.ban_protov4=1
+		uci add_list banip.global.ban_ifv6=wan6; uci set banip.global.ban_protov6=1
+		${commands}
+		uci commit; rm -f ${DIR}/ran
+		/usr/libexec/milkflint/banip-sync all > /dev/null 2>&1; sleep 1`);
+	const c = cursor();
+	const of = (o) => c.get('banip', 'global', o);
+	const v4 = of('ban_ifv4'), v6 = of('ban_ifv6');
+	return `${v4 ? join(' ', v4) : '-'} ${of('ban_protov4')} ${v6 ? join(' ', v6) : '-'} ${of('ban_protov6')}`;
+}
+function remembers(commands, want, name) {
+	const got = sync(commands);
+	check(got == want, `${name}${got == want ? '' : `: ${got}, not ${want}`}`);
+}
+has();
+remembers('', 'wan 1 wan6 1', 'lines that are on stay');
+remembers('uci set network.wan6.disabled=0', 'wan 1 wan6 1', 'also after IPv6 was off and on again');
+remembers('uci set network.wan6.disabled=1', 'wan 1 - 0', 'IPv6 that is off is forgotten');
+check(access(`${DIR}/ran`) == true, 'and banIP starts');
+remembers('uci delete network.wan6', 'wan 1 - 0', 'and so is one that was deleted');
+const PPPOE = 'uci delete banip.global.ban_ifv6; uci add_list banip.global.ban_ifv6=pppoe_6;';
+remembers(PPPOE, 'wan 1 pppoe_6 1', 'the IPv6 part of a PPPoE line stays');
+remembers(`${PPPOE} uci set network.pppoe.ipv6=0`, 'wan 1 - 0', 'and is forgotten when its IPv6 is off');
+remembers('uci set network.wan6.disabled=1; uci set banip.global.ban_autodetect=0', 'wan 1 wan6 1', 'lines that you chose yourself stay');
 
 system(`rm -rf ${DIR} /etc/init.d/banip /usr/sbin/nft`);
 exit(bad ? 1 : 0);

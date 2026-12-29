@@ -642,6 +642,18 @@ export function running() {
 	return ubus_call('service', 'list', { name: 'banip' })?.banip?.instances?.['banip-service']?.running == true;
 };
 
+// is an internet line switched off in the settings, or not there any more? Only the
+// settings say so: a line that is down for a moment stays. `wan_6` is the IPv6 part
+// that netifd itself makes of a line such as PPPoE, and is not in the settings.
+export function line_gone(c, name) {
+	if (c.get('network', name) != null)
+		return c.get('network', name, 'disabled') == '1';
+	const part = match(name, /^(.+)_([46])$/s);
+	if (!part || c.get('network', part[1]) == null)
+		return true;
+	return c.get('network', part[1], 'disabled') == '1' || (part[2] == '6' && c.get('network', part[1], 'ipv6') == '0');
+};
+
 // the table's sets: [ { name, type } ] (the set types: ipv4_addr, ipv6_addr, or concatenations)
 export function sets() {
 	const out = [];
