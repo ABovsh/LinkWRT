@@ -17,6 +17,7 @@ the overlay that most routers have (squash), a small MIPS router, or an ARM one.
           no, an update, a wrong key, an upgrade of OpenWrt (x86) after which LinkUI comes back
   extras  the second question of the installer: all that fits is installed and off, and what the owner
           had already stays as it is. It needs the internet
+  works   each of the extras is turned on as its page does it, and does its work, also after a restart
 """
 
 from __future__ import annotations
@@ -243,6 +244,23 @@ class Router:
         self.sh(f"i=0; q=0; while [ $i -lt 240 ] && [ $q -lt 8 ]; do if ps w | grep -q '{busy}'; then q=0; else q=$((q+1)); fi; sleep 1; i=$((i+1)); done")
         self.sh("i=0; while [ -x /etc/init.d/banip ] && [ $i -lt 60 ] && ! /etc/init.d/banip status 2>/dev/null | grep -q 'status.*active'; do sleep 1; i=$((i+1)); done; [ ! -x /etc/init.d/banip ] || sleep 8")
 
+    def grow(self, megabytes: int) -> None:
+        """A bigger disk for the PC, so that every extra fits, and memory for all of them at once."""
+        self.memory = 768
+        with self.disk.open("r+b") as disk:
+            disk.truncate(self.disk.stat().st_size + megabytes * 1048576)
+        subprocess.run(["/usr/sbin/sfdisk", "-q", "--no-reread", "-N", "2", self.disk], input=", +", text=True, check=True)
+        table = json.loads(subprocess.run(["/usr/sbin/sfdisk", "-J", self.disk], check=True, capture_output=True, text=True).stdout)
+        start = table["partitiontable"]["partitions"][1]["start"]
+        size = table["partitiontable"]["partitions"][1]["size"] * 512
+        root = self.work / "root.img"
+        subprocess.run(["dd", f"if={self.disk}", f"of={root}", "bs=512", f"skip={start}", "status=none"], check=True)
+        os.truncate(root, size)
+        subprocess.run(["/usr/sbin/e2fsck", "-fy", root], capture_output=True, check=False)
+        subprocess.run(["/usr/sbin/resize2fs", root], capture_output=True, check=True)
+        subprocess.run(["dd", f"if={root}", f"of={self.disk}", "bs=512", f"seek={start}", "conv=notrunc", "status=none"], check=True)
+        root.unlink()
+
     def restart(self) -> None:
         before = self.sh("cat /proc/sys/kernel/random/boot_id")
         self.sh("sync; reboot")
@@ -463,10 +481,10 @@ class Source:
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
 
-def answer_in_terminal(router: Router, run: str, answers: str, command_line: str = "", leave: bool = False, seconds: int = 170) -> str:
+def answer_in_terminal(router: Router, run: str, answers: str | list[str], command_line: str = "", leave: bool = False, seconds: int = 170) -> str:
     """The installer in a terminal, with a person who types these answers."""
     command = ["ssh", "-tt", "-q", "-p", str(router.ssh_port), "-i", router.key, "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null", "root@127.0.0.1", command_line or run]
-    talk = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    talk = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env={**os.environ, "TERM": "xterm-256color"})
     time.sleep(6 * router.slow)
     for answer in answers:
         talk.stdin.write(answer.encode() + b"\r")
@@ -482,7 +500,12 @@ def answer_in_terminal(router: Router, run: str, answers: str, command_line: str
     # the terminal stays open until the end
     limit = threading.Timer(seconds * router.slow, talk.kill)
     limit.start()
-    out = talk.stdout.read().decode("utf8", "replace")
+    shown = talk.stdout.read().decode("utf8", "replace")
+    if "LINKUI_SHOW" in os.environ:
+        Path(os.environ["LINKUI_SHOW"]).write_text(shown)
+    # without the colours, and of a line that was drawn again only its last text
+    out = re.sub(r"\x1b\[[0-9;]*[mK]", "", shown).replace("\r\n", "\n")
+    out = "\n".join(line.rsplit("\r", 1)[-1] for line in out.split("\n"))
     limit.cancel()
     talk.wait()
     return out
@@ -527,7 +550,8 @@ def install(router: Router, folder: Path, images: Path) -> None:
     # as a person does it: the line of the README in a terminal, a wrong answer, and then 2 and 2
     ask = partial(answer_in_terminal, router, run)
 
-    out = ask("722")
+    out = ask("723")
+    check("each text has a line of its own", all(re.search(rf"^{line}", out, re.M) for line in ("  Memory  ", "  Free room  ", "     LuCI stays on", "Done")) and max(map(len, out.splitlines())) < 110, out[:1500])
     check("the questions, a wrong answer, and next to LuCI", "Type 1 or 2" in out and "the extras too" in out and "Installing the extras" not in out and "Done." in out and "/milkui/" in out, out[-1200:])
     time.sleep(5 * router.slow)
     router.settle()
@@ -537,11 +561,11 @@ def install(router: Router, folder: Path, images: Path) -> None:
     out = router.sh("apk del milkui 2>&1; echo status $?; ls /etc/apk/keys/milkui.pem /etc/apk/repositories.d/milkui.list /etc/init.d/milkui-back /etc/rc.d/*milkui* 2>/dev/null; rm -rf /etc/config/milkui", seconds=60)
     check("removed, with its source and key", out.endswith("status 0"), out[-500:])
 
-    ask("22", leave=True)
+    ask("23", leave=True)
     start_pages(router, "luci", "the terminal was closed in the middle")
     router.sh("apk del milkui; rm -rf /etc/config/milkui", seconds=60)
 
-    out = ask("12", f"{line} | sh")
+    out = ask("13", f"{line} | sh")
     check("also with the script as the input, and in the place of LuCI", "Done." in out, out[-1200:])
     time.sleep(5 * router.slow)
     start_pages(router, "milkui", "installed in the place of LuCI")
@@ -591,9 +615,21 @@ def install(router: Router, folder: Path, images: Path) -> None:
         same("and the router is as it was", before, router.state(), True)
 
 
+def all_off(router: Router, text: str) -> None:
+    on = router.sh("""for s in mwan3 miniupnpd nlbwmon dnsproxy adguardhome tailscale banip; do
+        [ -x /etc/init.d/$s ] || continue
+        [ $s = miniupnpd ] && [ "$(uci -q get upnpd.config.enabled)" = 1 ] && continue
+        /etc/init.d/$s enabled && echo "$s starts with the router"
+    done
+    for p in nlbwmon dnsproxy AdGuardHome tailscaled mwan3track; do pidof $p >/dev/null && echo "$p runs"; done
+    uci -q show sqm | grep "enabled='1'"; uci -q show ddns | grep "enabled='1'"; uci -q get banip.global.ban_enabled | grep 1; true""")
+    check(text, on == "", on)
+
+
 def extras(router: Router, folder: Path) -> None:
     """The second question: everything that fits, and nothing of it changes the network by itself."""
     source = Source(folder)
+    source.first = False
     # an owner with a program of their own: it stays as they have it. Needs the packages of OpenWrt.
     mine = router.sh("apk --wait 60 update >/dev/null 2>&1; apk add miniupnpd-nftables 2>&1 | tail -2; uci set upnpd.config.enabled=1; uci commit upnpd; /etc/init.d/miniupnpd enable; /etc/init.d/miniupnpd restart; sleep 2; pidof miniupnpd >/dev/null; echo status $?", seconds=170)
     check("the owner has a program already", "status 0" in mine, mine)
@@ -602,16 +638,15 @@ def extras(router: Router, folder: Path) -> None:
     before = router.state()
     out = answer_in_terminal(router, f'sh -c "$(wget -qO- {source.address}/install.sh)"', "21", seconds=900)
     print("   " + "\n   ".join(out.splitlines()[-22:]))
-    offered = out[out.find("the extras too"):out.find("2  No, only")]
-    check("the extras are offered with their room, without what is there", "Smart Queue" in offered and "MB free" in offered and "banIP" in offered and "UPnP" not in offered, offered)
+    offered = out[out.find("the extras too"):out.find("3  Only LinkUI")]
+    check("the extras are offered with their room, without what is there", "Smart Queue" in offered and "MB more" in offered and "banIP" in offered and "UPnP" not in offered, offered)
     check("all of them are installed", "Done." in out and "all of them are OFF" in out and "not now" not in out and "no room left" not in out, out[-900:])
     there = router.sh("apk info 2>/dev/null").splitlines()
     for name in ("nlbwmon", "banip", "ddns-scripts", "ddns-scripts-cloudflare", "mwan3", "sqm-scripts", "miniupnpd-nftables", "kmod-wireguard", "wireguard-tools"):
         check(f"{name} is there", name in there)
     for page, package in (("Encrypted DNS", "dnsproxy"), ("AdGuard Home", "adguardhome"), ("Tailscale", "tailscale")):
         check(f"{page}: installed, or said that it has no room", (package in there) != (page in out[out.rfind("room for:"):] and "room for:" in out), out[-600:])
-    on = router.sh("for s in mwan3 nlbwmon dnsproxy adguardhome tailscale banip; do [ -x /etc/init.d/$s ] && { /etc/init.d/$s enabled && echo $s starts; }; done; ps w | grep -E '[n]lbwmon|[d]nsproxy|[A]dGuardHome|[t]ailscaled|[m]wan3|[b]anip'; uci -q show sqm | grep \"enabled='1'\"; true")
-    check("all of them are off", on == "", on)
+    all_off(router, "all of them are off")
     check("the owner's own program is as it was", router.sh("uci -q get upnpd.config.enabled; /etc/init.d/miniupnpd enabled && pidof miniupnpd >/dev/null && echo on") == "1\non")
     free = int(router.sh("df -k /etc | awk 'END { print $(NF-2) }'"))
     check("there is room left on the router", free >= 7000, f"{free} KB")
@@ -622,8 +657,56 @@ def extras(router: Router, folder: Path) -> None:
     check("the DNS of the router answers as before", router.sh("nslookup downloads.openwrt.org 127.0.0.1 >/dev/null 2>&1 && echo yes") == "yes")
     router.restart()
     router.settle()
-    check("after a restart they are still off", (again := router.sh("ps w | grep -E '[n]lbwmon|[d]nsproxy|[A]dGuardHome|[t]ailscaled|[m]wan3|[b]anip'; true")) == "", again)
+    all_off(router, "after a restart they are still off")
     start_pages(router, "luci", "with the extras")
+
+    # single ones: 1 and 2 on, 2 off again, and nothing else comes
+    router.sh("apk del milkui nlbwmon ddns-scripts ddns-scripts-cloudflare ddns-scripts-noip mwan3; rm -r /etc/config/milkui", seconds=90)
+    out = answer_in_terminal(router, f'sh -c "$(wget -qO- {source.address}/install.sh)"', ["2", "2", "1 2", "2", ""], seconds=500)
+    print("   " + "\n   ".join(out.splitlines()[-40:]))
+    there = router.sh("apk info 2>/dev/null").splitlines()
+    check("only the one that was chosen", "Done." in out and "nlbwmon" in there and "ddns-scripts" not in there and "mwan3" not in there, out[-900:])
+    all_off(router, "and it is off")
+
+
+# Pages whose program comes with their Install button, and what stands on it. Turned on as the page does it.
+WORKS = ("adguardhome", "content-filtering", "dns", "banip", "sqm", "mwan3", "upnp", "vpn-client", "statistics", "device-control", "clients")
+
+
+def works(router: Router, folder: Path) -> None:
+    """What the extras bring does its work when it is turned on: the page tests of the firmware, with its
+    pretend internet, a VPN server there, and two devices at home. It needs the internet."""
+    source = Source(folder)
+    source.first = False
+    out = router.sh(f'sh -c "$(wget -qO- {source.address}/install.sh)" sh replace all </dev/null 2>&1; echo status $?', seconds=900)
+    check("LinkUI with everything", "status 0" in out and "not now" not in out and "room" not in out.lower().replace("mb free", ""), out[-1500:])
+    all_off(router, "everything is off")
+    # what the pretend internet is made of
+    out = router.sh("apk --wait 60 add ip-full kmod-veth curl coreutils-sleep 2>&1 | tail -3; modprobe veth; ip link add t0 type veth peer name t1 && ip link del t0; echo status $?", seconds=200)
+    check("the pretend internet can be made", "status 0" in out, out)
+    source_folder = ROOT / "milkflint/vm-tests/vm"
+
+    def scripts() -> None:
+        # /tmp is empty after a restart
+        router.sh("mkdir -p /tmp/vm/features")
+        for name in ("lib.sh", "network.sh", "run.sh"):
+            router.sh(f"cat >/tmp/vm/{name}", build.rename((source_folder / name).read_bytes()))
+        for name in WORKS:
+            router.sh(f"cat >/tmp/vm/features/{name}.sh", build.rename((source_folder / "features" / f"{name}.sh").read_bytes()))
+
+    scripts()
+    for step, seconds in (("setup", 200), ("on", 400)):
+        out = router.sh(f"sh /tmp/vm/run.sh {step} </dev/null 2>&1; echo status $?", seconds=seconds)
+        print("   " + out.replace("\n", "\n   "))
+        check(f"turned on ({step})", "status 0" in out and "not ok" not in out)
+    router.restart()
+    router.settle()
+    scripts()
+    out = router.sh("sh /tmp/vm/run.sh check </dev/null 2>&1; echo status $?", seconds=1500)
+    print("   " + out.replace("\n", "\n   "))
+    for name in WORKS:
+        mine = [line for line in out.splitlines() if re.match(rf"(not )?ok - {re.escape(name)}: ", line)]
+        check(f"{name} works after a restart ({len(mine)})", bool(mine) and not any(line.startswith("not") for line in mine), "\n    ".join(line for line in mine if line.startswith("not")) or "no answer")
 
 
 def live(router: Router) -> None:
@@ -647,7 +730,7 @@ def main() -> None:
     parser.add_argument("apk", type=Path, help="a package; for install the folder of a source; for live anything")
     parser.add_argument("next", type=Path, nargs="?")
     parser.add_argument("--machine", choices=MACHINES, default="x86")
-    parser.add_argument("--part", choices=("guest", "owner", "pages", "wifi", "radios", "ap", "install", "extras", "live"), default="guest")
+    parser.add_argument("--part", choices=("guest", "owner", "pages", "wifi", "radios", "ap", "install", "extras", "works", "live"), default="guest")
     parser.add_argument("--images", type=Path, default=HERE / "images")
     options = parser.parse_args()
     # stopped from outside: the machine goes too
@@ -655,6 +738,8 @@ def main() -> None:
     fetch(options.machine, options.images)
     with tempfile.TemporaryDirectory(prefix="milkui-vm-") as folder:
         router = Router(options.machine, options.images, Path(folder))
+        if options.part == "works":
+            router.grow(400)
         try:
             router.start()
             router.first_setup()
@@ -663,6 +748,8 @@ def main() -> None:
                 install(router, options.apk, options.images)
             elif options.part == "extras":
                 extras(router, options.apk)
+            elif options.part == "works":
+                works(router, options.apk)
             elif options.part == "live":
                 live(router)
             elif options.part in ("pages", "wifi", "radios", "ap"):

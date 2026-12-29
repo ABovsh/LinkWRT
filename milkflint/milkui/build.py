@@ -279,7 +279,7 @@ def same_extras(installer: str) -> None:
     table = re.search(r"^const NEED = \{(.*?)^\};", plugin, re.M | re.S)
     pages = {(page, mb, first) for page, first, mb in re.findall(r"'([\w-]+)': \{ packages: \[ '([\w-]+)'.*?mb: (\d+)", table[1]) if page != "zram"} if table else set()
     here = re.search(r"^EXTRAS='(.*?)'$", installer, re.M | re.S)
-    extras = {tuple(line.split(" ", 3)[:3]) for line in here[1].splitlines()} if here else set()
+    extras = {tuple(line.split("|")[:3]) for line in here[1].splitlines()} if here else set()
     if not pages or pages != extras:
         fail(f"the extras of install.sh are not the Install buttons of the pages: {sorted(pages ^ extras)}")
 
