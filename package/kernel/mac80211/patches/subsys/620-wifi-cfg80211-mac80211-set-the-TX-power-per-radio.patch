@@ -1,0 +1,178 @@
+From: REFFIXX <REFFIXX@users.noreply.github.com>
+Subject: [PATCH] wifi: cfg80211/mac80211: set the TX power per radio
+
+The radios of a wiphy with several (MT7996: 2.4, 5 and 6 GHz) share one
+user limit of the TX power, so the band that is set up last decides the
+power of all. A limit per interface does not help an MLD, whose links are
+on different radios.
+
+Take NL80211_ATTR_WIPHY_RADIO_INDEX with the TX power of
+NL80211_CMD_SET_WIPHY, keep the limit in the configuration of the radio, and
+apply it to each link whose channel context is on that radio. A link that
+starts later gets it too. Before, the power of such a request was ignored
+and the RTS threshold of the radio was set to 0.
+
+ include/net/cfg80211.h |  4 ++++
+ net/mac80211/cfg.c     | 52 ++++++++++++++++++++++++++++++++++++++++++++++++++
+ net/mac80211/iface.c   |  8 ++++++++
+ net/wireless/core.c    |  4 +++-
+ net/wireless/nl80211.c | 21 ++++++++++++++++++++
+ 5 files changed, 88 insertions(+), 1 deletion(-)
+
+--- a/include/net/cfg80211.h
++++ b/include/net/cfg80211.h
+@@ -6802,12 +6802,16 @@ struct wiphy_iftype_akm_suites {
+  *
+  * @rts_threshold: RTS threshold (dot11RTSThreshold);
+  *	-1 (default) = RTS/CTS disabled
++ * @tx_power: user limit of the TX power of this radio, in dBm. It is applied
++ *	on top of the limit of the wiphy and of the interface.
++ *	INT_MIN (default) = no limit
+  * @radio_debugfsdir: Pointer to debugfs directory containing the radio-
+  *	specific parameters.
+  *	NULL (default) = Debugfs directory not created
+  */
+ struct wiphy_radio_cfg {
+ 	u32 rts_threshold;
++	int tx_power;
+ 	struct dentry *radio_debugfsdir;
+ };
+ 
+--- a/net/mac80211/cfg.c
++++ b/net/mac80211/cfg.c
+@@ -4156,6 +4156,49 @@ static int ieee80211_set_wiphy_params(struct wiphy *wiphy, int radio_idx,
+ 	return 0;
+ }
+ 
++/*
++ * The links of an MLD can be on different radios, so the limit belongs to the
++ * radio: __ieee80211_recalc_txpower() reads it for the channel context of each
++ * link, also for a link that is added later.
++ */
++static void ieee80211_set_radio_tx_power(struct ieee80211_local *local,
++					 int radio_idx,
++					 enum nl80211_tx_power_setting txp_type,
++					 int user_power_level)
++{
++	struct wiphy *wiphy = local->hw.wiphy;
++	struct ieee80211_sub_if_data *sdata;
++
++	wiphy->radio_cfg[radio_idx].tx_power = user_power_level;
++
++	list_for_each_entry(sdata, &local->interfaces, list) {
++		if (sdata->vif.type == NL80211_IFTYPE_MONITOR &&
++		    !ieee80211_hw_check(&local->hw, NO_VIRTUAL_MONITOR))
++			continue;
++
++		for (int link_id = 0;
++		     link_id < ARRAY_SIZE(sdata->link);
++		     link_id++) {
++			struct ieee80211_link_data *link =
++				wiphy_dereference(wiphy, sdata->link[link_id]);
++			struct ieee80211_chanctx_conf *conf;
++			bool update_txp_type;
++
++			if (!link)
++				continue;
++
++			conf = wiphy_dereference(wiphy,
++						 link->conf->chanctx_conf);
++			if (!conf || conf->radio_idx != radio_idx)
++				continue;
++
++			update_txp_type = txp_type != link->conf->txpower_type;
++			link->conf->txpower_type = txp_type;
++			ieee80211_recalc_txpower(link, update_txp_type);
++		}
++	}
++}
++
+ static int ieee80211_set_tx_power(struct wiphy *wiphy,
+ 				  struct wireless_dev *wdev, int radio_idx,
+ 				  enum nl80211_tx_power_setting type, int mbm)
+@@ -4185,6 +4228,15 @@ static int ieee80211_set_tx_power(struct wiphy *wiphy,
+ 		return -EINVAL;
+ 	}
+ 
++	if (radio_idx >= 0) {
++		if (radio_idx >= wiphy->n_radio)
++			return -EINVAL;
++
++		ieee80211_set_radio_tx_power(local, radio_idx, txp_type,
++					     user_power_level);
++		return 0;
++	}
++
+ 	if (wdev) {
+ 		sdata = IEEE80211_WDEV_TO_SUB_IF(wdev);
+ 
+--- a/net/mac80211/iface.c
++++ b/net/mac80211/iface.c
+@@ -47,6 +47,8 @@ static void ieee80211_iface_work(struct wiphy *wiphy, struct wiphy_work *work);
+ bool __ieee80211_recalc_txpower(struct ieee80211_link_data *link)
+ {
+ 	struct ieee80211_chanctx_conf *chanctx_conf;
++	struct wiphy *wiphy = link->sdata->local->hw.wiphy;
++	int radio_power = IEEE80211_UNSET_POWER_LEVEL;
+ 	int power;
+ 
+ 	rcu_read_lock();
+@@ -57,8 +59,14 @@ bool __ieee80211_recalc_txpower(struct ieee80211_link_data *link)
+ 	}
+ 
+ 	power = ieee80211_chandef_max_power(&chanctx_conf->def);
++	if (chanctx_conf->radio_idx >= 0 &&
++	    chanctx_conf->radio_idx < wiphy->n_radio)
++		radio_power = wiphy->radio_cfg[chanctx_conf->radio_idx].tx_power;
+ 	rcu_read_unlock();
+ 
++	if (radio_power != IEEE80211_UNSET_POWER_LEVEL)
++		power = min(power, radio_power);
++
+ 	if (link->user_power_level != IEEE80211_UNSET_POWER_LEVEL)
+ 		power = min(power, link->user_power_level);
+ 
+--- a/net/wireless/core.c
++++ b/net/wireless/core.c
+@@ -1140,8 +1140,10 @@ int wiphy_register(struct wiphy *wiphy)
+ 		 * MIB default values. RTS threshold is disabled by
+ 		 * default with the special -1 value.
+ 		 */
+-		for (idx = 0; idx < wiphy->n_radio; idx++)
++		for (idx = 0; idx < wiphy->n_radio; idx++) {
+ 			wiphy->radio_cfg[idx].rts_threshold = (u32)-1;
++			wiphy->radio_cfg[idx].tx_power = INT_MIN;
++		}
+ 	}
+ 
+ 	/* check and set up bitrates */
+--- a/net/wireless/nl80211.c
++++ b/net/wireless/nl80211.c
+@@ -4320,6 +4320,27 @@ static int nl80211_set_wiphy_radio(struct genl_info *info,
+ 	u32 rts_threshold = 0, old_rts, changed = 0;
+ 	int result;
+ 
++	if (info->attrs[NL80211_ATTR_WIPHY_TX_POWER_SETTING]) {
++		enum nl80211_tx_power_setting type;
++		int mbm = 0;
++
++		if (!rdev->ops->set_tx_power)
++			return -EOPNOTSUPP;
++
++		type = nla_get_u32(
++			info->attrs[NL80211_ATTR_WIPHY_TX_POWER_SETTING]);
++		if (type != NL80211_TX_POWER_AUTOMATIC) {
++			if (!info->attrs[NL80211_ATTR_WIPHY_TX_POWER_LEVEL])
++				return -EINVAL;
++			mbm = nla_get_u32(
++				info->attrs[NL80211_ATTR_WIPHY_TX_POWER_LEVEL]);
++		}
++
++		result = rdev_set_tx_power(rdev, NULL, radio_idx, type, mbm);
++		if (result || !info->attrs[NL80211_ATTR_WIPHY_RTS_THRESHOLD])
++			return result;
++	}
++
+ 	if (!rdev->ops->set_wiphy_params)
+ 		return -EOPNOTSUPP;
+ 

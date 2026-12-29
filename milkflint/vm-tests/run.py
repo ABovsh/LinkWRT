@@ -10,7 +10,8 @@ Two routers run at the same time:
            firmware with Keep settings: is everything still on, and does every
            page open without an error?
   fresh    a clean flash: are only the basics on? Then every feature on, a
-           power cut, and a settings snapshot that is put back.
+           power cut, and a settings snapshot that is put back. At the end
+           one phy with three radios: does each band keep its own power?
 
 vm/ has the part that runs on the router: vm/features/ is one file for each
 feature, with what turns it on and what has to work afterwards.
@@ -238,6 +239,8 @@ def fresh(router: Router, new: Path, pages: bool) -> None:
         return
     router.wait(not_boot=boot)
     router.run("check")
+    # last: it replaces the radios of the other tests
+    router.run("power")
 
 
 def one(what: str, images: Path, out: Path, port: int, pages: bool, results: dict[str, list[str]]) -> None:
