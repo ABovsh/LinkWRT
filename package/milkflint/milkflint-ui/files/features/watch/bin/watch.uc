@@ -22,6 +22,53 @@ export function monday(t) {
 	return timelocal({ year: l.year, mon: l.mon, mday: l.mday - ((l.wday || 7) - 1), hour: 0, min: 0, sec: 0, isdst: -1 });
 };
 
+// Do two starts belong to one week? Another time zone moves the start of a week by
+// some hours, and two weeks are never closer than six days.
+function same_week(a, b) {
+	return max(a - b, b - a) < 2 * DAY;
+}
+
+// What a look at the clock says about the week that is being counted:
+//   'same'  it goes on, also when its start moves with the time zone
+//   'next'  it is over
+//   'wait'  the clock is a little before its start: a clock or time zone that was just set
+//   'wrong' its start is days away: the clock was ahead
+export function week_state(week, now) {
+	const start = monday(now);
+	if (same_week(start, week.start))
+		return 'same';
+	if (start > week.start)
+		return 'next';
+	return week.start - now < 2 * DAY ? 'wait' : 'wrong';
+};
+
+// Two parts of one week as one report. a is the newer one.
+function join_reports(a, b) {
+	const by_mac = {};
+	for (let d in [ ...a.devices, ...b.devices ])
+		by_mac[d.mac] = { mac: d.mac, down: (by_mac[d.mac]?.down ?? 0) + d.down, up: (by_mac[d.mac]?.up ?? 0) + d.up };
+	const out = { ...a, since: min(a.since, b.since), end: max(a.end, b.end), quality: a.quality ?? b.quality,
+		devices: slice(sort(values(by_mac), (x, y) => (y.down + y.up) - (x.down + x.up)), 0, 10),
+		outages: [ ...b.outages, ...a.outages ], new_devices: [ ...b.new_devices, ...a.new_devices ],
+		weak: length(a.weak) ? a.weak : b.weak };
+	for (let k in [ 'down', 'up', 'offline', 'firewall', 'attackers', 'dns', 'dns_blocked', 'radar' ])
+		out[k] = (a[k] ?? 0) + (b[k] ?? 0);
+	return out;
+}
+
+// Newest first, and one report for each week.
+export function one_each_week(reports) {
+	const out = [];
+	for (let r in reports ?? []) {
+		const last = length(out) - 1;
+		if (last >= 0 && same_week(out[last].start, r.start))
+			out[last] = join_reports(out[last], r);
+		else
+			push(out, r);
+	}
+	return slice(out, 0, MAX_REPORTS);
+};
+
 export function new_week(t) {
 	return { start: monday(t), since: t, usage: {}, outages: [], new_devices: [], firewall: 0, attackers: 0,
 		dns: 0, dns_blocked: 0, radar: 0, signal: {} };
@@ -37,7 +84,8 @@ export function load(path, t) {
 	catch (e) { s = null; }
 	if (type(s) != 'object' || s.version != 1 || type(s.week) != 'object')
 		return null;
-	return { ...fresh(t), ...s, week: { ...new_week(s.week.start ?? t), ...s.week } };
+	// up to 4.0.0 another time zone made two reports of one week
+	return { ...fresh(t), ...s, week: { ...new_week(s.week.start ?? t), ...s.week }, reports: one_each_week(s.reports) };
 };
 
 // complete, or not there: these survive a power cut and a full disk

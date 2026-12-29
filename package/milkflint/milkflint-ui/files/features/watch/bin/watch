@@ -263,16 +263,23 @@ function quality() {
 }
 
 function turn_week(now) {
-	if (w.monday(now) == state.week.start)
+	const is = w.week_state(state.week, now);
+	if (is == 'wait')
 		return;
-	collect(now);
-	state.week.quality = quality();
-	const report = w.summary(state.week, min(now, state.week.start + 7 * w.DAY + 3600));
-	// a clock that jumped back leaves no week to report
-	if (w.enabled() && now > state.week.start) {
-		unshift(state.reports, report);
-		state.reports = slice(state.reports, 0, w.MAX_REPORTS);
-		tell('weekly', 'Your week on LinkWRT', w.report_text(report, name_of));
+	if (is == 'same') {
+		if (state.week.start != w.monday(now)) {
+			state.week.start = w.monday(now);
+			dirty = true;
+		}
+		return;
+	}
+	if (is == 'next') {
+		collect(now);
+		state.week.quality = quality();
+		if (w.enabled()) {
+			state.reports = w.one_each_week([ w.summary(state.week, min(now, state.week.start + 7 * w.DAY + 3600)), ...state.reports ]);
+			tell('weekly', 'Your week on LinkWRT', w.report_text(state.reports[0], name_of));
+		}
 	}
 	state.week = w.new_week(now);
 	dirty = true;
