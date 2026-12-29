@@ -24,13 +24,18 @@ test('device links show their speed and duplex, and use the live Wi-Fi and WireG
       'phy0-sta0': {},
       tunnel: {},
       wg_out: {},
+      disguised: {},
     },
-    [{ interface: 'vpn', up: true, proto: 'wireguard', l3_device: 'tunnel' }],
+    [
+      { interface: 'vpn', up: true, proto: 'wireguard', l3_device: 'tunnel' },
+      { interface: 'awg', up: true, proto: 'amneziawg', l3_device: 'disguised' },
+    ],
     { radio0: { up: true, interfaces: [{ ifname: 'phy0-sta0', config: { mode: 'sta' } }] } },
   );
   assert.deepEqual(
     rows.map(({ name, label, speed }) => [name, label, speed]),
     [
+      ['disguised', 'AmneziaWG', undefined],
       ['lan', 'Switch port', undefined],
       ['modem', 'Ethernet', '150 Mbit/s'],
       ['phy0-sta0', 'Wi-Fi', undefined],

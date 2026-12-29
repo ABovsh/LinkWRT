@@ -146,6 +146,7 @@ export function deviceKindLabel(kind: DeviceKind, devType?: string): string {
     default:
       if (devType === 'wifi') return 'Wi-Fi';
       if (devType === 'wireguard') return 'WireGuard';
+      if (devType === 'amneziawg') return 'AmneziaWG';
       return devType === 'dsa' ? 'Switch port' : 'Ethernet';
   }
 }
@@ -172,7 +173,7 @@ export function mergeDevices(
     const l = live[name];
     const kind = parseDeviceKind(str(sec, 'type') ?? l?.type);
     const speed = linkSpeed(l?.speed);
-    const tunnel = interfaces.find((i) => i.proto === 'wireguard' && i.l3_device === name);
+    const tunnel = interfaces.find((i) => (i.proto === 'wireguard' || i.proto === 'amneziawg') && i.l3_device === name);
     const devType = wifi.some((i) => i.ifname === name) ? 'wifi' : (tunnel?.proto ?? l?.devtype);
     const ports = sec !== undefined ? list(sec, 'ports') : (l?.['bridge-members'] ?? []);
     const liveIpv6 = l?.ipv6;

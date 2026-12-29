@@ -370,7 +370,8 @@ return {
 				const result = json(readfile(CHECK) ?? '{}');
 				if (result.at == at)
 					return result;
-				if (clock(true)[0] - +split(at, '-')[0] > 15)
+				// the check itself stops after 20 seconds
+				if (clock(true)[0] - +split(at, '-')[0] > 21)
 					return { state: 'error', reason: 'The check timed out.' };
 				return { state: 'checking' };
 			}
