@@ -8,7 +8,9 @@
 
 - **Access point mode: your devices have names.** All Devices and Live Traffic ask the DNS server of your network for the names, so they no longer show only addresses.
 - **Live Traffic** explains what it can see in access point mode: only the traffic of the access point itself.
-- **The address of the pages is now `/linkwrt/`.** Your old bookmarks still work.
+- **All Devices: the link speed.** Each wired device shows the speed of its cable, and a device on Wi-Fi shows its link below what it uses now. (Format88, kit132)
+- **Your own packages come back after an upgrade, also from a file.** The router now keeps a copy of a package that you installed over SSH, or that the installer of a program added, like Tachyon. One that you installed before this version needs that once more. (Format88)
+- **The address of the pages is now `/linkwrt/`.** Your old bookmarks still work. (Format88)
 
 ## Fixed
 
@@ -19,6 +21,7 @@
 
 **Internet and VPN**
 
+- **DNS: a rule that you turned off stays off.** With **Catch devices with their own DNS** on, you can leave out one network under Port Forwards. The DNS and Remote access pages no longer turn it on again at the next save. (stoli412)
 - **USB modem: the signal** shows right for more modems. (ABovsh)
 - **Send Through a VPN: your profiles are safe** when their file can't be read. Before, the next save could replace all of them. (ABovsh)
 
@@ -44,4 +47,4 @@
 
 ## Thank you
 
-**@ABovsh**, for the VPN profiles and the modem signal, and **OzTech74L**, for the report about a phone as backup internet.
+**@ABovsh**, for the VPN profiles and the modem signal, **@stoli412**, for the exact steps of the DNS rule, **@Format88** and **@kit132**, for the link speed, the packages and the address, **@ytsymbaliuk**, for measuring the Wi-Fi power fix again, and **OzTech74L**, for the report about a phone as backup internet.
