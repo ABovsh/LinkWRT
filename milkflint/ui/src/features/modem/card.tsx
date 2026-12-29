@@ -1,9 +1,10 @@
 // The USB modem card, on the Internet page and on Multi-WAN: what is plugged
 // in, whether it is connected, and the dialog that makes it the backup.
 import { InfoIcon, LoaderCircleIcon, TriangleAlertIcon } from 'lucide-react';
-import { type ReactElement, type ReactNode, useCallback, useState } from 'react';
+import { type ReactElement, type ReactNode, useCallback, useEffect, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
 import { CardHeading } from '@/components/card-heading';
+import { SignalBars } from '@/components/charts/signal-bars';
 import { explain } from '@/components/explain';
 import { Field } from '@/components/field';
 import { MoreSettings } from '@/components/more-settings';
@@ -20,8 +21,9 @@ import { useApply } from '@/hooks/use-apply';
 import { usePoll } from '@/hooks/use-poll';
 import { inAnySubnet, ipv4, localIpv4Subnets } from '@/lib/api/network';
 import type { Change } from '@/lib/api/uci';
+import { formatBytes } from '@/lib/format';
 import { errorMessage } from '@/lib/utils';
-import { ensureMwan3Running, loadConfigs, loadModem, type ModemData, type ModemDevice, pairIphone } from './api';
+import { ensureMwan3Running, loadConfigs, loadModem, loadSignal, type ModemData, type ModemDevice, pairIphone } from './api';
 import {
   deviceOf,
   draftFor,
@@ -33,6 +35,8 @@ import {
   modemError,
   removeModemChanges,
   savedModem,
+  signalQuality,
+  signalTip,
   uplinkOf,
   usedBy,
   validateModem,
@@ -71,6 +75,74 @@ function Row({
         <span className="block text-sm text-muted-foreground">{detail}</span>
       </div>
       <div className="flex flex-wrap gap-2">{children}</div>
+    </li>
+  );
+}
+
+function Reading({ label, children, note }: { label: string; children: ReactNode; note: ReactNode }): ReactElement {
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="flex flex-wrap items-center gap-2 text-sm font-medium">{children}</dd>
+      <dd className="text-xs text-muted-foreground tabular">{note}</dd>
+    </div>
+  );
+}
+
+function MobileNetwork({ device }: { device: string }): ReactElement | null {
+  const { data } = usePoll(() => loadSignal(device), 10_000, device);
+  const [now, setNow] = useState(() => Date.now());
+  // usePoll keeps the last answer on error. Let it expire even if the next call hangs.
+  useEffect(() => {
+    if (data === undefined) return;
+    const t = window.setTimeout(
+      () => {
+        setNow(Date.now());
+      },
+      Math.max(0, data.expires - Date.now()),
+    );
+    return () => {
+      window.clearTimeout(t);
+    };
+  }, [data]);
+  if (data === undefined || now >= data.expires) return null;
+  const { generation, network, dbm, sinr, operator, roaming, bytes, connected } = data.reading;
+  const quality = typeof generation === 'string' ? signalQuality(generation, dbm) : undefined;
+  const tip = signalTip(generation, quality);
+  const bars = { Strong: -55, Good: -60, Fair: -70, Weak: -78 };
+  return (
+    <li className="flex flex-col gap-4 py-4">
+      <dl className="grid grid-cols-2 items-start gap-x-4 gap-y-3 md:grid-cols-4">
+        {typeof generation === 'string' && (
+          <Reading label="Network" note={network}>
+            {generation}
+            {generation === '2G' && <Badge variant="warning">Slow</Badge>}
+          </Reading>
+        )}
+        {quality !== undefined && typeof dbm === 'number' && (
+          <Reading label="Signal" note={`−${String(-dbm)} dBm${typeof sinr !== 'number' ? '' : `, SINR ${String(sinr)}`}`}>
+            <SignalBars dbm={bars[quality]} />
+            {quality}
+          </Reading>
+        )}
+        {(Boolean(operator) || roaming === true || roaming === false) && (
+          <Reading label="Operator" note={roaming === true ? 'Traffic can cost extra' : roaming === false ? 'Not roaming' : null}>
+            <span className="min-w-0 break-words">{operator}</span>
+            {roaming === true && <Badge variant="warning">Roaming</Badge>}
+          </Reading>
+        )}
+        {typeof bytes === 'number' && (
+          <Reading label="This month" note="Counted by the modem">
+            {formatBytes(bytes)}
+          </Reading>
+        )}
+      </dl>
+      {connected === false && <p className="text-xs text-muted-foreground">No active data session</p>}
+      {tip !== undefined && (
+        <Note tone="warning" icon={<TriangleAlertIcon />} title="The backup may be slow">
+          {tip}
+        </Note>
+      )}
     </li>
   );
 }
@@ -196,6 +268,7 @@ export function UsbModemCard({ busy = false, onChanged }: { busy?: boolean; onCh
                       </Button>
                     </Row>
                   )}
+                  {current?.proto === 'dhcp' && current.usb_id.startsWith('12d1:') && <MobileNetwork device={current.netdev} />}
                   {others.map((d) => {
                     const user = usedBy(data.configs.network, d);
                     return (

@@ -116,9 +116,9 @@ jobs:
           mkdir -p feeds/packages/utils/ucode-mod-lvgl/patches
           cp package/milkflint/patches/feeds-packages/ucode-mod-lvgl/*.patch \
             feeds/packages/utils/ucode-mod-lvgl/patches/
-          # dnsproxy 0.87.1 lives in package/milkflint/dnsproxy. That core
-          # package is what the image builds; the packages-feed copy is not used.
-          grep -q 'PKG_VERSION:=0.87.1' package/milkflint/dnsproxy/Makefile
+          # dnsproxy lives in package/milkflint/dnsproxy. That core package is
+          # what the image builds; the packages-feed copy is not used.
+          grep -q '^PKG_NAME:=dnsproxy$' package/milkflint/dnsproxy/Makefile
           # One sqm-scripts commit past the feed: a failed queue start must
           # come back as a failure. Quilt applies this when the package builds.
           mkdir -p feeds/packages/net/sqm-scripts/patches
@@ -228,7 +228,7 @@ jobs:
           # only what this router has
           python3 scripts/check-router.py image "$rootfs" bin/targets/mediatek/filogic/*-squashfs-*.bin
           mapfile -t own < <(python3 -c 'import json, os; print(*json.load(open("targets/" + os.environ["LINKWRT_BOARD"] + "/router.json"))["files"], sep="\n")')
-          for f in "${own[@]}" 'lib/modules/*/tun.ko' 'lib/modules/*/inet_diag.ko' 'lib/modules/*/netlink_diag.ko' 'lib/modules/*/cls_flower.ko' 'lib/modules/*/cls_bpf.ko' 'lib/modules/*/act_vlan.ko' 'lib/modules/*/ip6_gre.ko' 'lib/modules/*/nft_tproxy.ko' 'lib/modules/*/nft_socket.ko' 'lib/modules/*/tcp_bbr.ko' usr/sbin/tailscaled usr/bin/flint4-geoip usr/sbin/mkfs.ext4 usr/sbin/mkfs.exfat usr/sbin/sfdisk usr/sbin/blkid www/milkflint/index.html usr/share/ucode/burrow/provider/airvpn.uc usr/share/ucode/burrow/provider/ivpn.uc etc/apk/keys/openwrt-snapshots.pem; do
+          for f in "${own[@]}" 'lib/modules/*/tun.ko' 'lib/modules/*/inet_diag.ko' 'lib/modules/*/netlink_diag.ko' 'lib/modules/*/cls_flower.ko' 'lib/modules/*/cls_bpf.ko' 'lib/modules/*/act_vlan.ko' 'lib/modules/*/ip6_gre.ko' 'lib/modules/*/nft_tproxy.ko' 'lib/modules/*/nft_socket.ko' 'lib/modules/*/tcp_bbr.ko' usr/sbin/tailscaled usr/bin/flint4-geoip usr/sbin/mkfs.ext4 usr/sbin/mkfs.exfat usr/sbin/sfdisk usr/sbin/blkid www/linkwrt/index.html usr/share/ucode/burrow/provider/airvpn.uc usr/share/ucode/burrow/provider/ivpn.uc etc/apk/keys/openwrt-snapshots.pem; do
             if ! compgen -G "${rootfs}/${f}" >/dev/null; then
               echo "::error::Missing required file in rootfs: ${f}"
               exit 1

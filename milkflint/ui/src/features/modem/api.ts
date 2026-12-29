@@ -26,6 +26,33 @@ const statusSchema = z.object({
 export type ModemStatus = z.output<typeof statusSchema>;
 export type ModemDevice = ModemStatus['devices'][number];
 
+const signalSchema = z
+  .object({
+    age: z.number().nonnegative(),
+    reading: z.object({
+      generation: z.enum(['2G', '3G', '4G', '5G']).nullish(),
+      network: z.string().nullish(),
+      dbm: z.number().nullish(),
+      sinr: z.number().nullish(),
+      operator: z.string().nullish(),
+      roaming: z.boolean().nullish(),
+      bytes: z.number().nonnegative().nullish(),
+      connected: z.boolean().nullish(),
+    }),
+  })
+  .partial();
+
+interface Signal {
+  reading: NonNullable<z.output<typeof signalSchema>['reading']>;
+  expires: number;
+}
+
+export async function loadSignal(device: string): Promise<Signal | undefined> {
+  const start = Date.now();
+  const { age, reading } = await call('milkflint.modem', 'signal', { device }, signalSchema);
+  return age === undefined || reading === undefined ? undefined : { reading, expires: start + (60 - age) * 1000 };
+}
+
 export interface ModemData {
   status: ModemStatus;
   configs: ModemConfigs;
