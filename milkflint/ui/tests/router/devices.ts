@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadClients } from '@/features/clients/api';
 import { editChanges, nameError, startName } from '@/features/clients/model';
+import { getTrafficSnapshot } from '@/features/traffic-flow/api';
 import { MAC, startRouter, until } from './router.ts';
 
 const router = await startRouter();
@@ -25,6 +26,26 @@ test('its address is there once it has talked to the router', async () => {
   assert.ok(router.online('phone'));
   const phone = (await loadClients()).data.devices.find((d) => d.mac === MAC.phone);
   assert.equal(phone?.ip, '192.168.1.101');
+});
+
+test('Live Traffic knows which device is on Wi-Fi', async () => {
+  // no radio here: hostapd's answer is a pretend one
+  router.sh(`cat >/tmp/hostapd.uc <<'EOF'
+import * as uloop from 'uloop';
+import { connect } from 'ubus';
+uloop.init();
+const bus = connect();
+bus.publish('hostapd.phy1-ap0', { get_clients: { args: {}, call: (req) => req.reply({ clients: { '${MAC.phone}': {} } }) } });
+uloop.run();
+EOF
+ucode /tmp/hostapd.uc >/dev/null 2>&1 &`);
+  await until('hostapd answers', () => router.sh('ubus list').includes('hostapd.phy1-ap0'));
+  assert.ok(router.online('phone') && router.online('laptop'));
+  // the kernel's list can miss a connection while it changes; the page asks again too
+  const bands: Record<string, string> = {};
+  for (let i = 0; i < 10 && Object.keys(bands).length < 2; i++)
+    for (const d of (await getTrafficSnapshot()).devices) if (d.mac !== '') bands[d.mac] = d.band;
+  assert.deepEqual(bands, { [MAC.phone]: '5g', [MAC.laptop]: 'lan' });
 });
 
 test('a device that calls itself LG_Smart_Fridge2_open can be saved, and the DNS server knows the name', async () => {
