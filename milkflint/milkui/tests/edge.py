@@ -117,7 +117,9 @@ def power(c: Case) -> None:
         c.remove()
         c.sh("rm -f /etc/config/milkui")
     c.router.settle()
-    same("the router is as it was", before, c.router.state(), False)
+    # the kernel works these two out anew at each start, from the memory that is free then
+    steady = lambda state: {name: re.sub(r"(?m)^net\.ipv4\.tcp_[rw]mem = .*\n?", "", text) if name == "kernel" else text for name, text in state.items()}  # noqa: E731
+    same("the router is as it was", steady(before), steady(c.router.state()), False)
 
 
 def twice(c: Case) -> None:
