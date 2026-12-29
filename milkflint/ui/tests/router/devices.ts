@@ -8,6 +8,7 @@ import { getTrafficSnapshot } from '@/features/traffic-flow/api';
 import { MAC, startRouter, until } from './router.ts';
 
 const router = await startRouter();
+const pause = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 const listed = async (): Promise<string[]> => (await loadClients()).data.devices.filter((d) => d.online).map((d) => d.mac);
 
 test('two devices that only talk to each other are both online', async () => {
@@ -44,7 +45,7 @@ ucode /tmp/hostapd.uc >/dev/null 2>&1 &`);
   // connection while it changes: each try has new traffic and comes a second later.
   const bands: Record<string, string> = {};
   for (let i = 0; i < 15 && Object.keys(bands).length < 2; i++) {
-    if (i > 0) await new Promise((done) => setTimeout(done, 1000));
+    if (i > 0) await pause(1000);
     assert.ok(router.online('phone') && router.online('laptop'));
     for (const d of (await getTrafficSnapshot()).devices) if (d.mac !== '') bands[d.mac] = d.band;
   }
@@ -69,5 +70,7 @@ test('the cable out: it is not online any more', async () => {
     'the port has forgotten it',
     () => !router.sh('ls /sys/class/net/br-lan/brif; bridge fdb show 2>/dev/null || true').includes(MAC.phone),
   );
+  // a packet that was on its way can keep it in the list for a second more
+  for (let i = 0; i < 10 && (await listed()).includes(MAC.phone); i++) await pause(1000);
   assert.equal((await listed()).includes(MAC.phone), false);
 });
