@@ -676,7 +676,7 @@ def extras(router: Router, folder: Path) -> None:
 
 
 # Pages whose program comes with their Install button, and what stands on it. Turned on as the page does it.
-WORKS = ("adguardhome", "content-filtering", "dns", "banip", "sqm", "mwan3", "upnp", "vpn-client", "statistics", "device-control", "clients")
+WORKS = ("adguardhome", "content-filtering", "dns", "banip", "sqm", "mwan3", "upnp", "vpn-client", "statistics", "device-control", "clients", "remote-access", "tailscale")
 
 
 def works(router: Router, folder: Path) -> None:
@@ -704,7 +704,12 @@ def works(router: Router, folder: Path) -> None:
             # out at all; here the extras came over it, so it gives that up now
             router.sh(f"cat >/tmp/vm/{name}", build.rename(text.replace(b"set network.wan.metric='10'", b"set network.wan.metric='10'\n\t\tset network.wan.defaultroute='0'")))
         for name in names:
-            router.sh(f"cat >/tmp/vm/features/{name}.sh", build.rename((source_folder / "features" / f"{name}.sh").read_bytes()))
+            text = (source_folder / "features" / f"{name}.sh").read_bytes()
+            if name == "remote-access":
+                # OpenWrt has no AmneziaWG: the same phone, with plain WireGuard
+                text = re.sub(rb"^DISGUISE=.*$", b"DISGUISE=", text, flags=re.M)
+                text = re.sub(rb"^.*packets that do not look like.*\n", b"", text, flags=re.M).replace(b"amneziawg", b"wireguard").replace(b" awg ", b" wg ").replace(b"phone awg", b"phone wg")
+            router.sh(f"cat >/tmp/vm/features/{name}.sh", build.rename(text))
 
     scripts()
     # what the pages of Device Control and Data Usage write when they are used; the firmware has it from its first start
