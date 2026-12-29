@@ -172,6 +172,8 @@ function ruleset() {
 		if (vpn_uid != null)
 			text += '\tchain vpn_out {\n' +
 				'\t\ttype route hook output priority mangle; policy accept;\n' +
+				// the tunnel's own packet
+				'\t\tmeta mark & 0xff0000 == 0x80000 return\n' +
 				'\t\tfib daddr type local return\n' +
 				// The VPN's dnsmasq has its own rules. Marking it would look up the route again.
 				(v.source == 'vpn' ? `\t\tmeta skuid ${vpn_uid} meta l4proto { tcp, udp } th dport 53 return\n` : '') +

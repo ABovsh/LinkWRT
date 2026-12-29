@@ -131,6 +131,118 @@ test('Multi-WAN does not send the lookups of a VPN device past the tunnel', asyn
   }
 });
 
+test('the tunnel goes over the line that the internet uses, and does not start again for another one', async () => {
+  // Two lines. The server is in the network of neither.
+  sh(`ip link add usb0 type veth peer name eth1 netns internet
+    ip -n internet link set eth1 up
+    ip -n internet addr add 192.0.2.1/24 dev eth1
+    ip -n internet addr add 2001:db8:1::1/64 dev eth0 nodad
+    ip -n internet addr add 2001:db8:2::1/64 dev eth1 nodad
+    ip -n internet addr add 2001:db8:80::80/128 dev lo
+    uci batch <<'UCI'
+set network.wan.metric=10
+set network.wan.ip6addr=2001:db8:1::2/64
+set network.wan.ip6gw=2001:db8:1::1
+set network.modem=interface
+set network.modem.proto=static
+set network.modem.device=usb0
+set network.modem.ipaddr=192.0.2.2/24
+set network.modem.gateway=192.0.2.1
+set network.modem.ip6addr=2001:db8:2::2/64
+set network.modem.ip6gw=2001:db8:2::1
+set network.modem.metric=20
+add_list firewall.@zone[1].network=modem
+commit
+UCI
+    ubus call network reload; fw4 -q reload`);
+  const tunnel = (): string => sh('cat /sys/class/net/wg_out/ifindex 2>/dev/null || true').trim();
+  /** The device is in the VPN, and the server hears the router on this line. */
+  const over = (line: string): Promise<void> =>
+    until(
+      `the tunnel goes over ${line}`,
+      () => addressOf('phone') === THROUGH_VPN && sh('ip netns exec internet wg show wg0 endpoints').includes(line),
+    );
+
+  for (const [server, hotel, modem] of [
+    ['198.51.100.80', '203.0.113.2', '192.0.2.2'],
+    ['2001:db8:80::80', '2001:db8:1::2', '2001:db8:2::2'],
+  ] as const) {
+    sh('ifdown wan');
+    await save((form) => ({ ...form, endpointHost: server }));
+    // The same server at another address: a late packet from the old one would take a running tunnel back to it.
+    sh('ifdown wg_out; ifup wg_out');
+    await over(modem);
+    const before = tunnel();
+    sh('ifup wan');
+    await over(hotel);
+    await asks('phone', 'hotel.example', VPN_DNS);
+    sh('ifdown modem');
+    for (let i = 0; i < 10; i++) assert.equal(addressOf('phone'), THROUGH_VPN);
+    sh('ifup modem; ifdown wan');
+    await over(modem);
+    await asks('phone', 'modem.example', VPN_DNS);
+
+    // No line at all: the tunnel does not go into itself.
+    sh(
+      `nft 'table inet inside { chain c { type filter hook postrouting priority 0; oifname wg_out udp dport 51820 counter; }; }'; ifdown modem`,
+    );
+    assert.equal(addressOf('phone'), undefined);
+    assert.match(sh('nft list table inet inside; nft delete table inet inside'), /counter packets 0 /);
+    sh('ifup wan; ifup modem');
+    await over(hotel);
+    assert.equal(tunnel(), before);
+  }
+
+  await save((form) => ({ ...form, endpointHost: '203.0.113.1' }));
+  sh(`uci delete network.modem; uci delete network.wan.ip6addr; uci delete network.wan.ip6gw; uci commit network
+    ubus call network reload; ip link del usb0; ifdown wg_out; ifup wg_out`);
+  await goes('phone', THROUGH_VPN);
+  sh('ip route replace 10.0.0.0/8 via 203.0.113.1 dev wan0');
+});
+
+test('a tunnel of an older version is not tied to one line either', async () => {
+  // A change that is still under way may start the service first.
+  sh(`uci delete network.wg_out.nohostroute; uci delete network.wg_out.fwmark; uci commit network
+    ifup wg_out; /etc/init.d/milkflint-vpn start`);
+  assert.equal(sh('uci get network.wg_out.nohostroute; uci get network.wg_out.fwmark'), '1\n0x80000\n');
+  await until('the tunnel has its mark', () => sh('wg show wg_out fwmark || true').trim() === '0x80000');
+  const data = await loadClient();
+  assert.deepEqual(toChanges(data.form, data), []);
+  await goes('phone', THROUGH_VPN);
+});
+
+test('the server is found again when its name gets another address, and never at one that only the tunnel reaches', async () => {
+  // As on a real router, which asks its own DNS.
+  const named = (ip: string): string =>
+    sh(`echo nameserver 127.0.0.1 >/etc/resolv.conf
+      uci set dhcp.vpn=cname; uci set dhcp.vpn.cname=vpn.example; uci set dhcp.vpn.target=server.example; uci commit dhcp
+      printf '%s server.example\\n' ${ip} 2a01:4f8:80::80 >/tmp/hosts/vpn; /etc/init.d/dnsmasq restart`);
+  // A new tunnel: the server has never answered it.
+  const old = async (): Promise<void> => {
+    named('203.0.113.9');
+    sh('ifdown wg_out; ifup wg_out');
+    await until(
+      'the tunnel has the old address',
+      () => sh('wg show wg_out endpoints || true').includes('203.0.113.9'),
+      NEXT_CHECK,
+    );
+  };
+  await save((form) => ({ ...form, endpointHost: 'vpn.example', addresses: [`${THROUGH_VPN}/32`, '2a07:b944::2:2/128'] }));
+  await old();
+  named('203.0.113.1');
+  // The answer can come just after the first look.
+  await goes('phone', THROUGH_VPN, 2 * NEXT_CHECK);
+
+  // A server at home that only its IPv6 address reaches.
+  await old();
+  sh('ip addr add 2a01:4f8:80::1/64 dev wan0 nodad; ip -n internet addr add 2a01:4f8:80::80/64 dev eth0 nodad');
+  await goes('phone', THROUGH_VPN, 2 * NEXT_CHECK);
+  sh('ip addr del 2a01:4f8:80::1/64 dev wan0; ip -n internet addr del 2a01:4f8:80::80/64 dev eth0');
+  await save((form) => ({ ...form, endpointHost: '203.0.113.1', addresses: [`${THROUGH_VPN}/32`] }));
+  await renewInterface(CLIENT).catch(() => undefined);
+  await goes('phone', THROUGH_VPN);
+});
+
 test('even with BusyBox ip the forwarder starts and the hotel never sees a lookup', async () => {
   sh(`mkdir -p /tmp/small && ln -s /bin/busybox /tmp/small/ip
     /etc/init.d/milkflint-vpn stop

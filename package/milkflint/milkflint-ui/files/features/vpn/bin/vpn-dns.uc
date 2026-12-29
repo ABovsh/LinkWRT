@@ -231,6 +231,8 @@ export function ruleset(c, z, uid) {
 		'\t}\n' +
 		'\tchain vpn_out {\n' +
 		'\t\ttype route hook output priority mangle; policy accept;\n' +
+		// a lookup inside the tunnel's own packet: that one still belongs to the user
+		'\t\tmeta mark & 0xff0000 == 0x80000 return\n' +
 		'\t\tfib daddr type local return\n' +
 		// Marking the packet makes the kernel look up the route again without the protocol or port.
 		`\t\tmeta skuid ${uid} meta l4proto { tcp, udp } th dport 53 accept\n` +
@@ -239,6 +241,7 @@ export function ruleset(c, z, uid) {
 		'\tchain check_dns {\n' +
 		'\t\ttype filter hook output priority mangle - 1; policy accept;\n' +
 		`\t\tmeta skuid != ${uid} return\n` +
+		'\t\tmeta mark & 0xff0000 == 0x80000 return\n' +
 		'\t\tmeta l4proto { tcp, udp } th dport 53 ip daddr 127.0.0.1 return\n' +
 		'\t\tmeta l4proto { tcp, udp } th dport 53 fib daddr type local drop\n' +
 		'\t\tmeta l4proto { tcp, udp } th dport 53 oifname @home return\n' +

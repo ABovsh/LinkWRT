@@ -48,6 +48,7 @@ dead_clear() {
 # lost their internet, or went around the VPN.
 move_rules() {
 	local name old moved
+	[ ! -s /tmp/.uci/network ] || return 0 # not ours to commit
 	for name in main via kill main6 via6 kill6; do
 		old=$(uci -q get network.wg_out_$name.priority)
 		case "$old" in
@@ -56,12 +57,16 @@ move_rules() {
 				;;
 		esac
 	done
+	# Up to 4.0.3 the tunnel was tied to one line.
+	if [ "$(uci -q get network.wg_out.ip4table)" = 2100 ] &&
+		! uci show network.wg_out | grep -qE '\.(tunlink|nohostroute|fwmark)='; then
+		uci set network.wg_out.nohostroute=1
+		uci set network.wg_out.fwmark=0x80000
+		moved=1
+		# and a script led it over another one, with this route
+		[ ! -s /tmp/milkflint-vpn-line ] || ip -4 route del $(cat /tmp/milkflint-vpn-line)
+	fi
 	[ -z "$moved" ] || { uci -q commit network && ubus call network reload; }
-}
-
-boot() {
-	move_rules
-	start
 }
 
 start_dns() {
@@ -106,6 +111,7 @@ wait_provider() {
 }
 
 start_service() {
+	move_rules
 	start_dns || logger -t milkflint-vpn "Could not start VPN DNS"
 
 	# every 30s: fallthrough when the peer is dead and kill switch is off

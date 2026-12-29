@@ -137,7 +137,7 @@ let was_online = false, off_since = null, off_told = false;
 function online(lines) {
 	let route = false;
 	for (let i in lines)
-		for (let r in i.up ? (i.route ?? []) : [])
+		for (let r in i.up && i.interface != 'wg_out' ? (i.route ?? []) : [])
 			route ||= (r.target == '0.0.0.0' || r.target == '::') && r.mask == 0;
 	if (!route)
 		return false;

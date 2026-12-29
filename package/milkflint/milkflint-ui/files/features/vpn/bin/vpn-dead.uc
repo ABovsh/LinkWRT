@@ -12,6 +12,7 @@
 
 import { access, readfile, writefile, unlink, popen } from 'fs';
 import { cursor } from 'uci';
+import { resolve } from '/usr/libexec/milkflint/vpn-check.uc';
 
 export const MARK = '0x10000000/0xf0000000';
 // before the page's own rules (900-902)
@@ -62,6 +63,16 @@ function wake() {
 		if (every == 'off')
 			set('off');
 	}
+}
+
+// The name of the server can have another address by now, or had none when the tunnel started.
+function find_server() {
+	const c = cursor();
+	const p = c.get_all('network', c.get_first('network', c.get('network', 'wg_out', 'proto') + '_wg_out'));
+	const tried = match(output(`${tool()} show wg_out endpoints 2>/dev/null`), /\t\[?([0-9a-f.:]+)\]?:[0-9]+/)?.[1];
+	const ip = p?.endpoint_host && !iptoarr(p.endpoint_host) && resolve(p.endpoint_host, tried);
+	if (ip)
+		system([ tool(), 'set', 'wg_out', 'peer', p.public_key, 'endpoint', `${index(ip, ':') < 0 ? ip : `[${ip}]`}:${p.endpoint_port}` ]);
 }
 
 export function kill_switch_on(c) {
@@ -168,7 +179,12 @@ export function check(wait) {
 	let stale = is_stale();
 	if (stale) {
 		wake();
-		for (let i = 0; i < 4 && stale && wait !== false; i++) {
+		for (let i = 0; i < 8 && stale && wait !== false; i++) {
+			// a tunnel that was only idle has answered by now
+			if (i == 4) {
+				find_server();
+				wake();
+			}
 			sleep(1000);
 			stale = is_stale();
 		}

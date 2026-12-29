@@ -1,0 +1,2 @@
+# LinkWRT (ui feature "vpn"): without a line to the internet, the tunnel's own packets do not go into the tunnel.
+oifname "wg_out" meta mark & 0xff0000 == 0x80000 counter drop comment "LinkWRT: the VPN has no line"

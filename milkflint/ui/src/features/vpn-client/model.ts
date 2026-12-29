@@ -381,6 +381,10 @@ export function wanted(f: ClientForm, d: ClientData): Wanted[] {
         private_key: f.privateKey,
         addresses: addressesOf(f),
         mtu: f.mtu === '' ? undefined : f.mtu,
+        // Not tied to one line, unless the owner chose one. Tailscale's mark: past every VPN, over the line that is used now.
+        ...(d.present.network.some((s) => s['.name'] === CLIENT && s['tunlink'] !== undefined)
+          ? {}
+          : { nohostroute: '1', fwmark: '0x80000' }),
         ip4table: CLIENT_TABLE,
         ip6table: CLIENT_TABLE,
         disabled,

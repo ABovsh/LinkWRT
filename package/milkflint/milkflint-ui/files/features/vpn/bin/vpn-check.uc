@@ -28,20 +28,31 @@ function clean() {
 	system([ 'ip', 'netns', 'del', NS ], 1000);
 }
 
-function resolve(host) {
+// How the router gets there without the VPN
+function direct(ip) {
+	const device = match(output(`/sbin/ip route get ${ip}`), /\bdev ([a-zA-Z0-9_.-]+)/)?.[1];
+	return device in [ 'wg_out', 'lo' ] ? null : device;
+}
+
+// IPv4 first, and another one than was tried. Also for the tunnel itself (vpn-dead.uc): left to wg, a name can get
+// an IPv6 address that only the tunnel reaches.
+export function resolve(host, tried) {
 	if (iptoarr(host))
 		return host;
 	if (!match(host, /^[a-zA-Z0-9][a-zA-Z0-9.-]*$/s))
 		return null;
 	// Bound the router's own resolver, including when its DNS is down.
-	const records = query([ host ], { type: [ 'A', 'AAAA' ], timeout: 2000, retries: 1 })?.[host];
-	const ip = records?.A?.[0] ?? records?.AAAA?.[0];
-	return iptoarr(ip) ? ip : null;
-}
+	const all = query([ host ], { type: [ 'A', 'AAAA' ], timeout: 2000, retries: 1 });
+	// the addresses of an alias are under the name that it stands for
+	for (let i = 0; i < 8 && all?.[host]?.CNAME; i++)
+		host = all[host].CNAME[0];
+	const found = [ ...(all?.[host]?.A ?? []), ...(all?.[host]?.AAAA ?? []) ], ways = filter(found, (a) => direct(a));
+	return filter(ways, (a) => a != tried)[0] ?? ways[0] ?? found[0];
+};
 
 function configure(p, ip, address) {
 	const endpoint = index(ip, ':') < 0 ? ip : `[${ip}]`;
-	const config = `[Interface]\nPrivateKey = ${p.private_key}\n[Peer]\nPublicKey = ${p.public_key}\n` +
+	const config = `[Interface]\nPrivateKey = ${p.private_key}\nFwMark = 0x80000\n[Peer]\nPublicKey = ${p.public_key}\n` +
 		(p.preshared_key ? `PresharedKey = ${p.preshared_key}\n` : '') +
 		`Endpoint = ${endpoint}:${p.endpoint_port}\nAllowedIPs = 0.0.0.0/0, ::/0\n`;
 	const pipe = popen(bounded + `/sbin/ip netns exec ${NS} wg setconf ${LINK} /dev/stdin`, 'w');
@@ -65,10 +76,8 @@ function probe(p) {
 	const ip = resolve(p.endpoint_host);
 	if (!ip)
 		return { state: 'dns' };
-	// Like wg_out, leave the socket unmarked. Only forwarded devices and
-	// the VPN DNS user get the mark that selects table 2100 and the kill switch.
-	const device = match(output(`/sbin/ip route get ${ip}`), /\bdev ([a-zA-Z0-9_.-]+)/)?.[1];
-	if (!device || device in [ 'wg_out', 'lo' ])
+	const device = direct(ip);
+	if (!device)
 		return fail('No direct route.');
 	if (access('/sys/class/net/' + LINK) || system([ 'ip', 'netns', 'add', NS ], 1000) != 0 ||
 		system([ 'ip', 'link', 'add', LINK, 'type', 'wireguard' ], 1000) != 0 ||

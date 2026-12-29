@@ -56,7 +56,7 @@ function joined(ifname) {
 // another line has a default route
 function other_line(network) {
 	for (let i in ubus.call('network.interface', 'dump')?.interface ?? [])
-		if (i.up && i.interface != network && length(filter(i.route ?? [], (r) => r.target == '0.0.0.0' && r.mask == 0)))
+		if (i.up && !(i.interface in [ network, 'wg_out' ]) && length(filter(i.route ?? [], (r) => r.target == '0.0.0.0' && r.mask == 0)))
 			return true;
 	return false;
 }

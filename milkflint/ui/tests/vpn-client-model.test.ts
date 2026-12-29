@@ -156,6 +156,8 @@ test('routing: past the main table’s own routes, then the tunnel, then nowhere
   assert.equal(kill['action'], 'unreachable');
   assert.equal(kill['priority'], '902');
   assert.equal(get(w, 'wg_out').values['ip4table'], '2100');
+  assert.equal(get(w, 'wg_out').values['nohostroute'], '1');
+  assert.equal(get(w, 'wg_out').values['fwmark'], '0x80000');
 });
 
 test('the kill switch off: no unreachable rule and no leak block', () => {
