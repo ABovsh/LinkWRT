@@ -679,6 +679,113 @@ def extras(router: Router, folder: Path) -> None:
     all_off(router, "and it is off")
 
 
+# An owner who has the programs already, set up by hand. AdGuard Home answers on port 53, dnsmasq on 54.
+MINE = r"""
+apk --wait 60 update >/dev/null 2>&1
+apk --wait 60 add adguardhome ddns-scripts mwan3 tailscale banip sqm-scripts wireguard-tools kmod-wireguard curl 2>&1 | tail -n 3
+if [ "@OPT@" = 1 ]; then
+	# as with the installer of adguard.com: a folder and a service that apk does not know
+	mkdir -p /opt/AdGuardHome && cp /usr/bin/AdGuardHome /opt/AdGuardHome/
+	apk del adguardhome ddns-scripts mwan3 tailscale banip sqm-scripts wireguard-tools kmod-wireguard 2>&1 | tail -n 1
+	rm -rf /etc/adguardhome /var/lib/adguardhome /etc/config/adguardhome*
+	printf '#!/bin/sh /etc/rc.common\nUSE_PROCD=1\nSTART=99\nstart_service() {\n\tprocd_open_instance\n\tprocd_set_param command /opt/AdGuardHome/AdGuardHome -c /opt/AdGuardHome/AdGuardHome.yaml -w /opt/AdGuardHome --no-check-update\n\tprocd_set_param respawn\n\tprocd_close_instance\n}\n' >/etc/init.d/AdGuardHome
+	chmod +x /etc/init.d/AdGuardHome
+	/etc/init.d/AdGuardHome enable; /etc/init.d/AdGuardHome start
+else
+	/etc/init.d/adguardhome enable; /etc/init.d/adguardhome restart
+	uci batch <<-X
+		set ddns.mine=service
+		set ddns.mine.enabled='1'
+		set ddns.mine.lookup_host='mine.example.org'
+		set ddns.mine.domain='mine.example.org'
+		set ddns.mine.update_url='http://127.0.0.1/none'
+		set ddns.mine.ip_source='network'
+		set ddns.mine.ip_network='wan'
+		commit ddns
+		set mwan3.wan.enabled='1'
+		set mwan3.balanced.last_resort='unreachable'
+		commit mwan3
+		set banip.global.ban_enabled='1'
+		set banip.global.ban_autodetect='1'
+		commit banip
+		set sqm.@queue[0].enabled='1'
+		set sqm.@queue[0].interface='eth1'
+		set sqm.@queue[0].download='80000'
+		set sqm.@queue[0].upload='20000'
+		commit sqm
+	X
+	uci del_list banip.global.ban_logterm='Exit before auth from'; uci commit banip
+	echo 198.51.100.7 >>/etc/banip/banip.blocklist
+	for one in ddns mwan3 tailscale banip sqm; do /etc/init.d/$one enable; /etc/init.d/$one restart; done >/dev/null 2>&1
+fi
+uci set network.mywg=interface
+uci set network.mywg.proto=none
+uci commit network
+uci set dhcp.@dnsmasq[0].port=54
+uci commit dhcp
+/etc/init.d/dnsmasq restart
+i=0; until curl -s -o /dev/null -m 3 http://127.0.0.1:3000/ || [ $i -gt 40 ]; do sleep 1; i=$((i+1)); done
+curl -s -m 60 -H 'Content-Type: application/json' -d '{"web":{"ip":"0.0.0.0","port":3000},"dns":{"ip":"0.0.0.0","port":53},"username":"owner","password":"owner-test-pass"}' http://127.0.0.1:3000/control/install/configure
+sleep 4
+api() { curl -s -m 20 -u owner:owner-test-pass -H 'Content-Type: application/json' -d "$2" "http://127.0.0.1:3000/control/$1"; }
+api dns_config '{"upstream_dns":["10.0.2.3"],"bootstrap_dns":["10.0.2.3"]}'
+api filtering/set_rules '{"rules":["||blocked.example.org^"]}'
+echo ready
+"""
+# what it does, and every file of theirs
+MINE_NOW = r"""
+for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do nslookup downloads.openwrt.org 127.0.0.1 >/dev/null 2>&1 && break; sleep 2; done
+echo "lookup $(nslookup downloads.openwrt.org 127.0.0.1 >/dev/null 2>&1 && echo yes)"
+echo "blocked $(nslookup blocked.example.org 127.0.0.1 2>&1 | grep -c '0\.0\.0\.0$')"
+echo "adguard $(pidof AdGuardHome | wc -w) $(tr '\0' ' ' </proc/$(pidof AdGuardHome | cut -d' ' -f1)/cmdline | cut -c1-60)"
+echo "login $(curl -s -o /dev/null -w '%{http_code}' -m 9 -u owner:owner-test-pass http://127.0.0.1:3000/control/status)"
+for one in adguardhome AdGuardHome ddns mwan3 tailscale banip sqm; do [ "@OPT@" = 1 ] && [ $one != AdGuardHome ] && continue; [ -x /etc/init.d/$one ] && echo "$one $(/etc/init.d/$one enabled && echo on)"; done
+[ "@OPT@" = 1 ] || { echo "tailscaled $(pidof tailscaled | wc -w)"; echo "mwan3 $(mwan3 status 2>/dev/null | grep -c 'interface wan is')"; echo "queue $(tc qdisc show dev eth1 | grep -c cake)"; echo "banip $(nft list table inet banIP 2>/dev/null | grep -c '198.51.100.7')"; }
+for one in ddns mwan3 tailscale banip sqm adguardhome dhcp network firewall; do [ "@OPT@" = 1 ] && case $one in dhcp | network | firewall) ;; *) continue ;; esac; [ -f /etc/config/$one ] && echo "$one $(md5sum </etc/config/$one)"; done
+for one in /etc/adguardhome/adguardhome.yaml /opt/AdGuardHome/AdGuardHome.yaml; do [ -f $one ] && echo "$one $(grep -v '^ *last_updated\|^schema' $one | md5sum)"; done
+"""
+
+
+def mine(router: Router, folder: Path, opt: bool) -> None:
+    """The programs were here first, and are in use: the installer with everything leaves them alone."""
+    source = Source(folder)
+    source.first = False
+    fill = lambda text: text.replace("@OPT@", "1" if opt else "0")  # noqa: E731
+    out = router.sh(fill(MINE), seconds=400)
+    check("the owner has set it all up", out.endswith("ready"), out[-900:])
+    router.restart()
+    router.settle()
+    time.sleep(15)
+    before = router.sh(fill(MINE_NOW), seconds=200)
+    print("   " + before.replace("\n", "\n   "))
+    check("and it works", "lookup yes" in before and "blocked 1" in before and "adguard 1" in before and "login 200" in before and (opt or ("queue 1" in before and "mwan3 1" in before)), before)
+
+    def as_before(text: str) -> None:
+        time.sleep(15)
+        router.settle()
+        now = router.sh(fill(MINE_NOW), seconds=200)
+        old, new = before.splitlines(), now.splitlines()
+        check(text, old == new, "\n    ".join([f"- {x}" for x in old if x not in new] + [f"+ {x}" for x in new if x not in old]))
+
+    out = answer_in_terminal(router, f'sh -c "$(wget -qO- {source.address}/install.sh)"', "11", seconds=900)
+    offered = out[out.find("the extras too"):out.find("3  Only LinkUI")]
+    print("   " + "\n   ".join(out.splitlines()[-34:]))
+    check("everything goes in", "Done." in out and "not now" not in out and "no room" not in out.lower(), out[-900:])
+    names = ("AdGuard Home", "Dynamic DNS", "Multi-WAN", "Tailscale", "banIP", "Smart Queue", "WireGuard")
+    check("what is there is not offered", all((name in offered) == opt for name in names) and "Encrypted DNS" in offered, offered)
+    as_before("after the install all of theirs is as it was")
+    page = router.sh("ubus -t 20 call milkui.adguardhome status 2>&1", seconds=40)
+    check("the page sees that AdGuard Home is theirs", opt or '"theirs"' in page and '"running": true' in page, page[:900])
+    print("   " + page[:700].replace("\n", "\n   "))
+    router.restart()
+    as_before("after a restart too")
+    out = router.sh(f'sh -c "$(wget -qO- {source.address}/install.sh)" sh replace all </dev/null 2>&1; echo status $?', seconds=400)
+    check("the line a second time", "status 0" in out and "not now" not in out, out[-900:])
+    as_before("after the second time too")
+    router.sh("apk del milkui 2>&1 | tail -n 3", seconds=120)
+    as_before("and after LinkUI is removed")
+
+
 # Pages whose program comes with their Install button, and what stands on it. Turned on as the page does it.
 WORKS = ("adguardhome", "content-filtering", "dns", "banip", "sqm", "mwan3", "upnp", "vpn-client", "statistics", "device-control", "clients", "remote-access", "tailscale")
 
@@ -755,7 +862,7 @@ def main() -> None:
     parser.add_argument("apk", type=Path, help="a package; for install the folder of a source; for live anything")
     parser.add_argument("next", type=Path, nargs="?")
     parser.add_argument("--machine", choices=MACHINES, default="x86")
-    parser.add_argument("--part", choices=("guest", "owner", "pages", "wifi", "radios", "ap", "install", "extras", "works", "live"), default="guest")
+    parser.add_argument("--part", choices=("guest", "owner", "pages", "wifi", "radios", "ap", "install", "extras", "works", "mine", "opt", "live"), default="guest")
     parser.add_argument("--images", type=Path, default=HERE / "images")
     options = parser.parse_args()
     # stopped from outside: the machine goes too
@@ -763,7 +870,7 @@ def main() -> None:
     fetch(options.machine, options.images)
     with tempfile.TemporaryDirectory(prefix="milkui-vm-") as folder:
         router = Router(options.machine, options.images, Path(folder))
-        if options.part == "works" or "LINKUI_SHOW" in os.environ:
+        if options.part in ("works", "mine", "opt") or "LINKUI_SHOW" in os.environ:
             router.grow(400)
         try:
             router.start()
@@ -773,6 +880,8 @@ def main() -> None:
                 install(router, options.apk, options.images)
             elif options.part == "extras":
                 extras(router, options.apk)
+            elif options.part in ("mine", "opt"):
+                mine(router, options.apk, options.part == "opt")
             elif options.part == "works":
                 works(router, options.apk)
                 hold = Path(os.environ.get("LINKUI_HOLD", "/nonexistent"))
