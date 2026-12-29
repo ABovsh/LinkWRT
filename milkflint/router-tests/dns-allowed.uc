@@ -3,7 +3,7 @@
 'use strict';
 
 import { enforcement_rules, seen_addresses, server_address } from '/usr/libexec/milkflint/content-filter.uc';
-import { dnsmasq_args } from '/usr/libexec/milkflint/vpn-dns.uc';
+import { dnsmasq_args, ruleset, zone_devices } from '/usr/libexec/milkflint/vpn-dns.uc';
 
 let failed = false;
 function check(what, ok) {
@@ -47,6 +47,24 @@ check('through the VPN', upstreams(false) == provider);
 check('directly, only the router', upstreams(true) == '--server=127.0.0.1#53');
 sections.wg_out_kill = {};
 check('the kill switch wins over old fallthrough', upstreams(true) == provider);
+sections.vpn_client.dns = [ '127.0.0.1', '::1', '2001:db8::53' ];
+check('the router itself cannot be a way around the kill switch', upstreams(false) == '--server=2001:db8::53');
+const zones = {
+	...config,
+	foreach: (file, type, cb) => {
+		config.foreach(file, type, cb);
+		if (type == 'zone') {
+			cb({ name: 'lan', device: 'br-lan' });
+			cb({ name: 'guest', device: 'br-guest' });
+			cb({ name: 'vlan', device: 'br-lan.3' });
+			cb({ name: 'wan', device: 'wan0' });
+		}
+	},
+};
+check('even without masquerading the WAN is outside', join(' ', zone_devices(zones).home) == 'br-guest br-lan br-lan.3');
+const output = ruleset(zones, null, 854);
+check('DNS can reach an inside server but cannot leave on the WAN', index(output, 'oifname @home return') > 0 &&
+	index(output, 'oifname @home return') < index(output, 'oifname != "wg_out" drop'));
 sections.vpn_client.use_vpn_dns = '0';
 check('off, even during fallthrough', dnsmasq_args(config, true) == null);
 exit(failed ? 1 : 0);

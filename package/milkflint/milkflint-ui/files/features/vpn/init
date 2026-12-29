@@ -17,13 +17,15 @@ vpn_dns_args() {
 	ucode -e '
 		import * as v from "/usr/libexec/milkflint/vpn-dns.uc";
 		const args = v.dnsmasq_args(null, ARGV[0] ? ARGV[0] == "direct" : null);
-		if (args && v.apply_nft())
+		if (args && !v.apply_nft())
+			exit(1);
+		if (args)
 			print(join("\n", args), "\n");
 	' "$1" 2> /dev/null
 }
 
 clear_nft() {
-	ucode -e 'import * as v from "/usr/libexec/milkflint/vpn-dns.uc"; v.clear_nft();' 2> /dev/null
+	ucode -e 'import * as v from "/usr/libexec/milkflint/vpn-dns.uc"; if (!v.vpn_dns_servers()) v.clear_nft();' 2> /dev/null
 }
 
 service_started() {
@@ -64,10 +66,9 @@ boot() {
 
 start_dns() {
 	local args
-	if [ -x /usr/sbin/dnsmasq ] && grep -q '^adguardvpn:' /etc/passwd; then
-		args=$(vpn_dns_args "$1")
-	fi
+	args=$(vpn_dns_args "$1") || { dns_failed=1; return 1; }
 	if [ -n "$args" ]; then
+		[ -x /usr/sbin/dnsmasq ] || { dns_failed=1; return 1; }
 		local IFS='
 '
 		procd_open_instance dns
@@ -84,7 +85,10 @@ start_dns() {
 }
 
 dns() {
+	# rc_procd returns the result of sending the service to procd.
+	local dns_failed
 	service_running dead && rc_procd start_dns "$1" || return 1
+	[ -z "$dns_failed" ] || return 1
 	[ "$1" != provider ] || wait_provider
 }
 
@@ -102,7 +106,7 @@ wait_provider() {
 }
 
 start_service() {
-	start_dns
+	start_dns || logger -t milkflint-vpn "Could not start VPN DNS"
 
 	# every 30s: fallthrough when the peer is dead and kill switch is off
 	procd_open_instance dead

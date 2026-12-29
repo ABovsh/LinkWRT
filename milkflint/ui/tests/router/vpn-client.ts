@@ -87,7 +87,7 @@ assert.match(ROUTER, /^[0-9.]+$/);
 const dnsRules = (): string =>
   sh('ip -4 rule; ip -6 rule')
     .split('\n')
-    .filter((line) => /^89[78]:/.test(line))
+    .filter((line) => /^89[678]:/.test(line))
     .join('\n');
 const noVpnDns = (): boolean =>
   dnsRules() === '' &&
@@ -112,11 +112,55 @@ test('only the chosen device uses the DNS server of the VPN', async () => {
   assert.doesNotMatch(sh('cat /tmp/normal-dns'), /phone\.example/);
 });
 
+test('even with BusyBox ip the forwarder starts and the hotel never sees a lookup', async () => {
+  sh(`mkdir -p /tmp/small && ln -s /bin/busybox /tmp/small/ip
+    /etc/init.d/milkflint-vpn stop
+    PATH=/tmp/small:$PATH /etc/init.d/milkflint-vpn start`);
+  await asks('phone', 'busybox.example', VPN_DNS);
+  assert.doesNotMatch(sh('cat /tmp/normal-dns'), /busybox\.example/);
+  assert.match(sh('ip netns exec internet nft list table inet vpn'), /counter packets 0 /);
+});
+
+test('with IPv6 off the forwarder starts too', async () => {
+  sh(`/etc/init.d/milkflint-vpn stop
+    sysctl -w net.ipv6.conf.all.disable_ipv6=1
+    ip -6 route flush table all
+    /etc/init.d/milkflint-vpn start`);
+  await asks('phone', 'no-ipv6.example', VPN_DNS);
+  sh('sysctl -w net.ipv6.conf.all.disable_ipv6=0; /etc/init.d/network restart');
+  await goes('phone', THROUGH_VPN, NEXT_CHECK);
+});
+
+test('a DNS server at home answers even if the tunnel is down', async () => {
+  const home = ROUTER.replace(/[0-9]+$/, '102'); // the laptop
+  sh(`ip netns exec laptop dnsmasq -C /dev/null -R -h -u root -z -a ${home} -A /#/${VPN_DNS} -x /tmp/home-dns.pid`);
+  await save((form) => ({ ...form, dns: [home] }));
+  await asks('phone', 'home.example', VPN_DNS);
+  sh('ifdown wg_out');
+  await asks('phone', 'home-down.example', VPN_DNS);
+  sh('kill $(cat /tmp/home-dns.pid)');
+  await save((form) => ({ ...form, dns: ['10.64.0.1'] }));
+  sh('ifup wg_out');
+  await goes('phone', THROUGH_VPN);
+});
+
+test('a new inside network takes only its own addresses out of the tunnel', () => {
+  const uid = sh('id -u adguardvpn').trim();
+  const update = 'ACTION=ifupdate INTERFACE=lan sh /etc/hotplug.d/iface/35-milkflint-vpn';
+  const route = (address: string): string => sh(`ip -6 route get ${address} uid ${uid} ipproto udp dport 53`);
+  sh(`ip addr add 2001:db8:1::1/64 dev br-lan nodad; ${update}`);
+  assert.match(route('2001:db8:1::53'), /dev br-lan/);
+  assert.match(route('2001:db8:2::53'), /dev wg_out/);
+  sh(`ip addr del 2001:db8:1::1/64 dev br-lan; ${update}`);
+  assert.match(route('2001:db8:1::53'), /dev wg_out/);
+});
+
 test('only the forwarder sends DNS through table 2100, even after a network restart', async () => {
   sh('/etc/init.d/network restart');
   await goes('phone', THROUGH_VPN, NEXT_CHECK);
   sh('ip route add 10.0.0.0/8 via 203.0.113.1 dev wan0');
   const uid = sh('id -u adguardvpn').trim();
+  await until('the rules are back', () => (dnsRules().match(/^89[78]:/gm)?.length ?? 0) === 8);
   for (const family of ['-4', '-6']) {
     const rules = sh(`ip ${family} rule`);
     for (const proto of ['udp', 'tcp']) {
@@ -139,6 +183,7 @@ test('with the kill switch, nothing of the device leaves when the VPN stops', as
   assert.equal(addressOf('phone'), undefined);
   sh('ifdown wg_out');
   assert.equal(addressOf('phone'), undefined);
+  sh('PATH=/tmp/small:$PATH /etc/init.d/milkflint-vpn restart');
   assert.doesNotMatch(sh(`ip netns exec phone nslookup -type=a blocked.example ${ROUTER} || true`), /11\.0\.0\./);
   assert.doesNotMatch(sh('cat /tmp/normal-dns'), /blocked\.example/);
   assert.match(sh('nft list table inet watch'), /counter packets 0 /);
@@ -197,6 +242,14 @@ test('with VPN DNS off, only the router answers', async () => {
   await until('no VPN DNS rules, table or forwarder', noVpnDns);
   await goes('phone', THROUGH_VPN);
   await asks('phone', 'router.example', NORMAL_DNS);
+  // Fail the first load, before there is a redirect to keep.
+  sh(`printf '%s\\n' '#!/bin/sh' 'test "$1" != -f || exit 1' 'exec /usr/sbin/nft "$@"' >/tmp/small/nft
+    chmod +x /tmp/small/nft
+    uci set milkflint.vpn_client.use_vpn_dns=1
+    PATH=/tmp/small:$PATH /etc/init.d/milkflint-vpn reload`);
+  assert.doesNotMatch(sh(`ip netns exec phone nslookup -type=a failed.example ${ROUTER} || true`), /11\.0\.0\./);
+  assert.doesNotMatch(sh('cat /tmp/normal-dns'), /failed\.example/);
+  sh('uci revert milkflint.vpn_client.use_vpn_dns; rm /tmp/small/nft');
   await save((form) => ({ ...form, useVpnDns: true }));
   await asks('phone', 'enabled.example', VPN_DNS);
 });
