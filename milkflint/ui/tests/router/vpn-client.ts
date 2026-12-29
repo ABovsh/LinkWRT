@@ -82,7 +82,7 @@ const asks = (device: Device, name: string, server: string): Promise<void> =>
     sh(`ip netns exec ${device} nslookup -type=a ${name} 192.168.1.1 || true`).includes(server),
   );
 
-const ROUTER = sh('uci get network.lan.ipaddr').trim().split('/')[0];
+const [ROUTER = ''] = sh('uci get network.lan.ipaddr').trim().split('/');
 assert.match(ROUTER, /^[0-9.]+$/);
 const dnsRules = (): string =>
   sh('ip -4 rule; ip -6 rule')
