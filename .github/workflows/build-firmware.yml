@@ -23,7 +23,7 @@ concurrency:
 jobs:
   build:
     name: Build ${{ inputs.board }}
-    if: github.repository == 'REFFIXX/LinkWRT'
+    if: github.repository == 'ABovsh/LinkWRT'
     runs-on: ubuntu-latest
     env:
       LINKWRT_BOARD: ${{ inputs.board }}
