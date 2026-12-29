@@ -147,7 +147,7 @@ function Events({ enabled, status }: { enabled: boolean; status: FirewallLogStat
     <Card className="pb-0">
       <CardHeading
         title="Recent connections"
-        description="Newest first. A blocked row is a packet your rules already let fall through to the zone’s drop."
+        description="Newest first."
         action={
           <Button
             variant="outline"
@@ -213,10 +213,10 @@ function Events({ enabled, status }: { enabled: boolean; status: FirewallLogStat
             {status.geoip
               ? 'Country names come from the database on this router.'
               : 'Country stays blank until a country database is downloaded.'}{' '}
+            Opening a lookup shares that one address with AbuseIPDB. Nothing is sent until you press Look up.{' '}
             {status.own
-              ? 'Live Traffic, under Top countries, downloads it and keeps it up to date.'
-              : 'The router downloads a new copy about once a month; banIP, under Countries, can do it now.'}{' '}
-            Opening a lookup shares that one address with AbuseIPDB. Nothing is sent until you press Look up.
+              ? 'Live Traffic, under Top countries, keeps the country database up to date.'
+              : 'The country database updates about once a month. To update it now, use banIP, under Countries.'}
           </Note>
         )}
         {status?.geo_stale === true && (
@@ -240,7 +240,7 @@ function Events({ enabled, status }: { enabled: boolean; status: FirewallLogStat
               : events.data === undefined
                 ? 'Asking the router…'
                 : enabled
-                  ? 'Nothing matched. Probes show up here after the firewall drops them.'
+                  ? 'Nothing matched. Dropped connections show up here.'
                   : 'Logging is off, so this list stays empty.'}
           </p>
         </CardContent>
@@ -316,7 +316,7 @@ export function FirewallLogPage(): ReactElement {
   return (
     <>
       <div className="flex flex-col gap-4">
-        <PageHeader title="Firewall Log" description="What the firewall dropped from the internet, after your rules ran." />
+        <PageHeader title="Firewall Log" description="What the firewall dropped from the internet." />
         <ApplyStatus state={state} />
         {loading ? (
           <FormSkeleton />
@@ -330,10 +330,7 @@ export function FirewallLogPage(): ReactElement {
           form !== undefined && (
             <>
               <Card>
-                <CardHeading
-                  title="Logging"
-                  description="Adds log rules only. It does not allow or drop anything the firewall would not already."
-                />
+                <CardHeading title="Logging" description="Logging does not change what the firewall allows or drops." />
                 <CardContent className="flex flex-col gap-4">
                   <div className="flex items-center gap-2">
                     {data.enabled ? <Badge variant="success">On</Badge> : <Badge variant="secondary">Off</Badge>}
@@ -343,7 +340,7 @@ export function FirewallLogPage(): ReactElement {
                     id="fwlog-enabled"
                     label="Log dropped connections"
                     {...explain(
-                      'Shows what the firewall drops from the internet, here and as blocked probes on Live Traffic. It adds log rules and a small collector that keeps the lines in memory. Turning it off removes them.',
+                      'Shows what the firewall drops from the internet, here and as blocked probes on Live Traffic. The lines are kept in memory.',
                       [option('enabled')],
                     )}
                   >
@@ -360,7 +357,7 @@ export function FirewallLogPage(): ReactElement {
                       id="fwlog-mode"
                       label="What gets logged"
                       {...explain(
-                        'Leave Verdict. It logs a packet only after your rules have already decided to drop it. Probe logs matching packets earlier, including ones a rule will allow, and those rows are marked Probe.',
+                        'Verdict logs a packet only after your rules have dropped it. Probe also logs packets that a rule will allow, and marks those rows Probe. Keep Verdict.',
                         ['infra-port-watch.main.mode'],
                       )}
                     >
@@ -374,23 +371,22 @@ export function FirewallLogPage(): ReactElement {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="verdict">Verdict — confirmed drops</SelectItem>
-                          <SelectItem value="probe">Probe — before the verdict</SelectItem>
+                          <SelectItem value="verdict">Verdict: only drops</SelectItem>
+                          <SelectItem value="probe">Probe: every match</SelectItem>
                         </SelectContent>
                       </Select>
                     </Field>
                   )}
                   {data.enabled && status.data !== undefined && !status.data.zone_found && !status.data.rules && (
                     <Note tone="warning" icon={<TriangleAlertIcon />}>
-                      The WAN zone was not found, so the log rules are not installed. Check the firewall’s WAN zone, then save
-                      this page again.
+                      The WAN zone was not found, so nothing is logged. Check the firewall’s WAN zone, then save this page again.
                     </Note>
                   )}
                   <MoreSettings summary={unusual}>
                     <Field
                       id="fwlog-ipv6"
                       label="Include IPv6"
-                      {...explain('Leave this on. IPv6 is logged as well as IPv4.', [option('ipv6')])}
+                      {...explain('Logs IPv6 as well as IPv4. Leave this on.', [option('ipv6')])}
                     >
                       <Switch
                         id="fwlog-ipv6"
@@ -404,7 +400,7 @@ export function FirewallLogPage(): ReactElement {
                       id="fwlog-other"
                       label="Other dropped ports"
                       {...explain(
-                        'Leave this off. It also logs drops on ports outside the watch list, which fills the page quickly.',
+                        'Also logs drops on ports outside the watch list. Leave this off, because it fills the page quickly.',
                         [option('log_other_ports')],
                       )}
                     >
@@ -421,7 +417,7 @@ export function FirewallLogPage(): ReactElement {
                         id="fwlog-geo"
                         label="Update the country database"
                         {...explain(
-                          'Downloads a new database about once a month, from GitHub, or from MaxMind when a key is saved under banIP. Off, countries still work with the database in the firmware.',
+                          'Downloads a new database about once a month, from GitHub, or from MaxMind when a key is saved under banIP. When off, countries come from the database in the firmware.',
                           ['milkflint.geoip.auto'],
                         )}
                       >

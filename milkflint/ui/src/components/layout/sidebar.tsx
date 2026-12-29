@@ -266,8 +266,8 @@ export function Sidebar({
           <button
             type="button"
             onClick={() => void logout()}
-            aria-label="Log out"
-            title="Log out"
+            aria-label="Sign out"
+            title="Sign out"
             className={cn(itemClass, 'px-2.5')}
           >
             <LogOutIcon className="size-4 text-sidebar-muted-foreground" />
@@ -304,8 +304,8 @@ function RebootButton({ className }: { className: string }): ReactElement {
           setErr(undefined);
           setOpen(true);
         }}
-        aria-label="Reboot router"
-        title="Reboot router"
+        aria-label="Restart router"
+        title="Restart router"
         className={className}
       >
         <RefreshCwIcon className="size-4 text-sidebar-muted-foreground" />

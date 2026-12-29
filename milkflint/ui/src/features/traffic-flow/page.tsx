@@ -15,6 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { usePoll } from '@/hooks/use-poll';
 import { ADDON } from '@/lib/product';
 import { formatBitrate, formatBytes, formatNumber } from '@/lib/format';
+import { LOCALE } from '@/lib/locale';
 import { href } from '@/lib/router';
 import { getTrafficSnapshot, matchesFilter, type TrafficFilter, type TrafficSnapshot } from './api';
 import { CountryData } from './country-data';
@@ -33,7 +34,7 @@ const HISTORY = 200;
 /** A replay shows one sample this often. */
 const REPLAY_MS = 500;
 
-const clock = (ts: number): string => new Date(ts * 1000).toLocaleTimeString('en-GB');
+const clock = (ts: number): string => new Date(ts * 1000).toLocaleTimeString(LOCALE, { hourCycle: 'h23' });
 
 const VIEW_OPTIONS: readonly { value: ViewMode; label: string; title: string }[] = [
   { value: 'split', label: 'Globe + Flow', title: 'Show the 3D globe and Flint 4 pipeline side by side' },
@@ -464,7 +465,7 @@ export function TrafficFlowPage(): ReactElement {
                 {data.asns.length === 0 ? (
                   <p className="text-xs text-muted-foreground">
                     {data.geoSource === 'none'
-                      ? 'The names of the networks come with the country list, when the router has room for them.'
+                      ? 'The network names come with the country list, if the router has room for them.'
                       : 'No ASN data resolved yet.'}
                   </p>
                 ) : (
@@ -619,7 +620,7 @@ export function TrafficFlowPage(): ReactElement {
               <CardContent className="flex flex-col gap-2 pt-3">
                 {probes.length === 0 ? (
                   <p className="text-xs text-muted-foreground">
-                    None yet. They show here and on the map while Firewall Log is on.
+                    None yet. They appear here and on the map while Firewall Log is on.
                   </p>
                 ) : (
                   probes.slice(0, 10).map((p, i) => (
