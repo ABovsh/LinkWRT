@@ -665,7 +665,7 @@ export function VpnClientPage(): ReactElement {
     const conf = parseConf(text);
     if ('error' in conf) return `That isn’t a WireGuard config this page can use: ${conf.error}`;
     if (isDisguised(conf.disguise) && data?.amneziawg !== true)
-      return 'That config is for AmneziaWG, which this firmware doesn’t have. Upgrade the firmware, or ask your provider for a plain WireGuard config.';
+      return 'That config is for AmneziaWG, which this router doesn’t have. Ask your provider for a plain WireGuard config.';
     // a first config turns it on: that's what it's for
     const next = { ...fromConf(form, conf), enabled: form.enabled || blank };
     const notes: string[] = [];
