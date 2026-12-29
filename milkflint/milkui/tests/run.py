@@ -640,7 +640,11 @@ def extras(router: Router, folder: Path) -> None:
     router.settle()
     routes = router.sh("busybox ip route | sort")
     before = router.state()
-    out = answer_in_terminal(router, f'sh -c "$(wget -qO- {source.address}/install.sh)"', "21", seconds=900)
+    # an extra can restart the service that the installer asks (mwan3 does): here that happens all the time
+    if "LINKUI_SHOW" not in os.environ:
+        router.sh("(while [ ! -e /tmp/enough ]; do sleep 6; ubus list milkui.packages >/dev/null 2>&1 && /etc/init.d/rpcd restart; done) </dev/null >/dev/null 2>&1 &")
+    out = answer_in_terminal(router, f'sh -c "$(wget -qO- {source.address}/install.sh)"', "11" if "LINKUI_SHOW" in os.environ else "21", seconds=900)
+    router.sh("touch /tmp/enough; sleep 8; i=0; while [ $i -lt 30 ] && ! ubus list milkui.packages >/dev/null 2>&1; do sleep 1; i=$((i+1)); done")
     print("   " + "\n   ".join(out.splitlines()[-22:]))
     offered = out[out.find("the extras too"):out.find("3  Only LinkUI")]
     check("the extras are offered with their room, without what is there", "Smart Queue" in offered and "MB more" in offered and "banIP" in offered and "UPnP" not in offered, offered)
@@ -759,7 +763,7 @@ def main() -> None:
     fetch(options.machine, options.images)
     with tempfile.TemporaryDirectory(prefix="milkui-vm-") as folder:
         router = Router(options.machine, options.images, Path(folder))
-        if options.part == "works":
+        if options.part == "works" or "LINKUI_SHOW" in os.environ:
             router.grow(400)
         try:
             router.start()

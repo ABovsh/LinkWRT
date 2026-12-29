@@ -169,6 +169,17 @@ pick_extras() {
 	big=
 }
 
+# packages METHOD [ARGUMENTS]: into $answer. An extra such as Multi-WAN restarts the service that
+# answers here, so no answer means: ask again.
+packages() {
+	tries=0
+	until answer=$(ubus -t 60 call milkui.packages "$@" 2>/dev/null) && [ -n "$answer" ]; do
+		tries=$((tries + 1))
+		[ "$tries" -lt 60 ] || return 1
+		working "$text"
+		sleep 1
+	done
+}
 # The Install button of each page, one after the other. All of it stays off until its page turns it on.
 add_extras() {
 	i=0
@@ -187,11 +198,11 @@ add_extras() {
 			failed=1
 			continue
 		fi
-		answer=$(ubus -t 60 call milkui.packages need "{\"page\":\"$extra\"}" 2>/dev/null)
+		packages need "{\"page\":\"$extra\"}"
 		while [ "$(jsonfilter -s "$answer" -e '@.busy' 2>/dev/null)" = true ]; do
 			working "$text"
 			sleep 1
-			answer=$(ubus -t 60 call milkui.packages need_status 2>/dev/null)
+			packages need_status
 		done
 		if [ "$(jsonfilter -s "$answer" -e '@.ok' 2>/dev/null)" = true ]; then
 			done_with ok "$text"
