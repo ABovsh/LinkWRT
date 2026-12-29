@@ -25,6 +25,26 @@ const storeSchema = z.object({
   error: z.string().optional(),
 });
 
+const refused = z.object({ state: z.literal('error'), reason: z.string() });
+const checked = z.union([
+  refused,
+  z.object({ state: z.literal('dns') }),
+  z.object({ state: z.enum(['ready', 'silent', 'blocked']), device: z.string() }),
+]);
+export type ProfileCheck = z.output<typeof checked>;
+
+export async function checkProfile(id: string): Promise<ProfileCheck> {
+  const start = await call('milkflint.vpn', 'check', { id }, z.union([refused, z.object({ at: z.string() })]));
+  if ('state' in start) return start;
+  const result = z.union([checked, z.object({ state: z.literal('checking') })]);
+  for (let i = 0; i < 24; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    const answer = await call('milkflint.vpn', 'check_result', { at: start.at }, result);
+    if (answer.state !== 'checking') return answer;
+  }
+  return { state: 'error', reason: 'The check timed out.' };
+}
+
 function fromWire(p: z.output<typeof profileSchema>): VpnProfile {
   return {
     id: p.id,
