@@ -355,7 +355,7 @@ main() {
 	say "$SOURCE/packages.adb" >"$list"
 	say "${w}Installing LinkUI$o"
 	log=/tmp/milkui-install.log
-	run 'Getting the list of packages' apk --wait 120 update
+	run 'Getting the list of packages' apk --timeout 15 --wait 120 update
 	if ! apk search -e milkui 2>/dev/null | grep -q .; then
 		done_with no 'Getting the list of packages' 'no answer'
 		give_up 'its source does not answer.' "Is the router online, and is its clock right? It says: $(date). More in $log"
@@ -367,14 +367,14 @@ main() {
 	trap - TERM
 	# what is there already stays as it is: only packages that are missing come with it
 	# another program can use the package manager just now, as after a start
-	if ! run 'LinkUI and what it needs' apk --wait 120 add milkui; then
+	if ! run 'LinkUI and what it needs' apk --timeout 15 --wait 120 add milkui; then
 		done_with no 'LinkUI and what it needs' 'it did not work'
 		cat "$log" >&2
 		# half of it can be there, as when the storage is full
 		[ -z "$new" ] || apk --wait 120 del milkui >/dev/null 2>&1
 		give_up 'the package manager said no (see above). Nothing of your settings has changed.'
 	fi
-	[ -z "$now" ] || run 'The newest version' apk --wait 120 upgrade milkui
+	[ -z "$now" ] || run 'The newest version' apk --timeout 15 --wait 120 upgrade milkui
 	done_with ok 'LinkUI and what it needs'
 	rm -f "$log"
 

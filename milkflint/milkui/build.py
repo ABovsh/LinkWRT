@@ -303,9 +303,15 @@ def pack(work: Path, root: Path, apk: str, out: Path, version: str) -> Path:
     start = '#!/bin/sh\n[ -s "${IPKG_INSTROOT}/lib/functions.sh" ] || exit 0\n. "${IPKG_INSTROOT}/lib/functions.sh"\nexport root="${IPKG_INSTROOT}" pkgname=milkui\n'
     # later, so that an install from a web page gets its answer first
     again = '[ -n "$root" ] || (sleep 2; /etc/init.d/uhttpd restart; killall -HUP rpcd) >/dev/null 2>&1 &\n'
+    # A power cut in the middle of an install or an update leaves files that apk takes for changes of the
+    # owner: it then puts the good ones next to them, as .apk-new, and LinkUI's services never start. These
+    # are LinkUI's own files. The settings, the key and the source stay as they are.
+    mend = "grep '^/etc/' /lib/apk/packages/milkui.list | grep -vE '^/etc/(config|apk|milkui)/' | while read -r file; do [ -f \"$file.apk-new\" ] && mv -f \"$file.apk-new\" \"$file\"; done\n"
+    # and once it is installed, the plug can go
+    again = "sync\n" + again
     scripts = {
-        "post-install": start + "add_group_and_user\ndefault_postinst\n" + again,
-        "post-upgrade": start.replace("#!/bin/sh\n", "#!/bin/sh\nexport PKG_UPGRADE=1\n") + "add_group_and_user\ndefault_postinst\n" + again,
+        "post-install": start + mend + "add_group_and_user\ndefault_postinst\n" + again,
+        "post-upgrade": start.replace("#!/bin/sh\n", "#!/bin/sh\nexport PKG_UPGRADE=1\n") + mend + "add_group_and_user\ndefault_postinst\n" + again,
         "pre-deinstall": start + "/usr/libexec/milkui/start-page remove\n/usr/libexec/milkui/firewall-log-rules remove\nrm -f /etc/sysctl.d/99-milkui-tuning.conf\ndefault_prerm\n",
         "post-deinstall": "#!/bin/sh\nrm -rf /tmp/milkui /root/milkui-* /usr/share/milkui/geoip\nrmdir /usr/share/milkui 2>/dev/null\n"
         # the timer of LuCI Access, and the two lines that fw4 took in from /usr/share/nftables.d
