@@ -84,12 +84,23 @@ check() {
 	want "a VPN that nobody used for a while is not taken for dead" '[ "$(seen_as laptop)" = 10.77.0.2 ]'
 	tunnel 203.0.113.9:51820
 	want "a server that is gone is, without the kill switch" '[ "$(seen_as laptop)" = 203.0.113.1 ]'
-	# netifd tied it to the second line: it goes over the one that everything else uses
+	# netifd tied it to one line, and a better one comes back: it has to go over that one.
+	# Multi-WAN chooses by itself, so it is out of the way for a moment.
 	wg set wg_out peer "$(uci get network.wg_out_server.public_key)" endpoint 198.51.100.9:51820
 	ip route add 198.51.100.9 via 203.0.113.2 metric 20 proto static
-	want "a tunnel tied to the second line goes over that one" '[ "$(line_to 198.51.100.9)" = isp0 ]'
+	multi=
+	enabled mwan3 && multi=1 && /etc/init.d/mwan3 disable
+	ip link add better0 type veth peer name better1
+	ip link set better1 up
+	ip addr add 198.51.101.1/24 dev better0
+	ip link set better0 up
+	ip route add default via 198.51.101.2 dev better0 metric 1
 	ACTION=ifup INTERFACE=wan sh /etc/hotplug.d/iface/10-milkflint-vpn-line
-	want "it uses the preferred line" '[ "$(line_to 198.51.100.9)" = "$(line_to 1.1.1.1)" ]'
+	want "the tunnel goes back to the preferred line" '[ "$(line_to 198.51.100.9)" = better0 ]' 4
+	ip link del better0
+	ACTION=ifdown INTERFACE=wan sh /etc/hotplug.d/iface/10-milkflint-vpn-line
+	want "and to the other one when that is gone" '[ "$(line_to 198.51.100.9)" = isp0 ]' 4
+	[ -z "$multi" ] || /etc/init.d/mwan3 enable
 	ip route del 198.51.100.9 proto static
 	uci revert network.wg_out_kill
 	ifup wg_out
