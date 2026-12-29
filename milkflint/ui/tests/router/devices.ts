@@ -40,11 +40,14 @@ uloop.run();
 EOF
 ucode /tmp/hostapd.uc >/dev/null 2>&1 &`);
   await until('hostapd answers', () => router.sh('ubus list').includes('hostapd.phy1-ap0'));
-  assert.ok(router.online('phone') && router.online('laptop'));
-  // the kernel's list can miss a connection while it changes; the page asks again too
+  // The router gives the same answer again for almost a second, and the kernel's list can miss a
+  // connection while it changes: each try has new traffic and comes a second later.
   const bands: Record<string, string> = {};
-  for (let i = 0; i < 10 && Object.keys(bands).length < 2; i++)
+  for (let i = 0; i < 15 && Object.keys(bands).length < 2; i++) {
+    if (i > 0) await new Promise((done) => setTimeout(done, 1000));
+    assert.ok(router.online('phone') && router.online('laptop'));
     for (const d of (await getTrafficSnapshot()).devices) if (d.mac !== '') bands[d.mac] = d.band;
+  }
   assert.deepEqual(bands, { [MAC.phone]: '5g', [MAC.laptop]: 'lan' });
 });
 
