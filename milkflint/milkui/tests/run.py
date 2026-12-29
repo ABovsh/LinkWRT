@@ -635,6 +635,7 @@ def extras(router: Router, folder: Path) -> None:
     check("the owner has a program already", "status 0" in mine, mine)
     time.sleep(5)
     router.settle()
+    routes = router.sh("busybox ip route | sort")
     before = router.state()
     out = answer_in_terminal(router, f'sh -c "$(wget -qO- {source.address}/install.sh)"', "21", seconds=900)
     print("   " + "\n   ".join(out.splitlines()[-22:]))
@@ -652,8 +653,10 @@ def extras(router: Router, folder: Path) -> None:
     check("there is room left on the router", free >= 7000, f"{free} KB")
     router.settle()
     now = router.state()
-    for name in ("config network", "config wireless", "config dhcp", "config firewall", "network"):
+    for name in ("config network", "config wireless", "config dhcp", "config firewall"):
         same(f"unchanged: {name}", {name: before.get(name, "")}, {name: now.get(name, "")}, True)
+    # with the same ip as before: an extra brings a bigger one, which writes more
+    check("unchanged: the routes", routes == router.sh("busybox ip route | sort"), routes)
     check("the DNS of the router answers as before", router.sh("nslookup downloads.openwrt.org 127.0.0.1 >/dev/null 2>&1 && echo yes") == "yes")
     router.restart()
     router.settle()

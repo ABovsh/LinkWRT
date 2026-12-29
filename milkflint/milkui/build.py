@@ -223,6 +223,9 @@ def problems(root: Path) -> list[str]:
         for module in re.findall(rb"^import .* from '([a-z0-9]+)';", data, re.M):
             if module.decode() not in MODULES:
                 out.append(f"{name}: needs ucode-mod-{module.decode()}, which is not in DEPENDS")
+        # busybox's ip, of a plain OpenWrt, takes away every route when it does not know the filter after "flush"
+        if re.search(rb"^[^#\n]*\bip\b[^\n#]*\bflush\b", data, re.M) and not name.startswith("www/"):
+            out.append(f"{name}: ip … flush can take away every route")
         if name.startswith("etc/uci-defaults/") and name != "etc/uci-defaults/90-milkui":
             out.append(f"{name}: only first-start may act at the first start")
         # the switch on the side: no router of OpenWrt has a BTN_0 there, and it acts only when the page gave it a job
@@ -357,6 +360,7 @@ def self_test() -> None:
         for name, text, bad in (
             ("www/x.js", "see github.com/REFFIXX/MilkFlint4", True), ("www/x.js", "LinkWRT restarts", True), ("www/x.js", "x=/linkwrt|milk(?:flint|beryl|brume)/.test(n)", False), ("www/x.js", "get linkwrt-4.0.0", True), ("www/x.js", "The Flint 4 has", True), ("www/x.js", "LinkUI", False),
             ("usr/libexec/milkui/x", "import { connect } from 'uclient';", True), ("usr/libexec/milkui/x", "import { open } from 'fs';", False),
+            ("etc/hotplug.d/iface/10-x", "ip -4 route flush proto 99", True), ("etc/hotplug.d/iface/10-x", "# never ip route flush", False),
             ("etc/uci-defaults/91-x", "exit 0", True), ("www/cgi-bin/luci", "", True), ("etc/profile.d/x", "#!/bin/sh", True),
             ("usr/share/milkui/luci-closed.uc", "global.handle_request = 1;", True), ("usr/share/milkui/luci-closed.uc", "{%\nglobal.handle_request = 1;", False),
         ):
