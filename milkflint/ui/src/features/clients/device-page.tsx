@@ -368,6 +368,11 @@ export function DevicePage({
                 <InfoRow label="Connected for">{wifi.connected === undefined ? '—' : formatDuration(wifi.connected)}</InfoRow>
               </>
             )}
+            {device.wired !== undefined && (
+              <InfoRow label="Link speed">
+                {formatBitrate(device.wired.rate)} on <span className="font-mono">{device.wired.port}</span>
+              </InfoRow>
+            )}
             <InfoRow label="First seen">{formatFirstSeen(device.firstSeen) ?? 'Not recorded yet'}</InfoRow>
           </CardContent>
         </Card>

@@ -4,10 +4,11 @@
 // the first time a MAC appears, and forgets anyone not seen for 30 days.
 // `forget` hides offline devices until they connect again. The router can still
 // have a lease or a neighbour entry for them, so the mark has to be kept here.
+// `ports` has the port of each wired device, and the speed of that link.
 // `names` has the names and addresses that lan-names found, in access point mode.
 'use strict';
 
-import { readfile, writefile, rename, mkdir, access, stat } from 'fs';
+import { access, basename, glob, mkdir, readfile, rename, stat, writefile } from 'fs';
 import { STATE as NAMES, is_ap } from '/usr/libexec/milkflint/lan-names.uc';
 
 const DIR = '/etc/milkflint';
@@ -139,6 +140,34 @@ function get() {
 	return { now, retain: RETAIN, devices: list_of(kept) };
 }
 
+// Where the bridges learned each wired device. Behind a switch, it is the link to
+// that switch. An older switch chip has one port for all of them, which says
+// nothing about a device, so there is no answer then.
+function ports() {
+	const out = {};
+	if (access('/sbin/swconfig'))
+		return { devices: out };
+	for (let dir in glob('/sys/class/net/[!.]*/brif')) {
+		const at = {};
+		for (let port in glob(`${dir}/[!.]*`)) {
+			const name = basename(port);
+			const dev = `/sys/class/net/${name}`;
+			// Wi-Fi has its own speed, and tunnels and mesh links have none
+			if (access(`${dev}/phy80211`) || (+trim(readfile(`${dev}/speed`) ?? '') || 0) <= 0)
+				continue;
+			at[hex(trim(readfile(`${port}/port_no`) ?? '0x0'))] = { port: name, speed: +trim(readfile(`${dev}/speed`)) };
+		}
+		// struct __fdb_entry, 16 bytes: the address, the port, whether it is our own, the age, and the rest of the port
+		const fdb = readfile(replace(dir, /brif$/s, 'brforward')) ?? '';
+		for (let i = 0; i + 16 <= length(fdb); i += 16) {
+			const link = at[ord(fdb, i + 6) + 256 * ord(fdb, i + 12)];
+			if (link && !ord(fdb, i + 7))
+				out[sprintf('%02x:%02x:%02x:%02x:%02x:%02x', ord(fdb, i), ord(fdb, i + 1), ord(fdb, i + 2), ord(fdb, i + 3), ord(fdb, i + 4), ord(fdb, i + 5))] = link;
+		}
+	}
+	return { devices: out };
+}
+
 // As a router there is nothing to find: the DHCP server here has them all.
 function names() {
 	if (!is_ap())
@@ -155,6 +184,7 @@ function names() {
 return {
 	'milkflint.devices': {
 		names: { call: names },
+		ports: { call: ports },
 		get: { call: get },
 		sync: { args: { seen: [] }, call: sync },
 		forget: { args: { macs: [] }, call: forget }

@@ -500,6 +500,8 @@ export function answer(s: Scenario, object: string, method: string, params: Reco
       return { neighbors: [] };
     case 'milkflint.devices names':
       return { ap: false, hosts: {} };
+    case 'milkflint.devices ports':
+      return { devices: {} };
     case 'milkflint.devices sync':
     case 'milkflint.devices get':
       return { now: 1_700_000_000, retain: 30 * 24 * 3600, devices: [] };
