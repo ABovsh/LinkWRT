@@ -15,12 +15,16 @@
 </p>
 
 <p align="center">
+  <a href="https://reffix.dk/demo"><img src="media/try-it-now.svg" width="560" alt="▶ TRY IT NOW: the live demo at reffix.dk/demo"></a>
+</p>
+
+<p align="center">
   <a href="#routers">Routers</a> · <a href="#install">Install</a> · <a href="#whats-in-it">What's in it</a> · <a href="#from-milk-to-link">From Milk to Link</a>
 </p>
 
 **LinkWRT** is open-source firmware for GL.iNet routers: stock **OpenWrt**, open Wi-Fi drivers, and one fast web UI. It is the new name for the Milk firmwares, and brings them together in one place.
 
-<p align="center"><img src="media/traffic.png" width="100%" alt="Live Traffic: connections on a globe, and every device with its speed"></p>
+<p align="center"><a href="https://reffix.dk/demo"><img src="media/traffic.png" width="100%" alt="Live Traffic: connections on a globe, and every device with its speed"></a></p>
 
 <table>
   <tr>
@@ -45,7 +49,7 @@
 The `*` is the version. **Each file is for one router only.** Never put the file of one on another.
 
 > [!NOTE]
-> **LinkWRT 4.0.1** is out for all five routers: Flint 4, Flint 2, Beryl AX, Beryl 7, and Brume 2. [Download](https://github.com/REFFIXX/LinkWRT/releases/tag/v4.0.1) · [What is new](docs/RELEASE-4.0.1.md) · [What came with 4.0.0](docs/RELEASE-4.0.0.md).
+> **LinkWRT 4.0.1** is out for all five routers. Download it for your [Flint 4](https://github.com/REFFIXX/LinkWRT/releases/tag/v4.0.1-gl-be14000), [Flint 2](https://github.com/REFFIXX/LinkWRT/releases/tag/v4.0.1-gl-mt6000), [Beryl AX](https://github.com/REFFIXX/LinkWRT/releases/tag/v4.0.1-gl-mt3000), [Beryl 7](https://github.com/REFFIXX/LinkWRT/releases/tag/v4.0.1-gl-mt3600be), or [Brume 2](https://github.com/REFFIXX/LinkWRT/releases/tag/v4.0.1-gl-mt2500). [What is new](docs/RELEASE-4.0.1.md) · [What came with 4.0.0](docs/RELEASE-4.0.0.md).
 
 **Your router is not here, or you want to keep its firmware?** Then take only the UI: **[LinkUI](https://github.com/REFFIXX/LinkUI)**.
 
