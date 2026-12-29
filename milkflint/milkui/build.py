@@ -43,6 +43,8 @@ ADDRESS = "https://raw.githubusercontent.com/REFFIXX/LinkUI/apk"
 PUBLIC_KEY = HERE / "milkui.pem"
 # In this order. The files that describe each router keep its real name.
 WORDS = [
+    # the address of the pages in the browser
+    ("/linkwrt/", "/milkui/"),
     # what people read, and then what a router with MilkUI has in its settings already
     ("LinkWRT", "LinkUI"), ("flint4-home", "router-home"), ("Milkflint", "Milkui"),
     ("MilkFlint4", "MilkUI"), ("milkflint4", "milkui"), ("MILKFLINT4", "MILKUI"),
