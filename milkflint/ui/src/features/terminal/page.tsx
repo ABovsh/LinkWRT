@@ -270,7 +270,7 @@ export function TerminalPage(): ReactElement {
     <div>
       <PageHeader
         title="Terminal"
-        description="The command line of your router. You are root here: a command can change or delete everything, and Undo does not cover it. The shell goes on when you look at another page, and closes when you sign out, or when nobody uses it for a while. A program that runs is never stopped."
+        description="The command line of your router. You are root here. A command can change or delete everything, and Undo does not cover it. The shell keeps running when you open another page. It closes when you sign out, or when nobody uses it for a while, but never while a program runs."
       />
       <PopOut label="terminal" className="h-[calc(100dvh-12rem)] min-h-96" ownKeys>
         {({ out, toggle }) => (
@@ -432,8 +432,8 @@ export function TerminalPage(): ReactElement {
                     />
                   </label>
                   <p className="mt-2 text-xs text-[var(--term-dim)]">
-                    Empty is the usual font. Icons of a prompt come from a common Nerd Font, when this computer has one. The
-                    choice stays in this browser.
+                    Leave empty for the usual font. Prompt icons come from a Nerd Font if this computer has one. The choice stays
+                    in this browser.
                   </p>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--term-line)] pt-3 text-sm">
                     <label htmlFor="terminal-limit">Close a prompt that nobody uses</label>

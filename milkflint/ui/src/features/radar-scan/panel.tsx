@@ -31,6 +31,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { usePoll } from '@/hooks/use-poll';
 import { getRadar, getWirelessStatus, type Radar } from '@/lib/api/wireless';
+import { LOCALE } from '@/lib/locale';
 import { href } from '@/lib/router';
 import { cn, errorMessage } from '@/lib/utils';
 import { describeChannels } from '../wifi/channels';
@@ -78,12 +79,13 @@ function isScanActive(s: ScanStatus | undefined): boolean {
 }
 
 function time(unixS: number): string {
-  return new Date(unixS * 1000).toLocaleString(undefined, {
+  return new Date(unixS * 1000).toLocaleString(LOCALE, {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
+    hourCycle: 'h23',
   });
 }
 
@@ -223,7 +225,7 @@ function BlockRow({ block, seconds }: { block: ScanBlock; seconds: number }): Re
         : block.status === 'stopped'
           ? `Stopped after ${minutes(elapsed)}, no radar heard by then.`
           : block.status === 'skipped'
-            ? 'Not listened to: the scan ended first.'
+            ? 'The scan ended before this block.'
             : block.status === 'failed'
               ? `The radio couldn’t be tuned there (${block.error ?? 'unknown'}).`
               : block.status === 'lost'
@@ -368,22 +370,22 @@ export function RadarScanPanel(): ReactElement {
                   s.channel_moved.htmode_to !== undefined &&
                   s.channel_moved.htmode_to !== null &&
                   s.channel_moved.htmode_from !== s.channel_moved.htmode_to
-                  ? `. 5 GHz stayed on channel ${s.channel_moved.to} and narrowed from ${s.channel_moved.htmode_from} to ${s.channel_moved.htmode_to} so the band could return after radar.`
+                  ? `. 5 GHz stayed on channel ${s.channel_moved.to} and narrowed from ${s.channel_moved.htmode_from} to ${s.channel_moved.htmode_to}.`
                   : `. 5 GHz moved from channel ${s.channel_moved.from ?? '?'} to ${s.channel_moved.to}${
                       s.channel_moved.htmode_to !== undefined &&
                       s.channel_moved.htmode_to !== null &&
                       s.channel_moved.htmode_to !== s.channel_moved.htmode_from
                         ? ` (${s.channel_moved.htmode_to})`
                         : ''
-                    } so the band could return after radar.`
+                    }.`
                 : s.cac_pending === true
-                  ? '. 5 GHz is waiting on a radar check (CAC) before turning back on.'
+                  ? '. 5 GHz comes back after its radar check.'
                   : s.was_up === false
                     ? '. 5 GHz was off before the scan started.'
                     : s.restored === false
-                      ? '. 5 GHz did not come back — its channel may be off limits for up to about 30 minutes after radar.'
+                      ? '. 5 GHz did not come back. After radar, its channel can stay off limits for about 30 minutes.'
                       : s.restored === undefined
-                        ? '. Check Networks & radios to confirm 5 GHz is back.'
+                        ? '. Check on Networks & Radios that 5 GHz is back.'
                         : '.'}
           </>
         }
@@ -427,37 +429,37 @@ export function RadarScanPanel(): ReactElement {
       {!active && s.channel_moved !== undefined && s.channel_moved !== null && (
         <div className="px-5 pt-3">
           <Note tone="warning" icon={<TriangleAlertIcon />} title="5 GHz channel changed">
-            Radar (or a false detect) put part of the previous channel block off limits for about 30 minutes. The radio is now on
-            channel {s.channel_moved.to}
+            Radar, or a false detection, put part of the old channel off limits for about 30 minutes. The radio moved to channel{' '}
+            {s.channel_moved.to}
             {s.channel_moved.htmode_to !== undefined &&
             s.channel_moved.htmode_to !== null &&
             s.channel_moved.htmode_to !== s.channel_moved.htmode_from
               ? ` (${s.channel_moved.htmode_to})`
               : ''}{' '}
-            so 5 GHz came back. You can pick another channel on Networks &amp; radios when the old one is usable again.
+            so 5 GHz could come back. When the old channel is usable again, you can change it on Networks &amp; Radios.
           </Note>
         </div>
       )}
       {!active && s.cac_pending === true && (s.channel_moved === undefined || s.channel_moved === null) && (
         <div className="px-5 pt-3">
           <Note tone="info" icon={<LoaderCircleIcon className="motion-safe:animate-spin" />} title="5 GHz is checking for radar">
-            The scan ended and 5 GHz is running its required radar check (CAC) before coming back on. This usually takes about a
-            minute (longer on weather radar channels).
+            The scan ended. 5 GHz must listen for radar before it comes back. This usually takes about a minute, and longer on
+            weather radar channels.
           </Note>
         </div>
       )}
       {!active && s.was_up === false && (s.channel_moved === undefined || s.channel_moved === null) && (
         <div className="px-5 pt-3">
           <Note tone="info" icon={<WifiOffIcon />} title="5 GHz was already off">
-            5 GHz was down before this scan started, so it stayed down afterwards.
+            5 GHz was off before the scan, so it stayed off.
           </Note>
         </div>
       )}
       {watchdogOrUnknownRestore && (
         <div className="px-5 pt-3">
           <Note tone="warning" icon={<TriangleAlertIcon />} title="5 GHz recovery not confirmed">
-            The scan stopped without confirming whether 5 GHz came back (its watchdog may have recovered it). Check{' '}
-            <LinkOn>Networks &amp; radios</LinkOn> to verify 5 GHz is online.
+            The scan stopped before it could see whether 5 GHz came back. Check <LinkOn>Networks &amp; Radios</LinkOn> that 5 GHz
+            is on.
           </Note>
         </div>
       )}
@@ -468,9 +470,9 @@ export function RadarScanPanel(): ReactElement {
         (s.channel_moved === undefined || s.channel_moved === null) && (
           <div className="px-5 pt-3">
             <Note tone="destructive" icon={<TriangleAlertIcon />} title="5 GHz is still down">
-              The scan ended but no access point came back. If radar was heard on its channel, that channel can stay off limits
-              for about 30 minutes (reboots usually do not shorten it). Use 2.4 GHz meanwhile, or set 5 GHz to a non-DFS channel
-              such as 36 on Networks &amp; radios.
+              No access point came back after the scan. If radar was heard on its channel, the channel can stay off limits for
+              about 30 minutes. A restart usually doesn’t shorten that. Use 2.4 GHz meanwhile, or set 5 GHz to a non-DFS channel
+              such as 36 on Networks &amp; Radios.
             </Note>
           </div>
         )}
@@ -491,7 +493,7 @@ export function RadarScanPanel(): ReactElement {
           <AlertTitle>No 5 GHz radio</AlertTitle>
           <AlertDescription>
             <p>
-              Radar channels are on 5 GHz, so the scan needs the 5 GHz radio. <LinkOn>Networks &amp; radios</LinkOn>
+              Radar channels are on 5 GHz, so the scan needs the 5 GHz radio. <LinkOn>Networks &amp; Radios</LinkOn>
             </p>
           </AlertDescription>
         </Alert>
@@ -502,7 +504,7 @@ export function RadarScanPanel(): ReactElement {
           <AlertTitle>{radio.disabled ? '5 GHz radio is disabled' : '5 GHz radio is down'}</AlertTitle>
           <AlertDescription>
             <p>
-              Turn 5 GHz on in <LinkOn>Networks &amp; radios</LinkOn> before running a radar scan.
+              Turn 5 GHz on in <LinkOn>Networks &amp; Radios</LinkOn> before running a radar scan.
             </p>
           </AlertDescription>
         </Alert>
@@ -523,8 +525,8 @@ export function RadarScanPanel(): ReactElement {
           <WifiOffIcon />
           <AlertTitle>Can’t reach the router right now</AlertTitle>
           <AlertDescription>
-            If you’re on its 5 GHz network, that’s the scan: it’s off until the scan ends. The scan carries on by itself and this
-            page catches up when the router is back.
+            If you’re on the 5 GHz network, the scan is the cause. The network is off until the scan ends. The scan goes on, and
+            this page catches up when the router is back.
           </AlertDescription>
         </Alert>
       )}
@@ -608,9 +610,8 @@ export function RadarScanPanel(): ReactElement {
                 <div className="flex flex-col gap-3 border-t pt-4">
                   {plan.ok ? (
                     <Note tone="warning" icon={<WifiOffIcon />} title={plan.text}>
-                      Its devices lose it until the scan ends, then reconnect (or use 2.4 GHz meanwhile). The router only listens
-                      there, sending nothing, so it keeps to the radar rules. If the chip takes noise for radar, those channels
-                      stay off limits for about 30 minutes — the scan may then move 5 GHz to channel 36 so the band comes back.
+                      Its devices reconnect when the scan ends, or use 2.4 GHz meanwhile. If the chip hears radar, or takes noise
+                      for radar, those channels stay off limits for about 30 minutes. The scan may then move 5 GHz to channel 36.
                     </Note>
                   ) : (
                     <p className={cn('text-sm', chosen.length > 0 ? 'text-destructive' : 'text-muted-foreground')}>{plan.text}</p>
@@ -631,7 +632,7 @@ export function RadarScanPanel(): ReactElement {
                       Start scan
                     </Button>
                     <p className="text-xs text-muted-foreground">
-                      Radar near homes is rare, and Wi-Fi radar detectors sometimes take noise for radar: the chip’s reports help
+                      Radar near homes is rare, and Wi-Fi detectors sometimes take noise for radar. The chip’s reports help you
                       tell.
                     </p>
                   </div>
@@ -647,7 +648,7 @@ export function RadarScanPanel(): ReactElement {
       <Card className="gap-0">
         <CardHeading
           title="The chip’s radar reports"
-          description="Each time the Wi-Fi chip heard radar, in scans and in normal use: which of its radar patterns matched, and the pulses it measured, in its own units."
+          description="What the Wi-Fi chip took for radar, in scans and in normal use, with the pattern that matched and the pulses it measured."
         />
         <CardContent className="flex flex-col gap-3 pt-4">
           {active && startError !== undefined && (
@@ -661,8 +662,7 @@ export function RadarScanPanel(): ReactElement {
             <p className="text-sm text-muted-foreground">Reading them…</p>
           ) : reports.data === null ? (
             <p className="text-sm text-muted-foreground">
-              This Wi-Fi driver build doesn’t expose mt76 radar pulse reports: radar is still detected and logged, without the
-              pulse details.
+              This Wi-Fi driver doesn’t report the pulses. Radar is still detected and logged, without the details.
             </p>
           ) : reports.data.length === 0 ? (
             <p className="text-sm text-muted-foreground">None since the driver last started.</p>
@@ -676,7 +676,7 @@ export function RadarScanPanel(): ReactElement {
             </ul>
           )}
           <p className="text-sm text-muted-foreground">
-            The log of radar events is on <LinkOn>Networks &amp; radios</LinkOn>
+            The log of radar events is on <LinkOn>Networks &amp; Radios</LinkOn>
           </p>
         </CardContent>
       </Card>
@@ -687,10 +687,9 @@ export function RadarScanPanel(): ReactElement {
             <DialogTitle>Turn 5 GHz off for about {minutes(plan.total)}?</DialogTitle>
             <DialogDescription>
               The router listens for radar on {chosen.length === 1 ? 'one block' : `${String(chosen.length)} blocks`},{' '}
-              {minutes(plan.ok ? seconds : 0)} each, with the 5 GHz network off. Devices on it lose it until the scan ends; if
-              this browser is one of them, the page catches up afterwards. You can stop the scan early. Hearing radar (or a false
-              detect) puts those channels off limits for about 30 minutes; if that includes your home channel, LinkWRT moves 5 GHz
-              to channel 36 so the band returns.
+              {minutes(plan.ok ? seconds : 0)} each. Devices on 5 GHz lose their connection until the scan ends. If this browser
+              is one of them, the page catches up afterward. You can stop the scan early. Radar, or a false detection, puts those
+              channels off limits for about 30 minutes. If that includes your own channel, 5 GHz moves to channel 36.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

@@ -77,7 +77,7 @@ export function validateDeviceDns(d: DeviceDns, routerIp: string): Partial<Recor
   if (v4.length === 0 && v6.length === 0) e.ipv4 = 'Enter your DNS server’s address.';
   else if (v4.some((ip) => ipToInt(ip) === undefined)) e.ipv4 = 'IPv4 addresses, separated by commas.';
   // next to another server the router may be in the list: first, or as the one that steps in
-  else if (v4.length > 0 && v4.every((ip) => ip === routerIp)) e.ipv4 = 'That’s the router: choose This router above instead.';
+  else if (v4.length > 0 && v4.every((ip) => ip === routerIp)) e.ipv4 = 'That’s the router. Choose This router above instead.';
   // A DNS server may sit behind another routed subnet (for example a Pi-hole
   // on a homelab VLAN). Reachability is controlled by routing/firewall policy,
   // not by requiring the server to share the router's LAN prefix.

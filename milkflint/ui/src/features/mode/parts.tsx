@@ -133,7 +133,7 @@ export function BridgeField({
       label="Faster bridging"
       {...(available
         ? explain(
-            'Connections between devices on this network take a shorter way through LinkWRT. Wi-Fi to wired, or to your main router: meant to save processor time. It doesn’t change what’s allowed through: only connections the bridge passes anyway take it, and every frame is checked. Router mode turns it off.',
+            'Gives traffic between devices on this network a shorter way, which saves processor time. This covers Wi-Fi to wired, and traffic to your main router. It doesn’t change what’s allowed through. Router mode turns it off.',
             ['firewall.@defaults[0].flow_offloading_bridge'],
           )
         : { status: 'This image has no bridge fast path.' })}

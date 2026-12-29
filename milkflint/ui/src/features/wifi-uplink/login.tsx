@@ -56,12 +56,12 @@ export function WifiLogin(): ReactElement | null {
   };
   const open = data.open > 0;
   return (
-    <Note tone="warning" icon={<DoorOpenIcon />} title={`${network} wants you to log in first`}>
+    <Note tone="warning" icon={<DoorOpenIcon />} title={`${network} wants you to sign in first`}>
       <div className="flex flex-col gap-2">
         <p>
           {open
-            ? `Open its page and log in. One device is enough for your whole home. Until the internet answers, and ${String(Math.max(1, Math.ceil(data.open / 60)))} minutes at most, the names that your devices look up go to ${network}, without your encrypted DNS and filters.`
-            : 'Until then there is no internet. This lets your devices reach its login page, and changes no setting.'}
+            ? `Open its page and sign in. One device is enough for your whole home. Until the internet answers, and ${String(Math.max(1, Math.ceil(data.open / 60)))} minutes at most, your devices’ lookups go to ${network}, without your encrypted DNS and filters.`
+            : 'Until then there is no internet. This lets your devices reach its sign-in page, and changes no settings.'}
         </p>
         {data.vpn && (
           <p>
@@ -69,7 +69,7 @@ export function WifiLogin(): ReactElement | null {
             <a href={href('vpn-client')} className="font-medium link">
               Send Through a VPN
             </a>{' '}
-            until you have logged in.
+            until you are signed in.
           </p>
         )}
         <div className="flex flex-wrap gap-2">
@@ -77,7 +77,7 @@ export function WifiLogin(): ReactElement | null {
             <>
               <Button asChild size="sm">
                 <a href={loginPage(data.url)} target="_blank" rel="noopener noreferrer">
-                  Open the login page
+                  Open the sign-in page
                 </a>
               </Button>
               <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void press('close')}>
@@ -87,7 +87,7 @@ export function WifiLogin(): ReactElement | null {
           ) : (
             <Button type="button" size="sm" disabled={busy} onClick={() => void press('open')}>
               {busy && <LoaderCircleIcon className="animate-spin" />}
-              Log in…
+              Sign in…
             </Button>
           )}
         </div>

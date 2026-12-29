@@ -5,7 +5,7 @@ import type { Feature } from '../types';
 export const feature = {
   id: 'tuning',
   title: 'Performance Tuning',
-  description: 'Flow offloading, packet steering, and the CPU speed policy. No Wireless Ethernet Dispatch.',
+  description: 'Flow offloading, packet steering, and the CPU speed policy.',
   icon: SlidersHorizontalIcon,
   group: 'advanced',
   order: 10,

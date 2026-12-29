@@ -659,7 +659,7 @@ async function router() {
   );
 
   await page.goto(`${base}#/upgrade`);
-  await page.getByText("firmware selector of OpenWrt").waitFor();
+  await page.getByText("OpenWrt firmware selector").waitFor();
   const links = await page
     .locator("main a[href^=http]")
     .evaluateAll((all) => all.map((a) => a.href));

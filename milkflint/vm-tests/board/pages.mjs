@@ -230,8 +230,8 @@ if (only === 'travel')
     await page.getByText('Grand Hotel wants you to log in first').waitFor({ timeout: 90000 });
     check('the page says that the hotel wants a login', true);
     await page.screenshot({ path: `${folder}/travel-login.png`, fullPage: true });
-    await page.getByRole('button', { name: 'Log in…' }).click();
-    const link = page.getByRole('link', { name: 'Open the login page' });
+    await page.getByRole('button', { name: 'Sign in…' }).click();
+    const link = page.getByRole('link', { name: 'Open the sign-in page' });
     await link.waitFor();
     check(
       'it links to the page of the hotel',

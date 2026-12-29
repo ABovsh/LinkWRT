@@ -22,19 +22,19 @@ const QUESTION: Record<
   internet: {
     title: (port) => `${port} becomes the internet port`,
     body: (port, sqm, spare) =>
-      `${spare ? `Move the internet cable to ${port} right after this.` : 'This router has one LAN port. Right after this, let the two cables change places.'} The port it’s in now becomes a LAN port: left there, your provider’s line is connected to your home network. A provider VLAN${sqm ? ' and Smart Queue' : ''} and the MAC address your provider knows move along.${spare ? ` If this computer is on ${port}, plug it into another LAN port first.` : ''}`,
+      `${spare ? `Move the internet cable to ${port} right after this.` : 'This router has one LAN port. Right after this, let the two cables change places.'} The port it’s in now becomes a LAN port, so a cable left there connects your provider’s line to your home network. A provider VLAN${sqm ? ' and Smart Queue' : ''} and the MAC address your provider knows move along.${spare ? ` If this computer is on ${port}, plug it into another LAN port first.` : ''}`,
     yes: 'Use this port',
   },
   backup: {
     title: (port) => `${port} becomes a second internet line`,
     body: (port) =>
-      `Plug your second modem or router into ${port}. When the main internet stops answering, the router moves to this line by itself, and back when the main one works again. The second modem’s own page can be opened from your home network all the time. If this computer is on ${port}, plug it into another LAN port first.`,
+      `Plug your second modem or router into ${port}. When the main internet stops answering, the router moves to this line, and back when the main one works again. You can always open the second modem’s own page from your home network. If this computer is on ${port}, plug it into another LAN port first.`,
     yes: 'Use as backup',
   },
   lan: {
     title: (port) => `${port} becomes a LAN port again`,
     body: (port) =>
-      `Unplug the second modem from ${port} first: left there, it is connected to your home network. The router then has only its main internet line.`,
+      `Unplug the second modem from ${port} first. Left there, it is connected to your home network. The router then has only its main internet line.`,
     yes: 'Back to LAN',
   },
 };
