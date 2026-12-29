@@ -5,6 +5,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { cleanup, render } from 'vitest-browser-react';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { airtimeBandDefaults } from '@/features/wifi/airtime';
+import { BandCard } from '@/features/wifi/band-card';
 import type { LiveBand } from '@/features/wifi/live';
 import type { MloCardProps, MloForm } from '@/features/wifi/mlo';
 import { MloCard } from '@/features/wifi/mlo-card';
@@ -102,6 +103,54 @@ function card(props: Partial<MloCardProps> = {}): { onChange: ReturnType<typeof 
 
 afterEach(async () => {
   await cleanup();
+});
+
+test('a link alone has no home network switch', async () => {
+  const form = band('radio0', '2g', { iface: undefined, link: true, enabled: false });
+  const screen = await render(
+    <TooltipProvider>
+      <BandCard
+        form={form}
+        saved={form}
+        live={liveBand('radio0', '2g', 'off')}
+        onChange={vi.fn()}
+        onShowRadar={undefined}
+        options={undefined}
+        rules={undefined}
+        onBand={vi.fn()}
+      />
+    </TooltipProvider>,
+  );
+  await expect.element(screen.getByRole('switch', { name: '2.4 GHz Wi-Fi on' })).not.toBeInTheDocument();
+  await expect.element(screen.getByText(/link keeps the radio on/)).toBeVisible();
+});
+
+test('guest Wi-Fi stays online with the link, but the home network is off', async () => {
+  const form = band('radio0', '2g', { enabled: false, link: true, guest: true });
+  const live = { ...liveBand('radio0', '2g', 'online'), section: 'guest_radio0', clients: 1, guests: 1 };
+  const screen = await render(
+    <TooltipProvider>
+      <BandCard
+        form={form}
+        saved={form}
+        live={live}
+        onChange={vi.fn()}
+        onShowRadar={undefined}
+        options={undefined}
+        rules={undefined}
+        onBand={vi.fn()}
+      />
+    </TooltipProvider>,
+  );
+  await expect.element(screen.getByText('Off', { exact: true })).toBeVisible();
+  await expect.element(screen.getByText('Online', { exact: true })).not.toBeInTheDocument();
+  await expect.element(screen.getByText('1 on guest')).toBeVisible();
+});
+
+test('a link keeps an unpicked radio on', async () => {
+  const bands = [band('radio0', '2g', { enabled: false, link: true }), ...three().slice(1)];
+  const screen = await render(card({ bands }).ui);
+  await expect.element(screen.getByText(/link keeps the radio on/)).toBeVisible();
 });
 
 test('off, the card says what Multi-Link is and who it is for, and offers only the switch', async () => {

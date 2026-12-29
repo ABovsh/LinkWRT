@@ -92,9 +92,9 @@ function statusLine(mlo: MloForm, saved: MloForm, savedBands: readonly string[])
 function bandLine(b: RadioForm, picked: boolean): string {
   const channel = b.channel === 'auto' ? 'Channel: Auto' : `Channel ${b.channel}`;
   if (b.enabled) return `${channel} · its own network is on`;
-  return picked
-    ? `${channel} · its own network is off; Multi-Link keeps the radio on`
-    : `${channel} · its own network is off, so is the radio`;
+  if (picked) return `${channel} · its own network is off; Multi-Link keeps the radio on`;
+  if (b.link === true) return `${channel} · its own network is off; a link keeps the radio on`;
+  return `${channel} · its own network is off, so is the radio`;
 }
 
 /** What the password's line says, by the network's security as saved. */

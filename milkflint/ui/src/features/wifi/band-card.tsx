@@ -52,6 +52,22 @@ function StatusLine({
   form: RadioForm;
   onShowRadar: (() => void) | undefined;
 }): ReactNode {
+  if (form.iface === undefined && form.link === true)
+    return (
+      <>
+        A link keeps the radio on. See{' '}
+        <a href={href('internet')} className="link">
+          Internet
+        </a>{' '}
+        or{' '}
+        <a href={href('mesh')} className="link">
+          Mesh
+        </a>
+        .
+      </>
+    );
+  if (form.iface === undefined && form.guest === true) return 'Guest Wi-Fi keeps the radio on.';
+  if (form.iface === undefined && live?.mlo === undefined) return null;
   if (live === undefined)
     return (
       <span className="inline-block h-4 w-48 rounded-md bg-muted align-middle motion-safe:animate-pulse">
@@ -64,6 +80,7 @@ function StatusLine({
     case 'off':
       // its radio is on for the Multi-Link network's link: the band isn't off
       if (!form.enabled && live.mlo !== undefined) return 'Its own network is off; the radio carries Multi-Link.';
+      if (!form.enabled && form.link === true) return 'Its own network is off; a link keeps the radio on.';
       return form.enabled ? 'Off: it turns on when you save.' : 'Off: turn it on with the switch.';
     case 'failed':
       return (
@@ -321,6 +338,13 @@ export function BandCard({
   const band = radioLabel(form);
   const wpad = useDevice()?.wpad;
   const iface = form.iface;
+  // A guest network can be on air while the saved home network is off.
+  const home =
+    live !== undefined &&
+    saved.iface !== undefined &&
+    (!saved.enabled || (live.section !== undefined && live.section !== saved.iface))
+      ? { ...live, state: 'off' as const }
+      : live;
   const choices = securityOptionsFor(form.band, wpad);
   const security = choices.find((o) => o.value === form.encryption);
   const credentialsEdited =
@@ -332,24 +356,28 @@ export function BandCard({
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
             <CardTitle id={id('title')}>{band}</CardTitle>
-            <StatusBadge live={live} />
+            {iface !== undefined && <StatusBadge live={home} />}
           </div>
           <CardDescription>
-            <StatusLine live={live} form={form} onShowRadar={onShowRadar} />
+            <StatusLine live={home} form={form} onShowRadar={onShowRadar} />
           </CardDescription>
         </div>
-        <div className="flex shrink-0 items-center gap-2.5">
-          {form.enabled !== saved.enabled && (
-            <span className="text-xs font-medium text-muted-foreground">{form.enabled ? 'On when saved' : 'Off when saved'}</span>
-          )}
-          <Switch
-            checked={form.enabled}
-            onCheckedChange={(v) => {
-              set('enabled', v);
-            }}
-            aria-label={`${band} Wi-Fi on`}
-          />
-        </div>
+        {iface !== undefined && (
+          <div className="flex shrink-0 items-center gap-2.5">
+            {form.enabled !== saved.enabled && (
+              <span className="text-xs font-medium text-muted-foreground">
+                {form.enabled ? 'On when saved' : 'Off when saved'}
+              </span>
+            )}
+            <Switch
+              checked={form.enabled}
+              onCheckedChange={(v) => {
+                set('enabled', v);
+              }}
+              aria-label={`${band} Wi-Fi on`}
+            />
+          </div>
+        )}
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-4">
         {live?.state === 'online' && <LiveStats b={live} />}

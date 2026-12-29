@@ -223,11 +223,13 @@ export function mloChanges(m: MloForm, before: MloForm, forms: readonly RadioFor
 
 /**
  * The radios the saved MLO network kept on that `m` no longer needs, whose
- * band's own network is off: a save turns them off (M2).
+ * band's own network is off: a save turns them off (M2), unless another link runs there.
  */
-function mloRadiosReleased(m: MloForm, before: MloForm, forms: readonly RadioForm[]): string[] {
+export function mloRadiosReleased(m: MloForm, before: MloForm, forms: readonly RadioForm[]): string[] {
   const needed = mloRadiosNeeded(m, forms);
-  return mloRadiosNeeded(before, forms).filter((r) => !needed.includes(r) && forms.find((f) => f.radio === r)?.enabled === false);
+  return mloRadiosNeeded(before, forms).filter(
+    (r) => !needed.includes(r) && forms.some((f) => f.radio === r && !f.enabled && f.link !== true),
+  );
 }
 
 /**

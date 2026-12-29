@@ -23,7 +23,16 @@ import { BandCard } from './band-card';
 import { CountryCard } from './country';
 import { useWifiLive } from './live';
 import { loadWifi } from './load';
-import { MLO_MIN_LINKS, mloChanged, mloChanges, type MloForm, mloImpacts, mloRadiosNeeded, mloSaveErrors } from './mlo';
+import {
+  MLO_MIN_LINKS,
+  mloChanged,
+  mloChanges,
+  type MloForm,
+  mloImpacts,
+  mloRadiosNeeded,
+  mloRadiosReleased,
+  mloSaveErrors,
+} from './mlo';
 import { MloCard } from './mlo-card';
 import {
   radioLabel,
@@ -33,6 +42,7 @@ import {
   networkChanged,
   networkChanges,
   networkImpacts,
+  wifiStaysOn,
   radarCheckSeconds,
   radarNote,
   type RadioForm,
@@ -104,7 +114,11 @@ export function WifiPage(): ReactElement {
   }, [saved, edits]);
   const country = countryEdit ?? (data === undefined ? '' : data.country === '' ? data.fill : data.country);
   const countryDirty = data !== undefined && country !== data.country;
-  const wifiAllOff = data !== undefined && data.forms.length > 0 && data.forms.every((f) => !f.enabled) && !data.mlo.enabled;
+  const wifiAllOff =
+    data !== undefined &&
+    data.forms.some((f) => f.iface !== undefined) &&
+    data.forms.every((f) => !f.enabled && f.link !== true && f.guest !== true) &&
+    !data.mlo.enabled;
   const countryChosen = data?.milkflint.find((s) => s['.name'] === 'wifi')?.['country_chosen'] === '1';
   const needsCountryPick = wifiAllOff && !countryChosen && countryEdit === undefined && !countryConfirmed;
   const rules = usePoll(() => (country === '' ? Promise.resolve(undefined) : getRegulatory(country)), 3_600_000, country).data
@@ -132,7 +146,10 @@ export function WifiPage(): ReactElement {
     forms.every((f) => !f.enabled) &&
     mlo?.enabled !== true &&
     (saved.some((f) => f.enabled) || savedMlo?.enabled === true);
-  const warnings = impactLines(impacts, allOff);
+  const needed = mlo === undefined ? [] : mloRadiosNeeded(mlo, forms);
+  const released = mlo === undefined || savedMlo === undefined ? [] : mloRadiosReleased(mlo, savedMlo, forms);
+  const staysOn = wifiStaysOn(forms, saved, needed, released);
+  const warnings = impactLines(impacts, allOff, staysOn);
   if (
     saved.some((f) => f.enabled && f.band === '2g') &&
     !allOff &&
@@ -141,10 +158,11 @@ export function WifiPage(): ReactElement {
   )
     warnings.push('No radio is left on 2.4 GHz. Smart plugs, bulbs and older devices often have only that band.');
   const turningOff = impacts.filter((im) => im.kind === 'off').map(radioLabel);
+  const turnOff = `Turn off ${allOff ? 'home Wi-Fi' : turningOff.join(' and ')}`;
   const confirm: SaveConfirm | undefined =
     turningOff.length === 0
       ? undefined
-      : allOff
+      : allOff && staysOn === ''
         ? {
             title: 'Turn off Wi-Fi?',
             description:
@@ -152,15 +170,14 @@ export function WifiPage(): ReactElement {
             action: 'Turn off Wi-Fi',
           }
         : {
-            title: `Turn off ${turningOff.join(' and ')}?`,
-            description: `Devices on ${turningOff.join(' and ')} lose Wi-Fi when you save, this one too if it’s connected there. It then reaches the router over another band or a cable.`,
-            action: `Turn off ${turningOff.join(' and ')}`,
+            title: `${turnOff}?`,
+            description: `Devices on ${turningOff.join(' and ')} lose Wi-Fi when you save, this one too if it’s connected there. ${staysOn !== '' ? staysOn : 'It then reaches the router over another band or a cable.'}`,
+            action: turnOff,
           };
 
   const save = (): void => {
     if (data === undefined || mlo === undefined) return;
     // a band the Multi-Link network links keeps its radio on while its own network is off
-    const needed = mloRadiosNeeded(mlo, forms);
     const changes = forms.flatMap((f, i) => {
       const before = saved[i];
       return before === undefined || !networkChanged(f, before) ? [] : networkChanges(f, before, needed.includes(f.radio));
@@ -207,16 +224,15 @@ export function WifiPage(): ReactElement {
     <>
       <PageHeader title="Networks & Radios" description="Your Wi-Fi network on each band: its name, password and radio." />
       <div className="flex flex-col gap-4">
-        {data !== undefined && data.forms.length > 0 && data.forms.every((f) => !f.enabled) && !data.mlo.enabled && (
+        {wifiAllOff && (
           <WifiOffNotice
             forms={forms}
             onTurnOn={() => {
               setEdits(
                 Object.fromEntries(
-                  forms.map((f) => [
-                    f.radio,
-                    { ...f, enabled: true, encryption: encryptionWhenEnablingAll(f.band, f.encryption) },
-                  ]),
+                  forms
+                    .filter((f) => f.iface !== undefined)
+                    .map((f) => [f.radio, { ...f, enabled: true, encryption: encryptionWhenEnablingAll(f.band, f.encryption) }]),
                 ),
               );
             }}

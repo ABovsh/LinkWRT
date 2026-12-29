@@ -17,7 +17,7 @@ import {
   getWirelessStatus,
 } from '@/lib/api/wireless';
 import { ifaceOnRadio, ifaceRadios, isMloIface } from '@/lib/wifi-iface';
-import { isGuestIface } from '../wifi-guest/guest';
+import { isApIface, isGuestIface } from '../wifi-guest/guest';
 import { airtimeBandsOf, airtimeOf, airtimeOption } from './airtime';
 import { HOLD_BACK_OPTIONS, holdBackOf } from './hold-back';
 import { type MloForm, mloOf } from './mlo';
@@ -55,10 +55,8 @@ export function wirelessForms(sections: readonly Section[], milkflint: readonly 
   const wifiSection = milkflint.find((s) => s['.name'] === 'wifi');
   const radios = sections.filter((s) => s['.type'] === 'wifi-device');
   // the guest network's access points have a page of their own (Guest Wi-Fi)
-  const ifaces = sections.filter((s) => s['.type'] === 'wifi-iface' && !isGuestIface(s));
-  const aps = ifaces.filter((i) => (str(i, 'mode') ?? 'ap') === 'ap');
-  // the Multi-Link network has a card of its own (mloOf): never a band's network
-  const mloAps = aps.filter(isMloIface);
+  const ifaces = sections.filter((s) => s['.type'] === 'wifi-iface');
+  const aps = ifaces.filter((i) => isApIface(i) && !isGuestIface(i));
 
   // Radios that are off and have no access point (unused, or lent to
   // something else) aren't Wi-Fi networks to manage here; one only the
@@ -73,6 +71,7 @@ export function wirelessForms(sections: readonly Section[], milkflint: readonly 
       const on = ifaceRadios(i);
       return on.length === 1 && on[0] === name;
     });
+    const active = ifaces.filter((i) => !bool(r, 'disabled') && !bool(i, 'disabled') && ifaceOnRadio(i, name));
     const htmode = str(r, 'htmode') ?? 'HE20';
     const m = /^(NOHT|[A-Z]+?)(\d*)$/.exec(htmode);
     const [security = 'none', ...cipher] = (str(iface, 'encryption') ?? 'none').split('+');
@@ -84,12 +83,9 @@ export function wirelessForms(sections: readonly Section[], milkflint: readonly 
         used.map((u) => ({ name: u['.name'], band: str(u, 'band') ?? '2g' })),
         name,
       ),
-      // OpenWrt 25.12 ships the radio on and its access point off, so
-      // either one being disabled means nothing is broadcasting. A radio
-      // with no network of its own that's on for the Multi-Link network
-      // alone has its own network off.
-      enabled:
-        !bool(r, 'disabled') && (iface === undefined ? !mloAps.some((i) => ifaceOnRadio(i, name)) : !bool(iface, 'disabled')),
+      enabled: iface !== undefined && active.includes(iface),
+      link: active.some((i) => !isApIface(i)),
+      guest: active.some((i) => isApIface(i) && isGuestIface(i)),
       channel: str(r, 'channel') ?? 'auto',
       modePrefix: m?.[1] ?? 'HE',
       width: m?.[2] ?? '',
@@ -116,7 +112,7 @@ export function wirelessForms(sections: readonly Section[], milkflint: readonly 
       muru: muruOf((n) => str(wifiSection, muruOption(band, n))),
     };
   });
-  return { forms, mlo: mloOf(ifaces, forms) };
+  return { forms, mlo: mloOf(aps, forms) };
 }
 
 export async function loadWifi(part: WifiPart): Promise<WifiData> {

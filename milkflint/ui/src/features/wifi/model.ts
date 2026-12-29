@@ -194,6 +194,9 @@ export interface RadioForm {
   /** Its place among the radios of its band, on a router with two of them (lib/twins.ts). */
   twin?: number | undefined;
   enabled: boolean;
+  /** The radio also carries a link to another router or mesh, maybe the router's own internet. */
+  link?: boolean | undefined;
+  guest?: boolean | undefined;
   channel: string;
   modePrefix: string;
   width: string;
@@ -521,6 +524,7 @@ function setAndUnset(config: string, section: string, options: Record<string, st
  * where it changed, so options set in LuCI stay as they are. radioNeeded:
  * the Multi-Link network links this band, so its radio stays on while the
  * band's own network is off (only the network's wifi-iface turns off).
+ * So does a link to another router or mesh.
  */
 export function networkChanges(f: RadioForm, before: RadioForm, radioNeeded = false): Change[] {
   const changes: Change[] = [];
@@ -529,7 +533,7 @@ export function networkChanges(f: RadioForm, before: RadioForm, radioNeeded = fa
     config: 'wireless',
     section: f.radio,
     values: {
-      disabled: f.enabled || radioNeeded ? '0' : '1',
+      ...(f.iface !== undefined && { disabled: f.enabled || radioNeeded || f.link === true ? '0' : '1' }),
       ...(f.band !== before.band && { band: f.band }),
       channel: f.channel,
       htmode: f.modePrefix === 'NOHT' ? 'NOHT' : `${f.modePrefix}${f.width}`,
@@ -780,13 +784,35 @@ function list(items: readonly string[]): string {
   return new Intl.ListFormat(LOCALE).format(items);
 }
 
+/** What else stays on where the band's own network is off. */
+export function wifiStaysOn(
+  forms: readonly RadioForm[],
+  saved: readonly RadioForm[] = [],
+  needed: readonly string[] = [],
+  released: readonly string[] = [],
+): string {
+  const on: string[] = [];
+  for (const f of forms) {
+    if (f.enabled) continue;
+    const band = radioLabel(f);
+    if (f.link === true) on.push(`the link on ${band}`);
+    if (f.guest !== true || released.includes(f.radio)) continue;
+    const unchanged = !networkChanged(
+      f,
+      saved.find((s) => s.radio === f.radio),
+    );
+    if (unchanged || f.link === true || f.iface === undefined || needed.includes(f.radio)) on.push(`guest Wi-Fi on ${band}`);
+  }
+  return on.length === 0 ? '' : `Still on after saving: ${list(on)}.`;
+}
+
 /**
  * The warning beside Save, a line per kind of effect: which band's devices
  * lose Wi-Fi, must join again or reconnect, with the viewer's own device
  * among them if it's on that band (the page can't tell which band, if any,
  * the browser is on). `allOff`: every band is off after the save.
  */
-export function impactLines(impacts: readonly Impact[], allOff = false): string[] {
+export function impactLines(impacts: readonly Impact[], allOff = false, staysOn = ''): string[] {
   const groups = new Map<string, Impact[]>();
   for (const im of impacts) {
     const key = `${im.kind}:${im.to ?? ''}:${im.changed.join('+')}`;
@@ -808,9 +834,11 @@ export function impactLines(impacts: readonly Impact[], allOff = false): string[
     switch (first.kind) {
       case 'off':
         lines.push(
-          allOff
-            ? 'Wi-Fi turns off on every band. Devices on it lose their connection, this one too if it’s on Wi-Fi. A cable still reaches the router.'
-            : `${bands} ${one ? 'turns' : 'turn'} off: ${one ? 'its' : 'their'} devices lose Wi-Fi, ${thisOne}.`,
+          allOff && staysOn !== ''
+            ? `Your home networks turn off. Devices on them lose Wi-Fi, this one too if it’s connected there. ${staysOn}`
+            : allOff
+              ? 'Wi-Fi turns off on every band. Devices on it lose their connection, this one too if it’s on Wi-Fi. A cable still reaches the router.'
+              : `${bands} ${one ? 'turns' : 'turn'} off: ${one ? 'its' : 'their'} devices lose Wi-Fi, ${thisOne}.`,
         );
         break;
       case 'rejoin': {

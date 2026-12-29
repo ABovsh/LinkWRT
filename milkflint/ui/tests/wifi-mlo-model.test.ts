@@ -18,7 +18,7 @@ import {
   mloSecurity,
   validateMlo,
 } from '../src/features/wifi/mlo.ts';
-import { impactLines, networkChanges, networkImpacts, type RadioForm } from '../src/features/wifi/model.ts';
+import { impactLines, networkChanges, networkImpacts, type RadioForm, wifiStaysOn } from '../src/features/wifi/model.ts';
 import { MURU_DEFAULTS } from '../src/features/wifi/muru.ts';
 import { twtOf } from '../src/features/wifi/twt.ts';
 import type { Change, Section } from '../src/lib/api/uci.ts';
@@ -295,6 +295,50 @@ test('mloChanges: old state, radio off and its own network not disabled, never g
   assert.deepEqual(setOn(changes, 'default_radio2'), { disabled: '1' });
 });
 
+test('a link without a home network has no home network on', () => {
+  const { forms } = wirelessForms([device('radio0', '2g'), iface('uplink', { device: 'radio0', mode: 'sta' })], []);
+  const [form] = forms;
+  assert.ok(form !== undefined);
+  assert.equal(form.iface, undefined);
+  assert.equal(form.link, true);
+  assert.equal(form.enabled, false);
+});
+
+test('changing the channel after leaving a Wi-Fi uplink leaves the unused radio enabled', () => {
+  const [before] = wirelessForms([device('radio1', '5g')], []).forms;
+  assert.ok(before !== undefined);
+  assert.equal(before.iface, undefined);
+  const values = setOn(networkChanges({ ...before, channel: '36' }, before), 'radio1');
+  assert.equal(values['channel'], '36');
+  assert.equal('disabled' in values, false);
+});
+
+test('keep-radio-on: a link to another router keeps its radio on while the band’s own network is off', () => {
+  // the radio's own network, after a save that turned it off and changed something
+  const saves = (link: Record<string, string>, radio: Record<string, string> = {}): Record<string, unknown> => {
+    const { forms } = wirelessForms(
+      [device('radio0', '2g', radio), ...bandIfaces().slice(0, 1), iface('uplink', { device: 'radio0', ...link })],
+      [],
+    );
+    const [before] = forms;
+    assert.ok(before !== undefined);
+    return setOn(networkChanges({ ...before, enabled: false, ssid: 'new' }, before), 'radio0');
+  };
+  assert.equal(saves({ mode: 'sta', network: 'wwan' })['disabled'], '0');
+  assert.equal(saves({ mode: 'mesh' })['disabled'], '0');
+  assert.equal(saves({ mode: 'sta', network: 'guest' })['disabled'], '0');
+  assert.equal(saves({ mode: 'mesh', network: 'guest' })['disabled'], '0');
+  // nothing runs there: a link that is off, a guest network, or a radio that was off already
+  assert.equal(saves({ mode: 'sta', network: 'wwan', disabled: '1' })['disabled'], '1');
+  assert.equal(saves({ mode: 'ap', network: 'guest' })['disabled'], '1');
+  assert.equal(saves({ mode: 'sta', network: 'wwan' }, { disabled: '1' })['disabled'], '1');
+  // the Multi-Link network goes off: the link still needs the radio
+  const linked = three().map((f) => ({ ...f, enabled: false, link: f.band === '5g' }));
+  const off = mloChanges(saved({ enabled: false }), saved(), linked);
+  assert.deepEqual(setOn(off, 'radio1'), {});
+  assert.deepEqual(setOn(off, 'radio2'), { disabled: '1' });
+});
+
 test('mloChanges: a radio it no longer needs goes off where its band’s own network is off (M2)', () => {
   // MLO on 5 and 6 GHz, both bands' own networks off: their radios were kept on for it
   const forms = three().map((f) => (f.band === '2g' ? f : { ...f, enabled: false }));
@@ -466,4 +510,26 @@ test('live: the MLO interface is told apart from a band’s own network', () => 
   // one link left (the other radio off): known by its name
   assert.deepEqual([...mloSectionsOf({ radio1: radio([{ section: 'cfg1', ifname: 'ap-mld0' }]) })], ['cfg1']);
   assert.deepEqual([...mloSectionsOf({ radio1: radio([{ section: 'own', ifname: 'phy0.1-ap0' }]) })], []);
+});
+test('the warning says what stays on when every home network goes off', () => {
+  const { forms } = wirelessForms(
+    [
+      device('radio0', '2g'),
+      ...bandIfaces().slice(0, 1),
+      iface('guest', { device: 'radio0', network: 'guest' }),
+      iface('uplink', { device: 'radio0', mode: 'sta' }),
+    ],
+    [],
+  );
+  const off = forms.map((f) => ({ ...f, enabled: false }));
+  const impacts = networkImpacts(off, forms, false, options);
+  const warning = impactLines(impacts, true, wifiStaysOn(off)).join(' ');
+  assert.match(warning, /link on 2.4 GHz/);
+  assert.match(warning, /guest Wi-Fi on 2.4 GHz/);
+  assert.doesNotMatch(warning, /Wi-Fi turns off on every band/);
+  const guestOnly = off.map((f) => ({ ...f, link: false }));
+  assert.equal(wifiStaysOn(guestOnly), '');
+  assert.equal(wifiStaysOn(guestOnly, guestOnly), 'Still on after saving: guest Wi-Fi on 2.4 GHz.');
+  assert.equal(wifiStaysOn(guestOnly, guestOnly, [], ['radio0']), '');
+  assert.equal(wifiStaysOn(off.map((f) => ({ ...f, guest: false }))), 'Still on after saving: the link on 2.4 GHz.');
 });
