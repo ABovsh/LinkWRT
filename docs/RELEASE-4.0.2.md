@@ -22,6 +22,7 @@
 **Access point mode**
 
 - **You can pull the plug right after the switch.** The settings of your router are on its storage before anything changes, so the way back to router mode always has them.
+- **banIP and Device Control come back** when an access point is a router again. Before, banIP stayed off until the next restart.
 - **Switching without a main router:** the page says before the switch that the router goes back to router mode by itself when it finds none.
 
 **Internet and VPN**
