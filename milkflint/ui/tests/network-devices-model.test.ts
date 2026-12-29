@@ -14,6 +14,33 @@ import {
 } from '../src/features/network-devices/model.ts';
 import { section } from './uci-fixture.ts';
 
+test('device links show their speed and duplex, and use the live Wi-Fi and WireGuard devices', () => {
+  const rows = mergeDevices(
+    [],
+    {
+      modem: { speed: '150F' },
+      wan: { speed: '1000H' },
+      lan: { devtype: 'dsa', speed: '-1F' },
+      'phy0-sta0': {},
+      tunnel: {},
+      wg_out: {},
+    },
+    [{ interface: 'vpn', up: true, proto: 'wireguard', l3_device: 'tunnel' }],
+    { radio0: { up: true, interfaces: [{ ifname: 'phy0-sta0', config: { mode: 'sta' } }] } },
+  );
+  assert.deepEqual(
+    rows.map(({ name, label, speed }) => [name, label, speed]),
+    [
+      ['lan', 'Switch port', undefined],
+      ['modem', 'Ethernet', '150 Mbit/s'],
+      ['phy0-sta0', 'Wi-Fi', undefined],
+      ['tunnel', 'WireGuard', undefined],
+      ['wan', 'Ethernet', '1 Gbit/s, half duplex'],
+      ['wg_out', 'Ethernet', undefined],
+    ],
+  );
+});
+
 test('mergeDevices combines UCI devices with live devices and omits lo', () => {
   const sections = [section('device', 'br_lan_dev', { type: 'bridge', name: 'br-lan', ports: ['lan2', 'lan3'] })];
   const live = {
