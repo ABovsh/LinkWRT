@@ -91,11 +91,13 @@ endef
 # (80_mount_root), before anything in /etc/init.d. A cgi is served at
 # /cgi-bin/milkflint-<id>.
 define Package/milkflint-ui/install
-	$(INSTALL_DIR) $(1)/www/milkflint $(1)/www/cgi-bin $(1)/usr/share/rpcd/acl.d $(1)/usr/share/rpcd/ucode \
+	$(INSTALL_DIR) $(1)/www/linkwrt $(1)/www/milkflint $(1)/www/cgi-bin $(1)/usr/share/rpcd/acl.d $(1)/usr/share/rpcd/ucode \
 		$(1)/etc/uci-defaults $(1)/etc/init.d $(1)/usr/libexec/milkflint \
 		$(1)/etc/hotplug.d/ieee80211 $(1)/etc/hotplug.d/iface $(1)/etc/hotplug.d/net $(1)/lib/preinit \
 		$(1)/lib/upgrade/keep.d
-	$(CP) ./htdocs/* $(1)/www/milkflint/
+	$(CP) ./htdocs/* $(1)/www/linkwrt/
+	# the address until 4.0.1 sends people on, so their bookmarks keep working
+	$(INSTALL_DATA) ./files/old-address/* $(1)/www/milkflint/
 	$(INSTALL_DATA) ./files/milkflint.html $(1)/www/milkflint.html
 	# Install the redirect under a unique path, then replace luci-base's owned
 	# handler in postinst to avoid an opkg file ownership collision.
