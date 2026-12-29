@@ -1,4 +1,4 @@
-// Live Traffic observatory: 3D spinning world globe + Flint 4 live device
+// Live Traffic observatory: 3D spinning world globe + the router's live device
 // pipeline + Radware-style telemetry (Top Countries, ASNs, TCP/UDP port
 // treemaps, live stream ticker, blocked probes, and scrolling timeline).
 import { ArrowDownLeftIcon, HistoryIcon, PauseIcon, PlayIcon, ShieldAlertIcon, WorkflowIcon } from 'lucide-react';
@@ -14,9 +14,11 @@ import { Segmented } from '@/components/ui/segmented';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { usePoll } from '@/hooks/use-poll';
 import { ADDON } from '@/lib/product';
+import { getBoard } from '@/lib/api/system';
 import { formatBitrate, formatBytes, formatNumber } from '@/lib/format';
 import { LOCALE } from '@/lib/locale';
 import { href } from '@/lib/router';
+import { routerName } from '@/lib/router-name';
 import { getTrafficSnapshot, matchesFilter, type TrafficFilter, type TrafficSnapshot } from './api';
 import { CountryData } from './country-data';
 import { CountryList } from './country-list';
@@ -37,11 +39,11 @@ const REPLAY_MS = 500;
 const clock = (ts: number): string => new Date(ts * 1000).toLocaleTimeString(LOCALE, { hourCycle: 'h23' });
 
 const VIEW_OPTIONS: readonly { value: ViewMode; label: string; title: string }[] = [
-  { value: 'split', label: 'Globe + Flow', title: 'Show the 3D globe and Flint 4 pipeline side by side' },
-  { value: 'map-split', label: 'Map + Flow', title: 'Show the flat world map and Flint 4 pipeline side by side' },
+  { value: 'split', label: 'Globe + Flow', title: 'Show the 3D globe and the pipeline side by side' },
+  { value: 'map-split', label: 'Map + Flow', title: 'Show the flat world map and the pipeline side by side' },
   { value: 'globe', label: '3D Globe', title: 'Focus on the spinning 3D world map' },
   { value: 'map', label: '2D Map', title: 'Focus on the flat world map' },
-  { value: 'pipeline', label: 'Pipeline', title: 'Focus on the Internet → Flint 4 → Devices pipeline' },
+  { value: 'pipeline', label: 'Pipeline', title: 'Focus on the Internet → Router → Devices pipeline' },
 ];
 
 const REFRESH_OPTIONS: readonly { value: RefreshKey; label: string; title: string }[] = [
@@ -185,6 +187,7 @@ export function TrafficFlowPage(): ReactElement {
   }, []);
 
   const poll = usePoll(fetchSnapshot, Number(refreshMs), '', !paused);
+  const board = usePoll(getBoard, 60_000).data;
   const data = moment === undefined ? poll.data : (history[moment] ?? poll.data);
 
   const { refresh } = poll;
@@ -382,7 +385,7 @@ export function TrafficFlowPage(): ReactElement {
             </div>
           </div>
 
-          {/* Hero Stage: the globe or the flat map, and the Flint 4 pipeline */}
+          {/* Hero Stage: the globe or the flat map, and the pipeline */}
           <div className={both ? 'grid gap-4 xl:grid-cols-2' : 'grid gap-4'}>
             {view !== 'pipeline' && (
               <PopOut key={flat ? 'map' : 'globe'} label={flat ? 'map' : 'globe'} className={both ? 'h-108' : 'h-135'}>
@@ -404,6 +407,7 @@ export function TrafficFlowPage(): ReactElement {
               <PopOut label="pipeline" className={both ? 'h-108' : 'h-135'}>
                 <PipelineCanvas
                   snapshot={data}
+                  router={routerName(board)}
                   paused={paused && !replaying}
                   selected={filter.device}
                   onSelect={(device) => {

@@ -7,6 +7,8 @@ import { readTrafficPalette, type TrafficPalette, withAlpha } from './palette';
 
 interface PipelineCanvasProps {
   snapshot: TrafficSnapshot;
+  /** the name of the router, under its icon */
+  router: string;
   paused: boolean;
   /** the device that the page shows only */
   selected: string | undefined;
@@ -59,9 +61,10 @@ function bezier(
   };
 }
 
-export function PipelineCanvas({ snapshot, paused, selected, onSelect }: PipelineCanvasProps): ReactElement {
+export function PipelineCanvas({ snapshot, router, paused, selected, onSelect }: PipelineCanvasProps): ReactElement {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const snapRef = useRef(snapshot);
+  const routerRef = useRef(router);
   const pausedRef = useRef(paused);
   const visibleRef = useRef(true);
   const selectedRef = useRef(selected);
@@ -78,8 +81,9 @@ export function PipelineCanvas({ snapshot, paused, selected, onSelect }: Pipelin
 
   useEffect(() => {
     snapRef.current = snapshot;
+    routerRef.current = router;
     wakeRef.current?.();
-  }, [snapshot]);
+  }, [snapshot, router]);
 
   useEffect(() => {
     pausedRef.current = paused;
@@ -180,15 +184,16 @@ export function PipelineCanvas({ snapshot, paused, selected, onSelect }: Pipelin
       color: string,
       weight = 400,
       align: CanvasTextAlign = 'center',
+      room?: number,
     ): void => {
       ctx.font = `${String(weight)} ${String(size)}px ui-sans-serif, system-ui, sans-serif`;
       ctx.textAlign = align;
       ctx.lineJoin = 'round';
       ctx.lineWidth = 4;
       ctx.strokeStyle = pal.bg;
-      ctx.strokeText(text, x, y);
+      ctx.strokeText(text, x, y, room);
       ctx.fillStyle = color;
-      ctx.fillText(text, x, y);
+      ctx.fillText(text, x, y, room);
     };
 
     /** An icon of the icon set, drawn from its 24 by 24 paths. */
@@ -381,7 +386,9 @@ export function PipelineCanvas({ snapshot, paused, selected, onSelect }: Pipelin
       const busy = Math.min(100, Math.max(0, s.cpu.total));
       ring(routerX, midY, routerR, busy > 85 ? pal.probe : busy > 65 ? pal.warning : pal.quic, Math.max(0.02, busy / 100));
       icon(ROUTER, routerX, midY, routerR * 0.84, pal.quic);
-      write('Flint 4', routerX, midY + routerR + 21, 14, pal.fg, 600);
+      // on a phone a long name would run into the band beside it
+      const name = routerRef.current.replace(/^GL\.iNet /, '');
+      write(name, routerX, midY + routerR + 21, 14, pal.fg, 600, 'center', (bandX - routerX) * 1.2);
       const facts = [`${String(s.totalFlows)} connections`, `CPU ${String(Math.round(busy))}%`];
       if (compact)
         facts.forEach((f, i) => {
@@ -459,7 +466,7 @@ export function PipelineCanvas({ snapshot, paused, selected, onSelect }: Pipelin
       const rect = canvas.getBoundingClientRect();
       const w = Math.max(320, Math.round(rect.width));
       const h = Math.max(320, Math.round(rect.height));
-      const look = [snapRef.current, selectedRef.current, pal, w, h, dpr];
+      const look = [snapRef.current, routerRef.current, selectedRef.current, pal, w, h, dpr];
       if (look.some((part, i) => part !== painted[i])) {
         painted = look;
         canvas.width = Math.round(w * dpr);
@@ -510,7 +517,7 @@ export function PipelineCanvas({ snapshot, paused, selected, onSelect }: Pipelin
           const id = cardAt(e);
           if (id !== undefined) onSelect(id === selected ? undefined : id);
         }}
-        aria-label="Live device traffic pipeline from internet through Flint 4 to devices"
+        aria-label="Live device traffic pipeline from internet through the router to devices"
       />
     </div>
   );

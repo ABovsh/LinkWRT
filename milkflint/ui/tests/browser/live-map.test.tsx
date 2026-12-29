@@ -4,8 +4,9 @@ import { type ReactElement, useState } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { cleanup, render } from 'vitest-browser-react';
-import type { TrafficFlow } from '@/features/traffic-flow/api';
+import type { TrafficFlow, TrafficSnapshot } from '@/features/traffic-flow/api';
 import { MapCanvas } from '@/features/traffic-flow/map-canvas';
+import { PipelineCanvas } from '@/features/traffic-flow/pipeline-canvas';
 import { PopOut } from '@/components/pop-out';
 
 const flow = (cc: string): TrafficFlow =>
@@ -215,4 +216,32 @@ test('a view grows to fill the window, keeps what it was doing, and goes back to
   document.elementFromPoint(4, 4)?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
   await expect.poll(() => document.querySelector('[role=dialog]')).toBeNull();
   expect(outside).not.toHaveBeenCalled();
+});
+
+test('the pipeline shows the name of this router', async () => {
+  const drawn = vi.spyOn(CanvasRenderingContext2D.prototype, 'fillText');
+  const snapshot = {
+    wan: { device: 'eth0', downMbps: 0, upMbps: 0, latencyMs: 10 },
+    cpu: { total: 5, cores: [] },
+    sqm: { enabled: false, delayMs: 0, drops: 0, backlogBytes: 0, downMbps: 0, upMbps: 0 },
+    offload: false,
+    totalFlows: 1,
+    devices: [],
+  } as unknown as TrafficSnapshot;
+  const pipeline = (router: string): ReactElement => (
+    <div style={{ width: 400, height: 400 }}>
+      <PipelineCanvas snapshot={snapshot} router={router} paused={false} selected={undefined} onSelect={nothing} />
+    </div>
+  );
+  const texts = (): unknown[] => drawn.mock.calls.map((c) => c[0]);
+  const screen = await render(pipeline('Router'));
+  await expect.poll(texts).toContain('Router');
+  // the name comes a moment after the traffic
+  await screen.rerender(pipeline('Attic'));
+  await expect.poll(texts).toContain('Attic');
+  // a long one has no more room than there is beside the band
+  await screen.rerender(pipeline('GL.iNet GL-BE14000'));
+  await expect.poll(texts).toContain('GL-BE14000');
+  expect(drawn.mock.calls.find((c) => c[0] === 'GL-BE14000')?.[3]).toBeLessThan(120);
+  drawn.mockRestore();
 });

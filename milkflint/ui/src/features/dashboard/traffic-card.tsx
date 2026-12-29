@@ -12,7 +12,7 @@ import { SeriesSwatch } from '@/components/charts/series-swatch';
 import { seriesDash } from '@/components/charts/series';
 
 const views = {
-  internet: { label: 'Internet', down: 'wanDown', up: 'wanUp', hint: 'Traffic on the WAN port' },
+  internet: { label: 'Internet', down: 'wanDown', up: 'wanUp', hint: 'Traffic on the internet connection' },
   wifi: { label: 'Wi-Fi', down: 'wifiDown', up: 'wifiUp', hint: 'Traffic to and from Wi-Fi devices' },
 } as const;
 type View = keyof typeof views;
