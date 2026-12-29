@@ -4,15 +4,20 @@
 // the first time a MAC appears, and forgets anyone not seen for 30 days.
 // `forget` hides offline devices until they connect again. The router can still
 // have a lease or a neighbour entry for them, so the mark has to be kept here.
+// `names` has the names and addresses that lan-names found, in access point mode.
 'use strict';
 
-import { readfile, writefile, rename, mkdir, access } from 'fs';
+import { readfile, writefile, rename, mkdir, access, stat } from 'fs';
+import { STATE as NAMES, is_ap } from '/usr/libexec/milkflint/lan-names.uc';
 
 const DIR = '/etc/milkflint';
 const FILE = `${DIR}/devices.json`;
 const RETAIN = 30 * 24 * 3600;
 const MAX_DEVICES = 512;
 const MAX_BYTES = 65536;
+// when lan-names last started, and how long until it does again
+const STARTED = `${NAMES}.started`;
+const AGAIN_S = 300;
 
 const read_json = (path) => {
 	try {
@@ -134,8 +139,22 @@ function get() {
 	return { now, retain: RETAIN, devices: list_of(kept) };
 }
 
+// As a router there is nothing to find: the DHCP server here has them all.
+function names() {
+	if (!is_ap())
+		return { ap: false, hosts: {} };
+	const age = time() - (stat(STARTED)?.mtime ?? 0);
+	if (age < 0 || age >= AGAIN_S) {
+		mkdir('/tmp/milkflint');
+		writefile(STARTED, '');
+		system([ 'start-stop-daemon', '-S', '-b', '-x', '/usr/libexec/milkflint/lan-names' ]);
+	}
+	return { ap: true, hosts: read_json(NAMES)?.hosts ?? {} };
+}
+
 return {
 	'milkflint.devices': {
+		names: { call: names },
 		get: { call: get },
 		sync: { args: { seen: [] }, call: sync },
 		forget: { args: { macs: [] }, call: forget }
