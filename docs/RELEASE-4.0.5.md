@@ -13,6 +13,10 @@ The last version of this year. Happy New Year, and thank you for all your report
 - **AdGuard Home, Content Filtering, or banIP?** Each page now says what the three are for, what checks first, and that they can all be on. (SovsOgKartofler, #104)
 - **DNSBunker** is a choice on the DNS page, with HTTPS, TLS, and QUIC. (SovsOgKartofler, #95)
 - **A Wi-Fi security choice for old devices:** WPA2/WPA3 compatibility. An old device sees plain WPA2, and newer ones still get WPA3. (hassio-jaro, #100)
+- **Export and import port forwards**, for a new router or a fresh start. The import checks each one, and leaves out what would open the router itself. (MilesTEG1, #108)
+- **Export the DHCP reservations and leases** as a file. **Import reservations** reads it. (MilesTEG1, #108)
+- **Dynamic DNS** shows when it last sent your address, and has a button for its log, without passwords in it. (MilesTEG1, #108)
+- **Live Traffic on an access point** lists the devices on it, with the live speed of the ones on Wi-Fi. (MilesTEG1, #108)
 - **Select text in the Terminal with a finger.** Hold a word, drag on for more, and move the two handles. (Format88, #63)
 
 ## Fixed
@@ -21,6 +25,8 @@ The last version of this year. Happy New Year, and thank you for all your report
 - **Keep devices apart** in Guest Wi-Fi looked as if it was not saved when one band was off. The name and the password could do the same. (OzTech74L)
 - **Access point mode:** devices on a VLAN have their names and addresses now. After a power cut, it listens longer where nobody speaks. (stoli412, #102)
 - **Network Quality** no longer says "no answer" for a DNS server that takes only encrypted lookups. (SovsOgKartofler, #94)
+- **Live Traffic** no longer shows a Wi-Fi circle without a device. (MilesTEG1, #108)
+- **Mesh:** an access point shows the name of the main router, not only its address. (MilesTEG1, #108)
 - **The menu on a phone** opens without the keyboard over it. (SovsOgKartofler, #96)
 - **Internet over Wi-Fi:** the login check of a hotel works in more setups. (ABovsh, #85)
 - **Network Diagnostics** looks at the line that carries the internet, not only at the WAN port. (ABovsh, #88)
@@ -50,4 +56,4 @@ Data Usage by application uses [nDPI](https://github.com/ntop/nDPI) of ntop. Its
 
 ## Thank you
 
-**ABovsh**, for the five fixes and the new features that they wrote and tested, **CyberoniOntoni**, for the applications in Data Usage, and **SovsOgKartofler**, **stoli412**, **OzTech74L**, **Mikey**, **hassio-jaro**, and **Format88**, for the wishes and reports in this release.
+**ABovsh**, for the five fixes and the new features that they wrote and tested, **CyberoniOntoni**, for the applications in Data Usage, and **SovsOgKartofler**, **stoli412**, **OzTech74L**, **Mikey**, **hassio-jaro**, **MilesTEG1**, and **Format88**, for the wishes and reports in this release.
