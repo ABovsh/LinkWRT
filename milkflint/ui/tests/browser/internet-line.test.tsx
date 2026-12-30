@@ -91,8 +91,8 @@ test.each([
   },
   {
     up: ['modem', 'wwan'],
-    text: 'Through the USB modem. The WAN port is not connected.',
-    title: 'Internet (through the USB modem)',
+    text: 'Through the USB modem or phone. The WAN port is not connected.',
+    title: 'Internet (through the USB modem or phone)',
     at: '192.0.30.2',
     card: 'Ready',
   },
