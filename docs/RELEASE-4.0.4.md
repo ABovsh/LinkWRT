@@ -16,6 +16,11 @@
 - **IPv6 Off** turns IPv6 off for your home network too, not only on the internet port. (Aargvark)
 - **Terminal:** Copy always works, also on a phone, where it opens all text to select. (Format88, #46 and #61)
 - **Wi-Fi scan:** a 5 GHz radio on a radar channel cannot scan, and the page now says so. (Aargvark, cook4015)
+- **Tailscale and Multi-WAN work together.** Traffic for your Tailscale devices goes to them, and Tailscale moves to the other line when one goes down. (ABovsh, #54)
+- **USB modem on the Beryl AX:** a modem that hangs is switched off and on by itself. (ABovsh, #55)
+- **VPN DNS with Multi-WAN:** lookups stay inside the tunnel. (ABovsh, #56)
+- **VPN on PPPoE and DS-Lite:** pages no longer hang. Burrow 0.5.1 sets the right packet size by itself. Reconnect your VPN once after the upgrade.
+- **Tailscale 1.106.7:** a short network error no longer breaks its connections.
 - **Upgrade page:** a clear sentence when there is nothing to install. (Format88, #60)
 - **Live Traffic** shows Wi-Fi 7 devices with more than one link as MLO.
 
@@ -45,4 +50,4 @@
 
 ## Thank you
 
-**mtsg**, **stoli412**, **Format88**, **Aargvark**, and **cook4015**, for the wishes and reports in this release.
+**ABovsh**, for the three fixes that they wrote and tested, and **mtsg**, **stoli412**, **Format88**, **Aargvark**, and **cook4015**, for the wishes and reports in this release.
