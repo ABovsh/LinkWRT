@@ -80,8 +80,7 @@ security-dnsproxy GHSA-22v5-wrvc-p664,GHSA-4qjf-2hgm-92q6,GHSA-cccx-2r6r-m9r4,GH
 # Tailscale: old ones for Windows and FreeBSD, and one fixed in 1.32.3.
 security-tailscale GHSA-qccm-wmcq-pwr6,GHSA-vfgq-g5x8-g595,GHSA-vqp6-rc3h-83cp seen
 security-burrow - seen
-# Seen, not taken: Burrow 0.5.1 (this tree has the pinned commit in feeds.conf.default) and
-# banIP 2.0.1-r6 (this tree has 2.0.1-r3). Both are for the release after 4.0.1.
+# Burrow 0.5.1 is taken (feeds.conf.default). Seen, not taken: banIP 2.0.1-r6 (this tree has 2.0.1-r3).
 source-burrow 70f2e66f61 seen
 source-banip fc54c67dce seen
 source-dnsproxy 98aad48380 seen
