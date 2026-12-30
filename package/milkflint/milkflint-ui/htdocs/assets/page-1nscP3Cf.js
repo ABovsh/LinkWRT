@@ -1,0 +1,5 @@
+<<<<<<<< HEAD:package/milkflint/milkflint-ui/htdocs/assets/page-Cp_TdL6W.js
+import{n as e}from"./rolldown-runtime-WkwZ5CU-.js";import{i as t,t as n}from"./vendor-react-Dm1fmqBZ.js";import{I as r,d as i}from"./index-DA4fJz-g.js";var a=e(t(),1),o=n();function s(){return(0,a.useEffect)(()=>{window.location.replace(`${r(`wifi-scan`)}/radar`)},[]),(0,o.jsx)(i,{})}export{s as RadarScanPage};
+========
+import{n as e}from"./rolldown-runtime-WkwZ5CU-.js";import{i as t,t as n}from"./vendor-react-Dm1fmqBZ.js";import{I as r,d as i}from"./index-DvMckDzX.js";var a=e(t(),1),o=n();function s(){return(0,a.useEffect)(()=>{window.location.replace(`${r(`wifi-scan`)}/radar`)},[]),(0,o.jsx)(i,{})}export{s as RadarScanPage};
+>>>>>>>> pr/92:package/milkflint/milkflint-ui/htdocs/assets/page-1nscP3Cf.js
