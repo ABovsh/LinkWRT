@@ -273,4 +273,12 @@ if { [ "$board" = glinet,gl-mt6000 ] || [ "$board" = glinet,gl-mt3000 ]; } && [ 
 		commit milkflint
 	UCI
 fi
+
+# rpcbind is only for NFS, and listens on port 111. Without a folder in /etc/exports nobody uses it.
+if [ -x /etc/init.d/rpcbind ] && ! grep -q '^[^#[:space:]]' /etc/exports 2>/dev/null; then
+	/etc/init.d/rpcbind disable
+	[ -x /etc/init.d/nfsd ] && /etc/init.d/nfsd disable
+fi
+# avahi says the router's name, but not its processor and system
+[ -f /etc/avahi/avahi-daemon.conf ] && sed -i 's/^publish-hinfo=yes/publish-hinfo=no/' /etc/avahi/avahi-daemon.conf
 exit 0
