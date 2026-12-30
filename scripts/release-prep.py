@@ -38,9 +38,11 @@ def read_version(text: str) -> str | None:
     return m.group(1) if m else None
 
 
-def goes_with(other: str | None, ver: str) -> bool:
+def go_together(versions: set[str | None]) -> bool:
     """All routers have one version. A new router can be a beta of that same release."""
-    return other == ver or bool(other and re.fullmatch(re.escape(ver) + r"-beta\d+", other))
+    if not all(v and VERSION.fullmatch(v) for v in versions):
+        return False
+    return len({v.split("-")[0] for v in versions}) == 1 and len({v for v in versions if "-" in v}) <= 1
 
 
 def check_repo(root: Path = ROOT) -> list[str]:
@@ -52,9 +54,9 @@ def check_repo(root: Path = ROOT) -> list[str]:
         return errors
     if not VERSION.fullmatch(ver):
         errors.append(f"CONFIG_VERSION_NUMBER={ver!r} is not X.Y.Z or X.Y.Z-betaN")
-    for other in sorted((root / "targets").glob("*/diffconfig")):
-        if not goes_with(read_version(other.read_text()), ver):
-            errors.append(f"targets/{other.parent.name}/diffconfig has another version than {ver}")
+    versions = {f.parent.name: read_version(f.read_text()) for f in sorted((root / "targets").glob("*/diffconfig"))}
+    if not go_together(set(versions.values())):
+        errors.append("the routers have different versions: " + ", ".join(f"{b} {v}" for b, v in versions.items()))
     ver = ver.split("-")[0]
 
     notes = root / "docs" / f"RELEASE-{ver}.md"
@@ -79,9 +81,10 @@ def self_test() -> int:
     assert read_version("# empty\n") is None
     assert VERSION.fullmatch("4.0.0") and VERSION.fullmatch("4.0.0-beta12")
     assert not any(VERSION.fullmatch(v) for v in ("4.0", "4.0.0-rc1", "4.0.0-beta", "v4.0.0", "4.0.0\n"))
-    assert goes_with("4.0.4", "4.0.4") and goes_with("4.0.4-beta2", "4.0.4")
-    assert not any(goes_with(o, "4.0.4") for o in (None, "4.0.3", "4.0.3-beta1", "4.0.4-rc1", "4.0.40-beta1", "4.0.4-beta2\n"))
-    assert not goes_with("4.0.4", "4.0.4-beta2")
+    assert go_together({"4.0.4"}) and go_together({"4.0.4-beta1"}) and go_together({"4.0.4", "4.0.4-beta2"})
+    for wrong in ("4.0.3", "4.0.3-beta1", "4.0.4-rc1", "4.0.40-beta1", "4.0.4-beta2\n", None):
+        assert not go_together({"4.0.4", wrong}), wrong
+    assert not go_together({"4.0.4", "4.0.4-beta1", "4.0.4-beta2"})
     print("release-prep: self-test ok")
     return 0
 
