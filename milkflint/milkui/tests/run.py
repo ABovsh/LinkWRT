@@ -822,6 +822,11 @@ def works(router: Router, folder: Path) -> None:
                 # OpenWrt has no AmneziaWG: the same phone, with plain WireGuard
                 text = re.sub(rb"^DISGUISE=.*$", b"DISGUISE=", text, flags=re.M)
                 text = re.sub(rb"^.*packets that do not look like.*\n", b"", text, flags=re.M).replace(b"amneziawg", b"wireguard").replace(b" awg ", b" wg ").replace(b"phone awg", b"phone wg")
+            if name == "tailscale":
+                # Multi-WAN is OpenWrt's here, without the repair that our firmware has in mwan3 itself
+                # (110-keep-tailscale-reachable.patch). So LinkUI does not promise these two.
+                text, n = re.subn(rb"^.*(?:share its address|finds the way to a peer).*\n", b"", text, flags=re.M)
+                assert n == 2, "tailscale.sh changed: look at this again"
             router.sh(f"cat >/tmp/vm/features/{name}.sh", build.rename(text))
 
     scripts()
