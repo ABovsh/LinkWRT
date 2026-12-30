@@ -4,6 +4,14 @@
 
 ## New
 
+- **Live pictures on eight pages.** They show what your router does now, and what a change will do **before you save it**. Your network, drawn: new parts are dashed, and parts that go away fade.
+  - **Smart Queue:** a game that waits behind a big download, or passes it, with your own speeds and ping.
+  - **Send Through a VPN:** which devices use the tunnel, and what happens when the VPN drops.
+  - **DNS:** the way of a lookup, with the time each server takes.
+  - **Port Forwards:** what gets in, on which port, and to which device.
+  - **Firewall:** try a connection, and see which rule lets it in or stops it.
+  - **Wi-Fi:** your channel among those of your neighbors. It moves when you choose another one.
+  - **Guest and IoT Wi-Fi, and VLANs:** each network as a room, with its open and closed doors.
 - **A sixth router, as a beta: the Slate 7 Pro (GL-BE10000).** Wi-Fi 7 on three bands, two 2.5G ports, the touchscreen, the fan, and the switch on the side. Its version is 4.0.4-beta2. Keep the GL.iNet firmware at hand, and tell us what works.
 - **More backup DNS servers.** One main server and as many as seven backups. (mtsg)
 - **The Live Traffic map on Home.** It is off until you add it: **Home → Edit → Add widget**. (mtsg)

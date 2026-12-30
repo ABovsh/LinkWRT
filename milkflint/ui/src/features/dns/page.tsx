@@ -6,6 +6,9 @@
 // to each answer over time. Everything is read and written through UCI
 // (dnsmasq in dhcp, dnsproxy, milkflint.dns, the firewall's intercept
 // redirects), as LuCI does.
+import { LivePicture } from '@/components/live-picture/scene';
+import { useDnsTimes } from './times';
+import { blockedShare, dnsScene } from './picture';
 import {
   ArrowRightIcon,
   LockIcon,
@@ -380,6 +383,7 @@ export function DnsPage(): ReactElement {
   // AdGuard Home on the router, filtering in front of these settings (a firmware without it: nothing)
   const agh = useLoad(loadAdGuard).data;
   const aghOn = agh?.installed === true && agh.enabled === true && agh.mode !== 'ap';
+  const times = useDnsTimes();
   const [edit, setEdit] = useState<DnsForm>();
   const onApplied = useCallback(() => {
     setEdit(undefined);
@@ -467,6 +471,7 @@ export function DnsPage(): ReactElement {
             const outside = status?.outside;
             // a dnsproxy without OpenWrt’s settings file: GL.iNet’s, which runs it for its own page
             const theirProxy = status?.installed === true && !data.proxyInstalled;
+            const adguard = aghOn ? { blocked: blockedShare(agh.stats) } : undefined;
             const now = dnsAnswer(data.form, data.routerIp, aghOn, outside);
             const outsideWarning = outside === undefined ? undefined : outsideNote(outside, data.form.mode);
             const notRunning = data.form.mode === 'encrypted' && status?.running === false;
@@ -512,6 +517,14 @@ export function DnsPage(): ReactElement {
                     {now.protection.text}
                   </AnswerCell>
                 </Answer>
+                {/* a DNS program from outside this page goes its own ways, which are not known here */}
+                {outside === undefined && (
+                  <LivePicture
+                    title="The way of a lookup"
+                    now={dnsScene(data.form, { adguard, routerIp: data.routerIp, times, saved: data.form })}
+                    next={dnsScene(form, { adguard, routerIp: data.routerIp, times, saved: data.form })}
+                  />
+                )}
 
                 <Card>
                   <CardHeading
