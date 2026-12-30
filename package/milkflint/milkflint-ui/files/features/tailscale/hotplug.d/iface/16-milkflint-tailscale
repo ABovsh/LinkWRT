@@ -4,5 +4,5 @@
 # Direct connections find the new line by themselves.
 case "$ACTION" in
 	# In the background and without the lock (1000): Multi-WAN waits for this script.
-	connected|disconnected) tailscale debug break-derp-conns >/dev/null 2>&1 1000>&- & ;;
+	connected|disconnected) { /etc/init.d/tailscale running && tailscale debug break-derp-conns; } >/dev/null 2>&1 1000>&- & ;;
 esac

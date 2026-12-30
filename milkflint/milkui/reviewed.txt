@@ -51,7 +51,7 @@ sqm/uci-defaults                                               0d6c7750b002  not
 startup/init                                                   e4743fc32043  not packed
 startup/uci-defaults-upgrade                                   ec804ee0e402  not packed
 tailscale/uci-defaults                                         5c2da29840cd  not packed; it turns Tailscale off, and sets the firewall mode that Multi-WAN needs
-tailscale/hotplug.d/iface/16-milkflint-tailscale               bb7ad62440e6  in the background; does nothing without a running Tailscale
+tailscale/hotplug.d/iface/16-milkflint-tailscale               fd13f4e9444e  in the background; does nothing without a running Tailscale
 tuning/init                                                    bff8c1855d41  writes nothing until something is chosen; the fan is not ours
 tuning/uci-defaults                                            5b94a0f0807a  not packed; it changes firewall and network
 undo/init                                                      ffa441e4c43e  only undoes a change of a page
