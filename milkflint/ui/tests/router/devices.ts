@@ -51,7 +51,12 @@ test('the cable out: it is not online any more', async () => {
   assert.equal((await listed()).includes(MAC.phone), false);
 });
 
-test('Live Traffic has the name that another server at home gave', async () => {
+test('Live Traffic has the name that another server at home gave', async (t) => {
+  // the kernel of GitHub's machines has no list of connections to read; every router and the PC have it
+  if (router.sh('[ -e /proc/net/nf_conntrack ] && echo yes || echo no').trim() === 'no') {
+    t.skip('this kernel has no /proc/net/nf_conntrack');
+    return;
+  }
   // as with a Pi-hole or a Technitium that gives out the addresses: this router has no lease of the laptop
   router.sh('uci set dhcp.lan.ignore=1; uci commit dhcp; : > /tmp/dhcp.leases; mkdir -p /tmp/milkflint');
   router.sh('touch /tmp/milkflint/lan-names.json.started');
