@@ -12,6 +12,7 @@
 import { access, mkdir, open, popen, readfile, stat, unlink, writefile } from 'fs';
 import { cursor } from 'uci';
 import { connect } from 'ubus';
+import * as lan from '/usr/libexec/milkflint/lan-names.uc';
 import * as geo from '/usr/libexec/milkflint/geo.uc';
 import { query as own_log } from '/usr/libexec/milkflint/firewall-log.uc';
 
@@ -498,7 +499,9 @@ function read_clients(bus) {
 	const now = monotonic();
 	if (clients_cache && now - clients_cache.at < CLIENTS_TTL)
 		return clients_cache.by_ip;
-	const by_ip = {}, by_mac = {}, mac_band = {}, names = {};
+	const by_ip = {}, by_mac = {}, mac_band = {};
+	// a DHCP or DNS server of the owner can have the names; one that this router has goes first
+	const names = lan.short_names(lan.look(lan.is_ap()));
 	// Read band frequencies via nl80211 (never call ubus 'iwinfo' from inside
 	// rpcd: rpcd-mod-iwinfo shares the single-threaded rpcd event loop and a
 	// synchronous self-call deadlocks the entire admin panel).

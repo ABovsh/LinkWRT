@@ -11,7 +11,7 @@
 
 ## Fixed
 
-- **Device names in router mode**, when a DHCP or DNS server of your own has them, such as a Pi-hole or Technitium. The router now asks it.
+- **Device names in router mode**, when a DHCP or DNS server of your own has them, such as a Pi-hole or Technitium. The router now asks it, and **All Devices**, **Live Traffic**, the alerts, and the logs show them.
 - **Access point mode:** devices on a VLAN have their names and addresses, and wired mesh nodes are in the right place on the map. (stoli412, #58)
 - **IPv6 Off** turns IPv6 off for your home network too, not only on the internet port. (Aargvark)
 - **Terminal:** Copy always works, also on a phone, where it opens all text to select. (Format88, #46 and #61)

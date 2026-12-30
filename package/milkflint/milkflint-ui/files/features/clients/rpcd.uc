@@ -9,17 +9,13 @@
 'use strict';
 
 import { access, basename, glob, mkdir, readfile, rename, stat, writefile } from 'fs';
-import { cursor } from 'uci';
-import { STATE as NAMES, dhcp_off, home_dns, is_ap } from '/usr/libexec/milkflint/lan-names.uc';
+import { is_ap, look } from '/usr/libexec/milkflint/lan-names.uc';
 
 const DIR = '/etc/milkflint';
 const FILE = `${DIR}/devices.json`;
 const RETAIN = 30 * 24 * 3600;
 const MAX_DEVICES = 512;
 const MAX_BYTES = 65536;
-// when lan-names last started, and how long until it does again
-const STARTED = `${NAMES}.started`;
-const AGAIN_S = 300;
 
 const read_json = (path) => {
 	try {
@@ -169,22 +165,9 @@ function ports() {
 	return { devices: out };
 }
 
-// A router that gives out the addresses has all names. It looks for them only when another
-// server gives them out, or a DNS server at home knows more.
 function names() {
 	const ap = is_ap();
-	if (!ap) {
-		const c = cursor();
-		if (!dhcp_off(c) && !length(home_dns(c)))
-			return { ap, hosts: {} };
-	}
-	const age = time() - (stat(STARTED)?.mtime ?? 0);
-	if (age < 0 || age >= AGAIN_S) {
-		mkdir('/tmp/milkflint');
-		writefile(STARTED, '');
-		system([ 'start-stop-daemon', '-S', '-b', '-x', '/usr/libexec/milkflint/lan-names' ]);
-	}
-	return { ap, hosts: read_json(NAMES)?.hosts ?? {} };
+	return { ap, hosts: look(ap) };
 }
 
 return {

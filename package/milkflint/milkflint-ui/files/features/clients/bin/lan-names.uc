@@ -6,9 +6,11 @@
 'use strict';
 
 import { cursor } from 'uci';
-import { glob } from 'fs';
+import { glob, mkdir, readfile, stat, writefile } from 'fs';
 
 export const STATE = '/tmp/milkflint/lan-names.json';
+// when lan-names last started, and how long until it does again
+const STARTED = `${STATE}.started`, AGAIN_S = 300;
 // more addresses than this are not asked: of a bigger network, the part around this router
 const LARGEST = 22, AROUND = 24;
 // a phone that sleeps doesn't answer; what it had stays for this long
@@ -70,6 +72,45 @@ export function home_dns(c) {
 		const n = to_int(ip);
 		if (own != null && prefix >= 8 && prefix <= 30 && n != null && n != own && n >> (32 - prefix) == own >> (32 - prefix) && !(ip in out))
 			push(out, ip);
+	}
+	return out;
+};
+
+// What lan-names found the last time: { mac: { ips, name, seen } }
+export function hosts() {
+	try {
+		const all = json(readfile(STATE) ?? 'null')?.hosts;
+		return type(all) == 'object' ? all : {};
+	}
+	catch (e) {
+		return {};
+	}
+};
+
+// The same, and it looks again when that is a while ago. A router that gives out the addresses has
+// all names: it looks only when another server gives them out, or a DNS server at home knows more.
+export function look(ap) {
+	if (!ap) {
+		const c = cursor();
+		if (!dhcp_off(c) && !length(home_dns(c)))
+			return {};
+	}
+	const age = time() - (stat(STARTED)?.mtime ?? 0);
+	if (age < 0 || age >= AGAIN_S) {
+		mkdir('/tmp/milkflint');
+		writefile(STARTED, '');
+		system([ 'start-stop-daemon', '-S', '-b', '-x', '/usr/libexec/milkflint/lan-names' ]);
+	}
+	return hosts();
+};
+
+// { mac: name } without the domain, as the names of the DHCP leases are
+export function short_names(found) {
+	const out = {};
+	for (let mac, h in found) {
+		const name = split(`${h?.name ?? ''}`, '.')[0];
+		if (name != '')
+			out[lc(mac)] = name;
 	}
 	return out;
 };

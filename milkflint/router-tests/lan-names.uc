@@ -2,7 +2,8 @@
 //   ucode milkflint/router-tests/lan-names.uc      (run-plugins.sh runs it)
 'use strict';
 
-import { addresses, arp_question, arp_sender, clean_name, dhcp_off, home_dns, is_device, is_private, merge, other_networks, reverse_name, servers } from '/usr/libexec/milkflint/lan-names.uc';
+import { mkdir, readfile as read, unlink as gone, writefile as write } from 'fs';
+import { STATE, addresses, arp_question, arp_sender, clean_name, dhcp_off, home_dns, hosts, is_device, is_private, merge, other_networks, reverse_name, servers, short_names } from '/usr/libexec/milkflint/lan-names.uc';
 
 let failed = false;
 function check(what, ok) {
@@ -66,4 +67,17 @@ check('and one that the router asks', join(' ', home_dns(house({}, { server: [ '
 check('never the router, one on the internet, or one before it', !length(home_dns(house({ dhcp_option: '6,192.168.1.1' }, { server: '8.8.8.8' }, '192.168.0.1'))));
 check('a netmask as numbers', join(' ', home_dns(settings({ network: { lan: { '.type': 'interface', ipaddr: '10.0.0.1', netmask: '255.255.254.0', dns: '10.0.1.9 10.0.2.9' } } }))) == '10.0.1.9');
 check('DHCP is off', dhcp_off(house({ ignore: '1' })) && dhcp_off(house({ dhcpv4: 'disabled' })) && dhcp_off(settings({})));
+check('a name without its domain, and none where there is none', sprintf('%J', short_names({ 'AA:00:00:00:00:01': { name: 'tv.home.arpa' }, b: { name: null }, c: {}, d: null })) == '{ "aa:00:00:00:00:01": "tv" }');
+
+// ---- what the pages get from it, on a router without leases ----
+mkdir('/tmp/milkflint');
+const kept = read(STATE);
+write(STATE, 'not json');
+check('a broken file has no names', !length(hosts()));
+write(STATE, sprintf('%J', { hosts: { '02:00:00:00:00:51': { ips: [ '192.168.1.81' ], name: 'tv.home.arpa', seen: time() } } }));
+check('what was found', hosts()['02:00:00:00:00:51']?.ips?.[0] == '192.168.1.81');
+gone(STATE);
+check('nothing was found yet', !length(hosts()));
+if (kept != null)
+	write(STATE, kept);
 exit(failed ? 1 : 0);
