@@ -5,7 +5,7 @@ import type { CSSProperties, ReactElement } from 'react';
 import { PictureFrame } from '@/components/live-picture/frame';
 import { usePoll } from '@/hooks/use-poll';
 import { cn } from '@/lib/utils';
-import { getStatus } from '../network-quality/api';
+import { getNewest } from '../network-quality/newest';
 import { delayMs } from './cake';
 import type { SqmLive } from './live';
 import { mbit, type Queue, queueText } from './picture-text';
@@ -77,7 +77,7 @@ function Fact({ label, value }: { label: string; value: string }): ReactElement 
 }
 
 export function QueuePicture({ saved, form, live }: { saved: Queue; form: Queue; live: SqmLive | undefined }): ReactElement {
-  const quality = usePoll(() => getStatus(Math.floor(Date.now() / 1000) - 60).catch(() => undefined), 5000).data;
+  const quality = usePoll(getNewest, 5000).data;
   const ping = quality?.samples.findLast((s) => s.internet !== null)?.internet;
   const down = live?.directions.find((d) => d.download);
   const changed =
