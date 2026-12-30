@@ -2,7 +2,7 @@
 //   ucode milkflint/router-tests/lan-names.uc      (run-plugins.sh runs it)
 'use strict';
 
-import { addresses, arp_question, arp_sender, clean_name, is_device, is_private, merge, other_networks, reverse_name, servers } from '/usr/libexec/milkflint/lan-names.uc';
+import { addresses, arp_question, arp_sender, clean_name, dhcp_off, home_dns, is_device, is_private, merge, other_networks, reverse_name, servers } from '/usr/libexec/milkflint/lan-names.uc';
 
 let failed = false;
 function check(what, ok) {
@@ -51,4 +51,19 @@ const nets = other_networks([ { up: true, interface: 'lan', l3_device: 'br-lan' 
 	{ up: true, interface: 'own', l3_device: 'br-lan.30', 'ipv4-address': [ { address: '192.168.30.1', mask: 24 } ] }, { up: true, interface: 'x' } ], 'br-lan');
 check('only networks without an address of this router', join(' ', keys(nets)) == 'br-lan.20' && nets['br-lan.20'] == 'iot');
 check('the network of a device stays with it', merge(null, { a: { '192.168.20.9': null } }, 1, { a: 'iot' }).a.network == 'iot');
+
+// ---- a router whose owner has a DHCP or DNS server of their own ----
+const settings = (of) => ({
+	get: (config, section, option) => option == null ? of[config]?.[section]?.['.type'] : of[config]?.[section]?.[option],
+	foreach: (config, kind, each) => { for (let name, s in of[config] ?? {}) if (s['.type'] == kind) each(s); }
+});
+const house = (lan, main, wan) => settings({
+	network: { lan: { '.type': 'interface', ipaddr: [ '192.168.1.1/24' ] }, wan: { '.type': 'interface', dns: wan } },
+	dhcp: { lan: { '.type': 'dhcp', ...lan }, main: { '.type': 'dnsmasq', ...(main ?? {}) } }
+});
+check('a server that devices are told to use', join(' ', home_dns(house({ dhcp_option: [ '3,192.168.1.1', '6,192.168.1.3,9.9.9.9' ] }))) == '192.168.1.3');
+check('and one that the router asks', join(' ', home_dns(house({}, { server: [ '1.1.1.1', '/home.arpa/192.168.1.3#53', '127.0.0.1#5453' ] }, [ '192.168.1.3', '192.168.1.4' ]))) == '192.168.1.3 192.168.1.4');
+check('never the router, one on the internet, or one before it', !length(home_dns(house({ dhcp_option: '6,192.168.1.1' }, { server: '8.8.8.8' }, '192.168.0.1'))));
+check('a netmask as numbers', join(' ', home_dns(settings({ network: { lan: { '.type': 'interface', ipaddr: '10.0.0.1', netmask: '255.255.254.0', dns: '10.0.1.9 10.0.2.9' } } }))) == '10.0.1.9');
+check('DHCP is off', dhcp_off(house({ ignore: '1' })) && dhcp_off(house({ dhcpv4: 'disabled' })) && dhcp_off(settings({})));
 exit(failed ? 1 : 0);

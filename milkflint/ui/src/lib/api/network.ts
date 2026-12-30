@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { type DevicePort, getDevice } from '@/lib/device';
-import { routerModeNow } from '@/lib/router-mode';
 import { call } from '@/lib/ubus';
 
 const address = z.object({ address: z.string(), mask: z.number() });
@@ -253,8 +252,8 @@ export type HostHint = z.output<typeof hintSchema>;
 export async function getHostHints(): Promise<Record<string, HostHint>> {
   const [hints, found] = await Promise.all([
     call('luci-rpc', 'getHostHints', {}, z.record(z.string(), hintSchema)),
-    // as an access point the main router has the names: the router looks for them (features/clients/bin/lan-names)
-    routerModeNow() === 'ap' ? call('milkflint.devices', 'names', {}, foundSchema).catch(() => undefined) : undefined,
+    // another machine can have the names, as in access point mode: the router looks for them (features/clients/bin/lan-names)
+    call('milkflint.devices', 'names', {}, foundSchema).catch(() => undefined),
   ]);
   return found === undefined ? hints : withFound(hints, found.hosts);
 }

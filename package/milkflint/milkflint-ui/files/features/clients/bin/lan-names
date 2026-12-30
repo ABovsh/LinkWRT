@@ -1,5 +1,6 @@
 #!/usr/bin/ucode
-// Looks for the devices on the main router's network, in access point mode (ui
+// Looks for the devices of a home network where another machine has the names: in access
+// point mode, and for a router with a DHCP or DNS server of its owner (ui
 // feature "clients"). The plugin starts it when a page with devices is open, at
 // most once in five minutes. An empty packet to each address makes the kernel
 // ask who has it; the answers are in its neighbour table, where the pages read
@@ -15,6 +16,7 @@ import { connect } from 'ubus';
 import * as resolv from 'resolv';
 import * as rtnl from 'rtnl';
 import * as socket from 'socket';
+import { cursor } from 'uci';
 import * as n from '/usr/libexec/milkflint/lan-names.uc';
 
 // the kernel holds a limited number of open questions
@@ -22,7 +24,10 @@ const AT_ONCE = 64;
 
 mkdir('/tmp/milkflint');
 const lock = open(`${n.STATE}.lock`, 'w');
-if (!lock?.lock('xn') || !n.is_ap())
+const uci = cursor();
+const ap = n.is_ap();
+const at_home = ap ? [] : n.home_dns(uci);
+if (!lock?.lock('xn') || (!ap && !length(at_home) && !n.dhcp_off(uci)))
 	exit(0);
 
 const bus = connect();
@@ -34,7 +39,8 @@ const dev = st?.l3_device;
 if (st?.up != true || own == null || dev == null)
 	exit(0);
 
-const others = n.other_networks(dump, dev);
+// a router has an address in each of its networks, and must not listen on the internet port
+const others = ap ? n.other_networks(dump, dev) : {};
 const ETH_ARP = 0x0608; // ETH_P_ARP in network order
 const ear = length(others) ? socket.create(socket.AF_PACKET, socket.SOCK_RAW | socket.SOCK_NONBLOCK, ETH_ARP) : null;
 const heard = {}, network = {};
@@ -137,7 +143,24 @@ let gateway = null;
 for (let r in st.route ?? [])
 	if (r.target == '0.0.0.0' && r.mask == 0)
 		gateway ??= r.nexthop;
-for (let server in n.servers(st['dns-server'], gateway)) {
+let servers = ap ? n.servers(st['dns-server'], gateway) : at_home;
+// Nothing in the settings says where the names are. The DHCP server of the owner is one of the
+// devices and mostly answers DNS too, so each is asked for the name of its own address.
+if (!length(servers))
+	for (let q, who in wanted) {
+		let a;
+		try {
+			a = resolv.query([ q ], { type: [ 'PTR' ], nameserver: [ who[1] ], timeout: 500, retries: 1 })?.[q];
+		}
+		catch (e) {
+			// it has no DNS server
+		}
+		if (a && a.rcode != 'TIMEOUT' && a.rcode != 'REFUSED')
+			push(servers, who[1]);
+		if (length(servers) >= 3)
+			break;
+	}
+for (let server in servers) {
 	const names = filter(keys(wanted), (q) => found[wanted[q][0]][wanted[q][1]] == null);
 	for (let i = 0; i < length(names); i += AT_ONCE) {
 		let answers;

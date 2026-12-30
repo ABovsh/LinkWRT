@@ -1,5 +1,6 @@
-// Who is on the network of the main router (ui feature "clients"), for access
-// point mode. There the main router gives out the addresses and knows the
+// Who is on the home network (ui feature "clients"), when another machine gives out
+// the addresses: in access point mode, and for a router with a DHCP or DNS server of
+// its owner. There the main router gives out the addresses and knows the
 // names, so this router has neither: an address only of a device that talked to
 // it, and no name. lan-names looks for both; here is what it decides with.
 'use strict';
@@ -31,6 +32,46 @@ export function is_ap() {
 	const proto = c.get('network', 'lan', 'proto');
 	return (proto == 'dhcp' || (proto == 'static' && c.get('network', 'lan', 'gateway') != null)) &&
 		(c.get('dhcp', 'lan') == null || c.get('dhcp', 'lan', 'ignore') == '1' || !length(glob('/etc/rc.d/S*dnsmasq')));
+};
+
+// Another server gives out the addresses of the home network, so this router has no names of its own
+export function dhcp_off(c) {
+	return c.get('dhcp', 'lan') == null || c.get('dhcp', 'lan', 'ignore') == '1' ||
+		c.get('dhcp', 'lan', 'dhcpv4') == 'disabled' || !length(glob('/etc/rc.d/S*dnsmasq'));
+};
+
+// The DNS servers at home that the settings of a router name (a Pi-hole, a Technitium): what it tells
+// its devices to use, and what it asks itself. Only those in the LAN, and not the router.
+export function home_dns(c) {
+	const list = (v) => type(v) == 'array' ? v : v == null ? [] : split(v, /[ \t]+/);
+	const lan = split(list(c.get('network', 'lan', 'ipaddr'))[0] ?? '', '/');
+	const mask = iptoarr(c.get('network', 'lan', 'netmask') ?? '');
+	let prefix = +(lan[1] ?? 0);
+	if (!prefix)
+		for (let part in mask ?? [])
+			for (let bit = part; bit; bit = (bit << 1) & 255)
+				prefix++;
+	const own = to_int(lan[0]);
+	const all = [];
+	c.foreach('dhcp', 'dhcp', (s) => {
+		for (let o in list(s.dhcp_option)) {
+			const m = match(o, /^(6|option:dns-server),(.*)$/s);
+			if (m)
+				push(all, ...split(m[2], ','));
+		}
+	});
+	c.foreach('dhcp', 'dnsmasq', (s) => {
+		for (let v in list(s.server))
+			push(all, split(replace(v, /^\/.*\//s, ''), '#')[0]);
+	});
+	c.foreach('network', 'interface', (s) => push(all, ...list(s.dns)));
+	const out = [];
+	for (let ip in all) {
+		const n = to_int(ip);
+		if (own != null && prefix >= 8 && prefix <= 30 && n != null && n != own && n >> (32 - prefix) == own >> (32 - prefix) && !(ip in out))
+			push(out, ip);
+	}
+	return out;
 };
 
 // every address on the network of `ip`, without its own

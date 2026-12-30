@@ -9,7 +9,8 @@
 'use strict';
 
 import { access, basename, glob, mkdir, readfile, rename, stat, writefile } from 'fs';
-import { STATE as NAMES, is_ap } from '/usr/libexec/milkflint/lan-names.uc';
+import { cursor } from 'uci';
+import { STATE as NAMES, dhcp_off, home_dns, is_ap } from '/usr/libexec/milkflint/lan-names.uc';
 
 const DIR = '/etc/milkflint';
 const FILE = `${DIR}/devices.json`;
@@ -168,17 +169,22 @@ function ports() {
 	return { devices: out };
 }
 
-// As a router there is nothing to find: the DHCP server here has them all.
+// A router that gives out the addresses has all names. It looks for them only when another
+// server gives them out, or a DNS server at home knows more.
 function names() {
-	if (!is_ap())
-		return { ap: false, hosts: {} };
+	const ap = is_ap();
+	if (!ap) {
+		const c = cursor();
+		if (!dhcp_off(c) && !length(home_dns(c)))
+			return { ap, hosts: {} };
+	}
 	const age = time() - (stat(STARTED)?.mtime ?? 0);
 	if (age < 0 || age >= AGAIN_S) {
 		mkdir('/tmp/milkflint');
 		writefile(STARTED, '');
 		system([ 'start-stop-daemon', '-S', '-b', '-x', '/usr/libexec/milkflint/lan-names' ]);
 	}
-	return { ap: true, hosts: read_json(NAMES)?.hosts ?? {} };
+	return { ap, hosts: read_json(NAMES)?.hosts ?? {} };
 }
 
 return {
