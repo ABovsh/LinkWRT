@@ -50,6 +50,8 @@ The `*` is the version. **Each file is for one router only.** Never put the file
 
 > [!NOTE]
 > **LinkWRT 4.0.3** is out for all five routers. Download it for your [Flint 4](https://github.com/REFFIXX/LinkWRT/releases/tag/v4.0.3-gl-be14000), [Flint 2](https://github.com/REFFIXX/LinkWRT/releases/tag/v4.0.3-gl-mt6000), [Beryl AX](https://github.com/REFFIXX/LinkWRT/releases/tag/v4.0.3-gl-mt3000), [Beryl 7](https://github.com/REFFIXX/LinkWRT/releases/tag/v4.0.3-gl-mt3600be), or [Brume 2](https://github.com/REFFIXX/LinkWRT/releases/tag/v4.0.3-gl-mt2500). [What is new](docs/RELEASE-4.0.3.md) · [What came with 4.0.0](docs/RELEASE-4.0.0.md).
+>
+> **LinkWRT 4.0.4** is in the making: [what will be in it](docs/RELEASE-4.0.4.md).
 
 **Your router is not here, or you want to keep its firmware?** Then take only the UI: **[LinkUI](https://github.com/REFFIXX/LinkUI)**.
 

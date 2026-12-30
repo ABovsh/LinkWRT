@@ -787,16 +787,13 @@ def device_profile_packages() -> set[str]:
     if match is None:
         fail(f"target/linux/mediatek/image/filogic.mk has no Device/{DEVICES[0]}")
         return set()
-    body = continued(match.group(1))
+    # a profile may take most of itself from a shared one: $(call Device/glinet_gl-be10000-common)
+    parts = [re.search(rf"define Device/{re.escape(name)}\n(.*?)\nendef\n", text, re.S) for name in re.findall(r"\$\(call Device/([\w-]+)\)", match.group(1))]
+    body = "\n".join(continued(part.group(1)) for part in [match, *parts] if part)
     names: set[str] = set()
     for key in ("DEVICE_PACKAGES", "FEED_DEVICE_PACKAGES"):
-        found = re.search(rf"^\s*{key}\s*:?=\s*(.+)$", body, re.M)
-        if found is None:
-            continue
-        for token in found.group(1).split():
-            if token.startswith("-"):
-                continue
-            names.add(token)
+        for found in re.findall(rf"^\s*{key}\s*[:+]?=\s*(.+)$", body, re.M):
+            names |= {token for token in found.split() if not token.startswith("-")}
     return names
 
 
@@ -902,7 +899,8 @@ def check_version() -> None:
     if match is None:
         fail(f"targets/{BOARD}/diffconfig has no CONFIG_VERSION_NUMBER")
         return
-    notes = ROOT / "docs" / f"RELEASE-{match.group(1)}.md"
+    # a beta (4.0.4-beta1) uses the notes of its release
+    notes = ROOT / "docs" / f"RELEASE-{match.group(1).split('-')[0]}.md"
     if not notes.is_file():
         fail(f"version {match.group(1)} has no {notes.relative_to(ROOT)}")
         return
