@@ -10,6 +10,8 @@ on() {
 	uci set milkflint.controls.switch=lights
 	uci set milkflint.controls.connection=1
 	uci commit milkflint
+	# no lights on this case, so the page would refuse: this is what it runs after a save
+	/etc/init.d/milkflint-controls start
 }
 check() {
 	is system.@system[0].leds_off 1
