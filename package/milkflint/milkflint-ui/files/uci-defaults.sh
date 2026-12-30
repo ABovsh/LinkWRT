@@ -92,7 +92,7 @@ if [ -z "$(uci -q get milkflint.defaults.stealth_ipv6)" ]; then
 fi
 
 # SYN flood protection accepts 200 new connections a second to the router,
-# and 400 at once, instead of fw4's 25 and 50. fw4 counts them together.
+# and 400 at once, instead of fw4's 25 and 50. fw4 counts them for each interface.
 # Traffic through the router to the internet is not counted. Past the
 # limit, the kernel's SYN cookies still guard the router. Only where no
 # rate is set: one chosen on the Firewall page stays. Once, like ping_off.

@@ -7,6 +7,8 @@
 # (24 December 2026), taken in 3.2.6 together with mac80211, wifi-scripts, and
 # firewall4 of the same commit. They stay on hold: they move only as one group,
 # after a test on a router. scripts/check-milkflint.py locks these pins.
+# firewall4 is newer since 4.0.4 (29 December 2026), alone: it is ucode and needs nothing of
+# the others. The owner asked for its fixes. The packet tests run with the same commit.
 # AdGuard Home 1.0.3 (GHSA-m4q5-2f42-6fcx), usteer e6549816 (16 December 2026), and mesh11sd 7.3.1
 # are the versions at the pinned feed commit. usteer e6549816
 # rejects short remote messages on UDP 16720.
