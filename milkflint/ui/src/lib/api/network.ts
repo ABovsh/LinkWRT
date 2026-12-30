@@ -173,6 +173,8 @@ export function isUplinkInterface(name: string): boolean {
   return (
     name === 'wan' ||
     name === 'wan6' ||
+    // the second port (features/internet/second-port)
+    name === 'wan2' ||
     name.startsWith('wan_') ||
     name === 'modem' ||
     // the address of a QMI or MBIM modem is on a child interface
@@ -195,6 +197,15 @@ export function internetLine(interfaces: readonly NetworkInterface[]): NetworkIn
     )
     .sort((a, b) => (a.metric ?? 0) - (b.metric ?? 0));
   return other ?? wan;
+}
+
+/** The line that stands in for the WAN port now, and its name in a sentence; undefined while none does. */
+export function standIn(interfaces: readonly NetworkInterface[]): { line: NetworkInterface; name: string } | undefined {
+  const line = internetLine(interfaces);
+  if (line === undefined) return undefined;
+  if (line.interface === 'wan2') return { line, name: 'the second port' };
+  if (line.interface.startsWith('wwan')) return { line, name: 'Wi-Fi' };
+  return line.interface.startsWith('modem') ? { line, name: 'the USB modem' } : undefined;
 }
 
 export interface Ipv4Subnet {
