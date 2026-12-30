@@ -44,6 +44,7 @@
 | **Flint 2** | `GL-MT6000` | Wi-Fi 6, two 2.5G ports | `linkwrt-*-gl-mt6000-squashfs-sysupgrade.bin` |
 | **Beryl AX** | `GL-MT3000` | Wi-Fi 6 in your pocket | `linkwrt-*-gl-mt3000-squashfs-sysupgrade.bin` |
 | **Beryl 7** | `GL-MT3600BE` | Wi-Fi 7 in your pocket | `linkwrt-*-gl-mt3600be-squashfs-sysupgrade.bin` |
+| **Slate 7 Pro** (beta) | `GL-BE10000` | Wi-Fi 7 for travel, with a touchscreen | `linkwrt-*-gl-be10000-squashfs-sysupgrade.bin` |
 | **Brume 2** | `GL-MT2500`, `GL-MT2500A` | the quiet gateway, without Wi-Fi | [one of two, look first](#which-brume-2) |
 
 The `*` is the version. **Each file is for one router only.** Never put the file of one on another.

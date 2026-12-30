@@ -4,7 +4,7 @@
 
 ## New
 
-- **A sixth router: the Slate 7 Pro (GL-BE10000).** Wi-Fi 7 on three bands, two 2.5G ports, the touchscreen, the fan, and the switch on the side.
+- **A sixth router, as a beta: the Slate 7 Pro (GL-BE10000).** Wi-Fi 7 on three bands, two 2.5G ports, the touchscreen, the fan, and the switch on the side. Its version is 4.0.4-beta2. Keep the GL.iNet firmware at hand, and tell us what works.
 - **More backup DNS servers.** One main server and as many as seven backups. (mtsg)
 - **The Live Traffic map on Home.** It is off until you add it: **Home → Edit → Add widget**. (mtsg)
 - **Live Traffic remembers** the view and the refresh rate that you chose. (Format88, #59)
@@ -17,7 +17,7 @@
 - **Terminal:** Copy always works, also on a phone, where it opens all text to select. (Format88, #46 and #61)
 - **Wi-Fi scan:** a 5 GHz radio on a radar channel cannot scan, and the page now says so. (Aargvark, cook4015)
 - **Tailscale and Multi-WAN work together.** Traffic for your Tailscale devices goes to them, and Tailscale moves to the other line when one goes down. (ABovsh, #54)
-- **USB modem on the Beryl AX:** a modem that hangs is switched off and on by itself. (ABovsh, #55)
+- **USB modem on the Beryl AX:** when a modem hangs, a **Restart** button switches its USB port off and on, so nobody has to unplug it. (ABovsh, #55)
 - **VPN DNS with Multi-WAN:** lookups stay inside the tunnel. (ABovsh, #56)
 - **VPN on PPPoE and DS-Lite:** pages no longer hang. Burrow 0.5.1 sets the right packet size by itself. Reconnect your VPN once after the upgrade.
 - **Tailscale 1.106.7:** a short network error no longer breaks its connections.

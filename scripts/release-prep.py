@@ -38,6 +38,11 @@ def read_version(text: str) -> str | None:
     return m.group(1) if m else None
 
 
+def goes_with(other: str | None, ver: str) -> bool:
+    """All routers have one version. A new router can be a beta of that same release."""
+    return other == ver or bool(other and re.fullmatch(re.escape(ver) + r"-beta\d+", other))
+
+
 def check_repo(root: Path = ROOT) -> list[str]:
     errors: list[str] = []
     diff = (root / "targets" / BOARD / "diffconfig").read_text()
@@ -48,7 +53,7 @@ def check_repo(root: Path = ROOT) -> list[str]:
     if not VERSION.fullmatch(ver):
         errors.append(f"CONFIG_VERSION_NUMBER={ver!r} is not X.Y.Z or X.Y.Z-betaN")
     for other in sorted((root / "targets").glob("*/diffconfig")):
-        if read_version(other.read_text()) != ver:
+        if not goes_with(read_version(other.read_text()), ver):
             errors.append(f"targets/{other.parent.name}/diffconfig has another version than {ver}")
     ver = ver.split("-")[0]
 
@@ -74,6 +79,9 @@ def self_test() -> int:
     assert read_version("# empty\n") is None
     assert VERSION.fullmatch("4.0.0") and VERSION.fullmatch("4.0.0-beta12")
     assert not any(VERSION.fullmatch(v) for v in ("4.0", "4.0.0-rc1", "4.0.0-beta", "v4.0.0", "4.0.0\n"))
+    assert goes_with("4.0.4", "4.0.4") and goes_with("4.0.4-beta2", "4.0.4")
+    assert not any(goes_with(o, "4.0.4") for o in (None, "4.0.3", "4.0.3-beta1", "4.0.4-rc1", "4.0.40-beta1", "4.0.4-beta2\n"))
+    assert not goes_with("4.0.4", "4.0.4-beta2")
     print("release-prep: self-test ok")
     return 0
 
