@@ -2,7 +2,7 @@
 //   ucode milkflint/router-tests/lan-names.uc      (run-plugins.sh runs it)
 'use strict';
 
-import { addresses, clean_name, is_device, is_private, merge, reverse_name, servers } from '/usr/libexec/milkflint/lan-names.uc';
+import { addresses, arp_question, arp_sender, clean_name, is_device, is_private, merge, other_networks, reverse_name, servers } from '/usr/libexec/milkflint/lan-names.uc';
 
 let failed = false;
 function check(what, ok) {
@@ -38,4 +38,17 @@ check('the addresses are in order', join(' ', now.d.ips) == '192.168.1.6 192.168
 check('without an answer from the DNS server the name stays', now.c.name == 'c' && now.c.seen == 2000);
 check('after a day it goes', merge(before, {}, 1000 + 86401).a == null);
 check('the first time', length(merge(null, {}, 1)) == 0);
+
+const frame = (mac, ip, kind) => hexdec(`ffffffffffff020000000001${kind ?? '0806'}0001080006040001${mac}${ip}000000000000c0a81401`);
+const who = arp_sender(frame('bc2411000009', 'c0a81409'));
+check('who asks for an address', who?.mac == 'bc:24:11:00:00:09' && who.ip == '192.168.20.9');
+for (let what, bad in { 'no address yet': frame('bc2411000009', '00000000'), 'an address of the internet': frame('bc2411000009', '08080808'), 'a group': frame('01005e000001', 'c0a81409'), 'another kind of frame': frame('bc2411000009', 'c0a81409', '0800'), 'half a frame': substr(frame('bc2411000009', 'c0a81409'), 0, 30), 'nothing': null })
+	check(`${what} is nobody`, arp_sender(bad) == null);
+const q = arp_question('02:00:00:00:00:05', '192.168.20.7');
+check('the question for an address, without one of its own', length(q) == 42 && hexenc(q) == 'ffffffffffff020000000005080600010800060400010200000000050000000000000000' + '0000c0a81407');
+check('and none without a hardware address', arp_question('', '192.168.20.7') == null);
+const nets = other_networks([ { up: true, interface: 'lan', l3_device: 'br-lan' }, { up: true, interface: 'iot', l3_device: 'br-lan.20' }, { up: false, interface: 'guest', l3_device: 'br-guest' },
+	{ up: true, interface: 'own', l3_device: 'br-lan.30', 'ipv4-address': [ { address: '192.168.30.1', mask: 24 } ] }, { up: true, interface: 'x' } ], 'br-lan');
+check('only networks without an address of this router', join(' ', keys(nets)) == 'br-lan.20' && nets['br-lan.20'] == 'iot');
+check('the network of a device stays with it', merge(null, { a: { '192.168.20.9': null } }, 1, { a: 'iot' }).a.network == 'iot');
 exit(failed ? 1 : 0);

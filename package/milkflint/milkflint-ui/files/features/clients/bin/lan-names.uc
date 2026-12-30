@@ -60,6 +60,39 @@ export function is_private(ip) {
 	return length(a) == 4 && (a[0] == 10 || (a[0] == 172 && a[1] >= 16 && a[1] < 32) || (a[0] == 192 && a[1] == 168));
 };
 
+// ---- the other networks (VLANs), which pass through an access point without an address of its own ----
+
+const NOBODY = '000000000000';
+
+// the question "who has this address?" of a router that has no address there itself (RFC 5227)
+export function arp_question(own, ip) {
+	const mac = replace(lc(own), /:/g, '');
+	if (!match(mac, /^[0-9a-f]{12}$/s) || to_int(ip) == null)
+		return null;
+	return hexdec(`ffffffffffff${mac}08060001080006040001${mac}00000000${NOBODY}${sprintf('%08x', to_int(ip))}`);
+};
+
+// Who sent an ARP frame, question or answer: { mac, ip }. It comes from any device, so all of it is checked.
+export function arp_sender(frame) {
+	const h = (type(frame) == 'string') ? lc(hexenc(substr(frame, 0, 42))) : '';
+	if (length(h) != 84 || substr(h, 24, 16) != '0806000108000604')
+		return null;
+	const mac = join(':', map([ 0, 2, 4, 6, 8, 10 ], (i) => substr(h, 44 + i, 2)));
+	const ip = to_ip(hex(substr(h, 56, 8)));
+	const host = to_int(ip) & 255;
+	return match(mac, /^[0-9a-f][02468ace]:/s) && substr(h, 44, 12) != NOBODY && is_private(ip) && host != 0 && host != 255 ? { mac, ip } : null;
+};
+
+// The networks that pass through here and have no address of this router: device -> its name in
+// /etc/config/network. "dump" is what netifd says of all of them.
+export function other_networks(dump, lan) {
+	const out = {};
+	for (let i in dump ?? [])
+		if (i?.up && i.interface != 'lan' && i.l3_device && i.l3_device != lan && !length(i['ipv4-address'] ?? []) && match(i.l3_device, /^[A-Za-z0-9._-]{1,15}$/s))
+			out[i.l3_device] = i.interface;
+	return out;
+};
+
 // Who to ask for names: the DNS servers of the LAN and then the main router.
 // Only the ones at home: nobody outside needs to know which addresses are here.
 export function servers(dns, gateway) {
@@ -82,14 +115,15 @@ export function clean_name(name) {
 
 // found: { mac: { ip: name or null } }. What was known before stays for a day,
 // unless another device has the address now.
-export function merge(before, found, now) {
+// networks: { mac: the name of its network }, of those that are not in the LAN.
+export function merge(before, found, now, networks) {
 	const taken = {}, hosts = {};
 	for (let mac, ips in found) {
 		const list = sort(keys(ips), (a, b) => to_int(a) - to_int(b));
 		for (let ip in list)
 			taken[ip] = true;
 		const named = filter(list, (ip) => ips[ip] != null)[0];
-		hosts[mac] = { ips: list, name: ips[named] ?? before?.[mac]?.name, seen: now };
+		hosts[mac] = { ips: list, name: ips[named] ?? before?.[mac]?.name, seen: now, ...(networks?.[mac] ? { network: networks[mac] } : {}) };
 	}
 	for (let mac, h in before ?? {}) {
 		if (hosts[mac] || type(h?.seen) != 'int' || now - h.seen > KEEP_S || h.seen > now + 60 || length(hosts) >= MAX_HOSTS)
