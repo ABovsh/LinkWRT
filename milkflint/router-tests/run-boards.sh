@@ -7,7 +7,7 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 top=$here/../..
 
-docker build -t milkflint-router-tests-plugins --target plugins - <"$here/Dockerfile"
+"$here/image.sh" plugins milkflint-router-tests-plugins
 docker run --rm --network none \
 	-v "$top/target/linux:/linux:ro" \
 	-v "$top/package/base-files/files/lib/functions:/lf:ro" \
