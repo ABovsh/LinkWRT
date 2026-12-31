@@ -14,9 +14,10 @@
 'use strict';
 
 import { readfile, writefile, access, mkdir, chmod, unlink, lsdir, stat, popen, open } from 'fs';
+import { connect } from 'ubus';
 import { cursor } from 'uci';
 import * as b from '/usr/libexec/milkflint/banip.uc';
-import { day_of, tail_of } from '/usr/libexec/milkflint/banip-places.uc';
+import { day_of, home_of, tail_of } from '/usr/libexec/milkflint/banip-places.uc';
 
 const ACTION = '/usr/libexec/milkflint/banip-action';
 const INSTALLER = '/usr/libexec/milkflint/banip-install';
@@ -883,14 +884,13 @@ function drops(req) {
 	});
 }
 
-// Where the router is, as a country code: the one its Wi-Fi is set to.
 function home_country() {
-	let cc = '';
-	cursor().foreach('wireless', 'wifi-device', (r) => {
-		if (cc == '' && match(r.country ?? '', /^[A-Z]{2}$/s))
-			cc = r.country;
-	});
-	return cc;
+	const bus = connect();
+	const lines = bus?.call('network.interface', 'dump')?.interface ?? [];
+	bus?.disconnect();
+	const wifi = [];
+	cursor().foreach('wireless', 'wifi-device', (r) => { push(wifi, r.country); });
+	return home_of(lines, wifi);
 }
 
 // The live map. Without `from`: the last day (its countries, ports and lists, and drops spread

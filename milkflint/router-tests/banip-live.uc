@@ -6,7 +6,7 @@ import { chmod, mkdir, open, rename, unlink, writefile } from 'fs';
 import { connect } from 'ubus';
 import { cursor } from 'uci';
 import { INIT, SERVICE } from '/usr/libexec/milkflint/banip.uc';
-import { day_of, new_places, tail_of } from '/usr/libexec/milkflint/banip-places.uc';
+import { day_of, home_of, new_places, tail_of } from '/usr/libexec/milkflint/banip-places.uc';
 
 let bad = 0;
 function check(ok, what) {
@@ -38,6 +38,13 @@ check(there.cc == 'AU' && there.org == 'Example', 'an address has its country an
 check(places.of('9.2.3.4').cc == '', 'one that is not in the list has none');
 for (let odd in [ null, '', 'x', '1.2.3.4; reboot', "1.2.3.4\nx", {}, 7 ])
 	check(places.of(odd).cc == '', `no address: ${sprintf('%J', odd)}`);
+// home is where the internet address is, whatever country the Wi-Fi is set to (a router in Copenhagen
+// with its Wi-Fi set to Panama was drawn in Panama)
+const way = (ip, mask) => ({ 'ipv4-address': [ { address: ip } ], route: [ { mask } ] });
+const at_home = way('1.9.9.9', 24);
+check(home_of([ at_home, way('1.2.3.4', 0) ], [ 'PA', 'PA' ], [ DIR ]) == 'AU', 'home is where the internet address is');
+check(home_of([ at_home, way('192.168.1.2', 0) ], [ null, 'PA' ], [ DIR ]) == 'PA', 'an address that says nothing: the country of the Wi-Fi');
+check(home_of([ at_home, {} ], [], [ DIR ]) == '' && home_of([ way('1.2.3.4', 0) ], [ 'DK' ], [ '/nowhere' ]) == 'DK', 'and no list, or nothing at all, is no error');
 unlink(`${DIR}/GeoLite2-Country.mmdb`);
 check(places.of('1.2.3.4').cc == 'AU', 'what is known stays known');
 places.renew();
