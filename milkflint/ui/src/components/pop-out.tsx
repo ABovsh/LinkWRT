@@ -136,8 +136,9 @@ export function PopOut({
         {...(out ? { role: 'dialog', 'aria-modal': true, 'aria-label': `Live ${label}, full page` } : {})}
         className={cn(
           'h-full',
+          // a ground of its own: a map without one would show the page behind it
           out &&
-            'fixed top-3 left-3 m-0 h-[calc(100dvh-1.5rem)] max-h-none w-[calc(100vw-1.5rem)] max-w-none overflow-visible border-0 bg-transparent p-0 text-foreground backdrop:bg-black/70 backdrop:transition-opacity backdrop:duration-300 starting:backdrop:opacity-0',
+            'fixed top-3 left-3 m-0 h-[calc(100dvh-1.5rem)] max-h-none w-[calc(100vw-1.5rem)] max-w-none overflow-visible rounded-xl border-0 bg-background p-0 text-foreground backdrop:bg-black/70 backdrop:transition-opacity backdrop:duration-300 starting:backdrop:opacity-0',
           out && !ownKeys && 'touch-none',
           state === 'closing' && 'backdrop:opacity-0',
         )}

@@ -196,6 +196,12 @@ test('a view grows to fill the window, keeps what it was doing, and goes back to
 
   await screen.getByRole('button', { name: 'Show the map on the full page' }).click();
   await expect.element(screen.getByRole('dialog', { name: 'Live map, full page' })).toBeVisible();
+  // nothing of the page behind it shines through
+  const ground = document.createElement('canvas').getContext('2d');
+  if (ground === null) throw new Error('no canvas');
+  ground.fillStyle = getComputedStyle(screen.getByRole('dialog').element()).backgroundColor;
+  ground.fillRect(0, 0, 1, 1);
+  expect(ground.getImageData(0, 0, 1, 1).data[3]).toBe(255);
   // it starts from its own place
   expect(box.getBoundingClientRect().width).toBeLessThan(970);
   await expect.poll(() => Math.round(box.getBoundingClientRect().width)).toBe(976);
