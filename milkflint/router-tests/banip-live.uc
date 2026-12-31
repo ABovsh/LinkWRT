@@ -119,7 +119,8 @@ for (let f in [ INIT, SERVICE, '/usr/bin/gawk' ]) {
 	writefile(f, '#!/bin/sh\n');
 	chmod(f, 0o755);
 }
-check(chosen(null, false) == '1', 'turning banIP on also lists what comes from the internet');
+const first = chosen(null, false);
+check(first == '1', `turning banIP on also lists what comes from the internet${first == '1' ? '' : `: ${first}`}`);
 check(chosen('0', false) == '0', 'not for a person who switched that off');
 check(chosen(null, true) == null, 'and only the first time');
 bus.call('milkflint.banip', 'enable', { on: false });
