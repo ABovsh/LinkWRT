@@ -80,10 +80,10 @@ export function readForm(mesh: Section[], milkflint: Section[] = []): MeshForm {
     autoConfig: (str(s, 'auto_config') ?? '0') !== '0',
     // Prefer the UI intent we saved; fall back to portal_detect.
     role: parseRole(str(meta, 'role')) ?? roleFromPortalDetect(portal),
-    autoMeshId: str(s, 'auto_mesh_id') ?? 'MilkFlint',
+    autoMeshId: str(s, 'auto_mesh_id') ?? 'LinkWRT',
     autoMeshKey: str(s, 'auto_mesh_key') ?? '',
     band: band === '5g' || band === '6g' ? band : '2g',
-    gateSsid: str(s, 'mesh_gate_base_ssid') ?? 'MilkFlint',
+    gateSsid: str(s, 'mesh_gate_base_ssid') ?? 'LinkWRT',
     gateEncryption: ['0', '1', '2', '3', '4'].includes(enc) ? enc : '4',
     gateKey: str(s, 'mesh_gate_key') ?? '',
     ssidSuffix: (str(s, 'ssid_suffix_enable') ?? '1') !== '0',

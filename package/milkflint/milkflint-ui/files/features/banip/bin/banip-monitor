@@ -376,7 +376,7 @@ function repair() {
 		return;
 	half = -4;
 	repairs++;
-	system('logger -t milkflint-banip -p daemon.warn "banIP has not loaded all of its lists, so it runs again"');
+	system('logger -t LinkWRT-banip -p daemon.warn "banIP has not loaded all of its lists, so it runs again"');
 	system('/usr/libexec/milkflint/banip-action restart > /dev/null 2>&1 &');
 }
 for (let line = src.read('line'); line != null && line != ''; line = src.read('line')) {

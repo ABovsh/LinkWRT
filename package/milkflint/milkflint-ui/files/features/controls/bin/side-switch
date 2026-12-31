@@ -15,7 +15,7 @@ const lock = open('/tmp/milkflint-switch.lock', 'w');
 lock.lock('x');
 const w = controls.wanted();
 if (w && controls.is_on(w.action) != w.on) {
-	system(`logger -t milkflint-switch "${w.action} ${w.on ? 'on' : 'off'}"`);
+	system(`logger -t LinkWRT-switch "${w.action} ${w.on ? 'on' : 'off'}"`);
 	controls.turn(w.action, w.on);
 	// the VPN has a queue of its own: hardware offload would go past it
 	if (w.action == 'vpn')

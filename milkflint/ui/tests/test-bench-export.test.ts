@@ -239,7 +239,7 @@ test('an export has everything, and no public address anywhere in it', () => {
   assert.equal(x.summary.phases[1]?.members['m1']?.down?.mbit, 10);
   assert.equal(x.checks.length, 14);
   assert.deepEqual(x.thresholds, t);
-  assert.match(exportName(data), /^milkflint-bench-\d{4}-\d{2}-\d{2}-abcdef012345\.json$/);
+  assert.match(exportName(data), /^LinkWRT-bench-\d{4}-\d{2}-\d{2}-abcdef012345\.json$/);
 });
 
 test('an export opens again as the same report, with the thresholds it was saved with', () => {

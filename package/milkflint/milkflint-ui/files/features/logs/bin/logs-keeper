@@ -191,17 +191,17 @@ const dns_log = DNS ? target(DIR + '/dns.log') : null;
 save_state();
 
 if (system_log?.fresh)
-	system_log.file.write(`${stamp()} user.notice milkflint-logs: ---- recording started, router up ${uptime()}; the lines of this boot still in RAM follow ----`);
+	system_log.file.write(`${stamp()} user.notice LinkWRT-logs: ---- recording started, router up ${uptime()}; the lines of this boot still in RAM follow ----`);
 if (wifi_log) {
 	const off = filter([ CHANNEL ? null : 'channel use', MU ? null : 'MU/OFDMA', RRM ? null : '802.11k', NET ? null : 'Network Quality' ], (x) => x != null);
-	wifi_log.file.write(`${stamp()} user.notice milkflint-logs: ---- recording ${wifi_log.fresh ? 'started' : 'again'}, router up ${uptime()}: Wi-Fi events, and devices every ${INTERVAL} s` +
+	wifi_log.file.write(`${stamp()} user.notice LinkWRT-logs: ---- recording ${wifi_log.fresh ? 'started' : 'again'}, router up ${uptime()}: Wi-Fi events, and devices every ${INTERVAL} s` +
 		(length(off) ? ` (without ${join(', ', off)})` : '') + ' ----');
 }
 if (debug_log)
-	debug_log.file.write(`${stamp()} user.notice milkflint-logs: ---- recording ${debug_log.fresh ? 'started' : 'again'}, router up ${uptime()}: ` +
+	debug_log.file.write(`${stamp()} user.notice LinkWRT-logs: ---- recording ${debug_log.fresh ? 'started' : 'again'}, router up ${uptime()}: ` +
 		join(', and ', filter([ COUNTERS ? `counters every ${INTERVAL} s` : null, SNAPSHOT ? 'a snapshot when the internet, DNS or a device stops' : null ], (x) => x != null)) + ' ----');
 if (dns_log)
-	dns_log.file.write(`${stamp()} user.notice milkflint-logs: ---- recording ${dns_log.fresh ? 'started' : 'again'}, router up ${uptime()}: ` +
+	dns_log.file.write(`${stamp()} user.notice LinkWRT-logs: ---- recording ${dns_log.fresh ? 'started' : 'again'}, router up ${uptime()}: ` +
 		'lookups over 500 ms, failed or not answered, a summary every minute, and the DNS services\' errors and restarts ----');
 
 // ---- which system log lines are Wi-Fi lines ------------------------------
@@ -246,7 +246,7 @@ function notable(tag, msg) {
 	if (tag == 'AdGuardHome')
 		return match(msg, /\[info\] starting adguard home/) != null;
 	// LinkWRT's monitor: lookups sent to AdGuard Home, or round it
-	if (tag == 'milkflint-adguardhome')
+	if (tag == 'LinkWRT-adguardhome')
 		return true;
 	if (tag == 'netifd')
 		return match(msg, /Interface 'wan6?' /) != null;
@@ -376,7 +376,7 @@ function dns_service(level, tag, msg) {
 		return level == 'warn' || level == 'err' || match(msg, /^(started, version|exiting on receipt)/) != null;
 	if (tag == 'AdGuardHome')
 		return match(msg, /\] \[(error|warn|warning)\] |\[info\] starting adguard home/) != null;
-	if (tag == 'milkflint-adguardhome')
+	if (tag == 'LinkWRT-adguardhome')
 		return true;
 	if (tag == 'procd')
 		return match(msg, /(Instance|crash loop).*(dnsmasq|dnsproxy|adguardhome)/) != null;

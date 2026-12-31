@@ -33,8 +33,12 @@ export const PROTECTED = DIR + '/protected.json';
 export const LOOKUPS = DIR + '/lookups.json';
 export const INSTALL = DIR + '/install.json';
 export const LIBEXEC = '/usr/libexec/milkflint';
-// a list line LinkWRT keeps up itself (the inside networks): "<net>  # milkflint: inside network <name>"
-export const MANAGED = 'milkflint: ';
+// a list line LinkWRT keeps up itself (the inside networks): "<net>  # LinkWRT: inside network <name>"
+export const MANAGED = 'LinkWRT: ';
+// before 4.0.6 it was "milkflint: "
+export function managed(comment) {
+	return index(comment ?? '', MANAGED) == 0 || index(comment ?? '', 'milkflint: ') == 0;
+};
 
 // ---- small helpers ---------------------------------------------------------------
 

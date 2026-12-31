@@ -50,7 +50,7 @@ export function interceptOn(firewall: readonly Section[]): boolean {
 }
 
 export function addIntercept(zone: InterceptZone): Change {
-  // Intercept DNS (MilkFlint), Intercept DNS Guest2 (MilkFlint), Intercept DNS Remote access (MilkFlint), Intercept DNS VLAN 44 (MilkFlint)…
+  // Intercept DNS (LinkWRT), Intercept DNS Guest2 (LinkWRT), Intercept DNS Remote access (LinkWRT), Intercept DNS VLAN 44 (LinkWRT)…
   const which =
     zone === 'lan'
       ? ''
@@ -65,7 +65,7 @@ export function addIntercept(zone: InterceptZone): Change {
     type: 'redirect',
     name: interceptSection(zone),
     values: {
-      name: `Intercept DNS${which} (MilkFlint)`,
+      name: `Intercept DNS${which} (LinkWRT)`,
       src: zone,
       src_dport: '53',
       proto: 'tcp udp',

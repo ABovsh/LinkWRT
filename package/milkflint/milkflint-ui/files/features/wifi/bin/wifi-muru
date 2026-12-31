@@ -35,6 +35,6 @@ for phy; do
 	mul=0
 	[ "$(uci -q get "milkflint.wifi.muru_${band}_mimo_ul")" = 1 ] && mul=1
 	echo "ofdma_dl=$odl ofdma_ul=$oul mimo_dl=$mdl mimo_ul=$mul" 2> /dev/null > "$f" \
-		|| logger -t milkflint-wifi "$phy: the Wi-Fi driver didn't take multi-user flags"
+		|| logger -t LinkWRT-wifi "$phy: the Wi-Fi driver didn't take multi-user flags"
 done
 exit 0

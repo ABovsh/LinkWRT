@@ -25,7 +25,7 @@ number() { # option, default, most
 }
 
 put() {
-	echo "$1 $2" 2> /dev/null >> "$f" || logger -t milkflint-wifi "$phy: the Wi-Fi driver didn't take TWT's $1 $2"
+	echo "$1 $2" 2> /dev/null >> "$f" || logger -t LinkWRT-wifi "$phy: the Wi-Fi driver didn't take TWT's $1 $2"
 }
 
 [ $# -gt 0 ] || set -- $(ls /sys/kernel/debug/ieee80211 2> /dev/null)

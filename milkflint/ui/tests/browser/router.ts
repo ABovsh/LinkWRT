@@ -112,9 +112,9 @@ function crontab(s: Scenario): string {
         '0 4 * * 1,4 /sbin/reboot',
         '30 23 * * * /sbin/wifi down',
         '*/5 * * * * /root/check-the-backup-drive-is-still-mounted.sh > /dev/null 2>&1',
-        '# milkflint-banip begin (managed by the web interface)',
+        '# LinkWRT banIP begin (managed by the web interface)',
         '34 3,15 * * * /usr/libexec/milkflint/banip-action reload',
-        '# milkflint-banip end',
+        '# LinkWRT banIP end',
         '',
       ].join('\n')
     : '';

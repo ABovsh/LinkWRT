@@ -598,6 +598,8 @@ def self_test() -> int:
         "a release with its own line": not tag_can_lose_its_place("on:\n  push:\n    branches:\n      - main\n    tags:\n      - v*\nconcurrency:\n  group: x-${{ github.ref_type }}\n"),
         "reload that stops for good": deaf_after_stop("service_triggers() {\n}\nreload_service() {\n\tif x; then\n\t\tstart\n\telse\n\t\tstop\n\tfi\n}\n"),
         "reload that starts again": not deaf_after_stop("service_triggers() {\n}\nreload_service() {\n\tstop\n\tstart\n}\n"),
+        "the old name in a rule": len(old_name_shown("name: `Intercept DNS (MilkFlint)`\nsystem([ 'logger', '-t', 'milkflint-vpn'")) == 2,
+        "the new name in a rule": not old_name_shown("name: `Intercept DNS (LinkWRT)`\nlogger -t LinkWRT-vpn x; uci get milkflint.vpn.on"),
         "action by its tag": len(movable_actions("      - uses: a/b@v4\n        uses: a/b/c@main # v4\n")) == 2,
         "action by its commit": not movable_actions(f"        uses: a/b@{'a' * 40} # v4.1.0\n    uses: ./.github/workflows/x.yml\n"),
     }
@@ -1086,6 +1088,22 @@ def movable_actions(text: str) -> list[str]:
     return [name for name, note in used if not name.startswith("./") and not (re.search(r"@[0-9a-f]{40}$", name) and re.match(r"# v\d", note))]
 
 
+def old_name_shown(text: str) -> list[str]:
+    """The name from before LinkWRT where a person reads it: a list, a rule, a line of a file, the log."""
+    return re.findall(r"""\(MilkFlint\d?\)|\[MilkFlint\d?\]|(?<=['"`])# milkflint[-: ][^'"`\n]*|logger(?:'?, '-t', '| -t )milkflint[\w-]*""", text)
+
+
+def check_old_name() -> None:
+    # these take the old name out of what a router has from before 4.0.6
+    known = {"adguardhome.uc": 3, "content-filter.uc": 1, "banip-sync": 2, "rpcd.uc": 2, "uci-defaults.sh": 0, "uci-defaults": 2}
+    base = ROOT / "package/milkflint/milkflint-ui/files"
+    pages = [p for p in (ROOT / "milkflint/ui/src").rglob("*.ts*")]
+    for path in [p for p in base.rglob("*") if p.is_file()] + pages:
+        found = old_name_shown(path.read_text(encoding="utf-8", errors="ignore"))
+        if len(found) > (known.get(path.name, 0) if path not in pages else 0):
+            fail(f"{path.relative_to(ROOT)}: a person reads the old name there: {found[0]}. Write LinkWRT")
+
+
 def tag_can_lose_its_place(text: str) -> bool:
     """A release and main in one concurrency group: GitHub drops the run that waited first."""
     group = re.search(r"^concurrency:\n(?:[ \t]+[^\n]*\n)*?[ \t]+group:[ \t]*([^\n]*)", text, re.M)
@@ -1445,6 +1463,7 @@ def main() -> int:
     check_sqm_sync()
     check_contracts()
     check_boot_policy_rcd()
+    check_old_name()
     check_milkui()
     check_self_hosted_runner()
     check_undo()

@@ -6,5 +6,5 @@ import { apply } from '/usr/libexec/milkflint/firewall-log.uc';
 
 const error = apply(ARGV[0] == 'remove');
 if (error != '')
-	warn(`milkflint: no log rules: ${error}\n`);
+	warn(`LinkWRT: no log rules: ${error}\n`);
 exit(error == '' ? 0 : 1);

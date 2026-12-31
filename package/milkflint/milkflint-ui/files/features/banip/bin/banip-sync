@@ -45,16 +45,18 @@ const wanted = enabled && !ap;
 
 function crontab() {
 	const CRONTAB = '/etc/crontabs/root';
-	const BEGIN = '# milkflint-banip begin (managed by the web interface)';
-	const END = '# milkflint-banip end';
+	const BEGIN = '# LinkWRT banIP begin (managed by the web interface)';
+	const END = '# LinkWRT banIP end';
+	// before 4.0.6
+	const OLD = [ '# milkflint-banip begin (managed by the web interface)', '# milkflint-banip end' ];
 	const spec = wanted ? b.cron_spec(c.get('milkflint', 'banip', 'schedule') ?? 'daily', c.get('milkflint', 'banip', 'time'), c.get('milkflint', 'banip', 'day')) : null;
 	const old = readfile(CRONTAB) ?? '';
 	const kept = [];
 	let skip = false;
 	for (let l in split(old, '\n')) {
-		if (l == BEGIN)
+		if (l == BEGIN || l == OLD[0])
 			skip = true;
-		else if (l == END)
+		else if (l == END || l == OLD[1])
 			skip = false;
 		else if (!skip)
 			push(kept, l);
@@ -141,7 +143,7 @@ function networks() {
 	const marker = `${b.MANAGED}inside network `;
 	const lines = [];
 	for (let e in before)
-		if (index(e.comment ?? '', marker) != 0 || e.kind == 'comment')
+		if (!(b.managed(e.comment) && match(e.comment, /: inside network /)) || e.kind == 'comment')
 			push(lines, e.text);
 	for (let n in b.inside_networks(c))
 		push(lines, b.format_entry(n.net, `${marker}${n.iface}`));
@@ -343,7 +345,7 @@ function geo(refresh) {
 	}
 	// nothing to go by yet: the monitor tries again
 	if (!length(v4) && !length(v6)) {
-		system('logger -t milkflint-banip "The country lists could not be downloaded, so no country is blocked yet. Trying again in five minutes."');
+		system('logger -t LinkWRT-banip "The country lists could not be downloaded, so no country is blocked yet. Trying again in five minutes."');
 		return clear();
 	}
 	const devs = wan_devs();
@@ -376,7 +378,7 @@ function geo(refresh) {
 	fd?.write(text);
 	fd?.close();
 	if (system('nft -f /tmp/milkflint-geo.nft') != 0)
-		system('logger -t milkflint-banip "The country rules could not be loaded"');
+		system('logger -t LinkWRT-banip "The country rules could not be loaded"');
 }
 
 if (what == 'all') {
