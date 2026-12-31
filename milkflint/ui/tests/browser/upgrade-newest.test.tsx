@@ -35,7 +35,7 @@ test('a newer version: get it, and it goes on to the check of the image', async 
   await expect.element(screen.getByText('LinkWRT 9.9.9 is out')).toBeVisible();
   await expect
     .element(screen.getByRole('link', { name: 'What is new' }))
-    .toHaveAttribute('href', 'https://github.com/x/y/releases/tag/v9.9.9');
+    .toHaveAttribute('href', 'https://github.com/x/y/releases/tag/v9.9.9-gl-mt6000');
   expect(got).not.toHaveBeenCalled();
   await screen.getByRole('button', { name: 'Get it' }).click();
   await vi.waitFor(() => {
