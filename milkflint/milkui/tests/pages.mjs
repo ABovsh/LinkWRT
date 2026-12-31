@@ -31,8 +31,8 @@ const sh = (command) =>
     { encoding: "utf8" },
   ).trim();
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-const until = async (f) => {
-  for (let i = 0; i < 30 * slow; i++) {
+const until = async (f, seconds = 30) => {
+  for (let i = 0; i < seconds * slow; i++) {
     try {
       if (f()) return true;
     } catch {
@@ -277,10 +277,13 @@ async function packages() {
       .locator("main")
       .getByRole("button", { name: /^Install / })
       .click();
-    const there = await until(() =>
-      sh(`[ -x ${program} ] && ubus call milkui.packages need_status`).includes(
-        '"ok": true',
-      ),
+    // OpenWrt's server is slow on some days: on 2026-12-31 AdGuard Home took minutes
+    const there = await until(
+      () =>
+        sh(
+          `[ -x ${program} ] && ubus call milkui.packages need_status`,
+        ).includes('"ok": true'),
+      600,
     );
     check(
       `${id} installs what it needs`,

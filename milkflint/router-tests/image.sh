@@ -16,12 +16,12 @@ if [ -s "${KEPT:-}" ]; then
 fi
 
 build() {
-	# a download can also hang
-	timeout 300 docker build -q -t "$name" ${1:+--build-arg "OPENWRT=$1"} --target "$target" - <"$here/Dockerfile" >&2
+	# a download can also hang, and OpenWrt's server can be slow: 40 kB/s on 2026-12-31
+	timeout 900 docker build -q -t "$name" ${1:+--build-arg "OPENWRT=$1"} --target "$target" - <"$here/Dockerfile" >&2
 }
 try=1
 until build "${OPENWRT:-}"; do
-	if [ $try -ge 4 ]; then
+	if [ $try -ge 2 ]; then
 		# OpenWrt builds its packages again now and then, and one that fails is gone until the next
 		# time: on 2026-12-27 that was Samba. The newest OpenWrt then has it.
 		[ "$target" = disk ] || exit 1
@@ -29,7 +29,7 @@ until build "${OPENWRT:-}"; do
 		build SNAPSHOT || exit 1
 		break
 	fi
-	echo "The image did not build. Try $((try + 1)) of 4 in $((try * 15)) seconds." >&2
+	echo "The image did not build. Try $((try + 1)) of 2 in $((try * 15)) seconds." >&2
 	sleep $((try * 15))
 	try=$((try + 1))
 done
