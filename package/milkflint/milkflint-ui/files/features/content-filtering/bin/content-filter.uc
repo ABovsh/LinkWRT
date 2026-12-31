@@ -8,40 +8,44 @@
 import { readfile } from 'fs';
 import { cursor } from 'uci';
 
-export const MARKER_START = '! --- milkflint:contentfilter:start ---';
-export const MARKER_END = '! --- milkflint:contentfilter:end ---';
-export const LIST_PREFIX = '[MilkFlint] ';
+export const MARKER_START = '! --- LinkWRT content filtering: start ---';
+export const MARKER_END = '! --- LinkWRT content filtering: end ---';
+// the same before 4.0.6: taken out, or renamed, at the next sync
+const OLD_START = '! --- milkflint:contentfilter:start ---';
+const OLD_END = '! --- milkflint:contentfilter:end ---';
+const OLD_PREFIX = '[MilkFlint] ';
+export const LIST_PREFIX = '[LinkWRT] ';
 export const CATALOG_CACHE = '/var/run/milkflint/contentfilter-catalog.json';
 export const CATALOG_TTL_S = 600;
 
 export const CURATED_LISTS = {
 	adult: {
 		id: 'adult',
-		name: '[MilkFlint] Adult content (HaGeZi NSFW)',
+		name: '[LinkWRT] Adult content (HaGeZi NSFW)',
 		url: 'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/nsfw.txt',
 		description: 'Blocks adult and pornographic domains across the network.'
 	},
 	gambling: {
 		id: 'gambling',
-		name: '[MilkFlint] Gambling (HaGeZi)',
+		name: '[LinkWRT] Gambling (HaGeZi)',
 		url: 'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/gambling.mini.txt',
 		description: 'Blocks online casinos, betting, and gambling sites.'
 	},
 	malware: {
 		id: 'malware',
-		name: '[MilkFlint] Threat intelligence & phishing (HaGeZi)',
+		name: '[LinkWRT] Threat intelligence & phishing (HaGeZi)',
 		url: 'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/tif.mini.txt',
 		description: 'Blocks known malware hosts, phishing, and scam domains.'
 	},
 	ads: {
 		id: 'ads',
-		name: '[MilkFlint] Ads & trackers (HaGeZi Pro Mini)',
+		name: '[LinkWRT] Ads & trackers (HaGeZi Pro Mini)',
 		url: 'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.mini.txt',
 		description: 'Blocks intrusive advertising, telemetry, and tracking domains.'
 	},
 	doh_bypass: {
 		id: 'doh_bypass',
-		name: '[MilkFlint] Encrypted DNS & proxy bypass (HaGeZi)',
+		name: '[LinkWRT] Encrypted DNS & proxy bypass (HaGeZi)',
 		url: 'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/doh-vpn-proxy-bypass.txt',
 		description: 'Blocks public DoH/DoT domains and common filter-bypass proxies.'
 	}
@@ -268,7 +272,7 @@ export function build_schedule(enabled, days, start_hhmm, stop_hhmm) {
 	const end = parse_hhmm_ms(stop_hhmm);
 	const clean = clean_days(days);
 	if (start != null && end != null && end <= start) {
-		system([ 'logger', '-t', 'milkflint-contentfilter', `Skipping blocked-services schedule: overnight window (${start_hhmm}-${stop_hhmm}) is not supported.` ]);
+		system([ 'logger', '-t', 'LinkWRT-contentfilter', `Skipping blocked-services schedule: overnight window (${start_hhmm}-${stop_hhmm}) is not supported.` ]);
 		return null;
 	}
 	if (start == null || end == null || !length(clean))
@@ -399,11 +403,11 @@ export function merge_user_rules(existing_rules, managed_lines) {
 	const out = [];
 	let inside = false;
 	for (let r in as_list(existing_rules)) {
-		if (r == MARKER_START) {
+		if (r == MARKER_START || r == OLD_START) {
 			inside = true;
 			continue;
 		}
-		if (r == MARKER_END) {
+		if (r == MARKER_END || r == OLD_END) {
 			inside = false;
 			continue;
 		}
@@ -443,7 +447,7 @@ function sync_lists(agh, cfg, api_s) {
 	const current_by_url = {};
 	let active_lists = 0;
 	for (let f in status.filters ?? []) {
-		const is_managed = index(f.name ?? '', LIST_PREFIX) == 0 || (f.url && CURATED_LISTS_BY_URL[f.url] != null);
+		const is_managed = index(f.name ?? '', LIST_PREFIX) == 0 || index(f.name ?? '', OLD_PREFIX) == 0 || (f.url && CURATED_LISTS_BY_URL[f.url] != null);
 		if (f.url)
 			current_by_url[f.url] = f;
 		if (is_managed) {

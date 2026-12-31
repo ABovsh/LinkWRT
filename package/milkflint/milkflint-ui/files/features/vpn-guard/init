@@ -8,5 +8,5 @@ START=18
 
 start() {
 	ucode -e 'import * as g from "/usr/libexec/milkflint/vpn-guard.uc"; exit(g.apply() ? 0 : 1);' 2>/dev/null ||
-		logger -t milkflint-vpn "Could not load the guard of the kill switch"
+		logger -t LinkWRT-vpn "Could not load the guard of the kill switch"
 }

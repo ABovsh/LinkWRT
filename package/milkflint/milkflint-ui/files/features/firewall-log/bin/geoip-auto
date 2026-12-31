@@ -22,14 +22,14 @@ check() {
 	if [ -n "$own" ]; then
 		/usr/libexec/milkflint/geo-fetch || return 1
 		[ -s "$DB" ] || return 1
-		logger -t milkflint-geoip "The country list is up to date"
+		logger -t LinkWRT-geoip "The country list is up to date"
 		return 0
 	fi
 	local update=/usr/bin/flint4-geoip-update
 	[ ! -r /etc/milkflint/maxmind.key ] || update=/usr/libexec/milkflint/maxmind-geo
 	mkdir -p /tmp/log-viewer
 	"$update" </dev/null >/tmp/log-viewer/geoip-update.out 2>&1 || return 1
-	logger -t milkflint-geoip "The country database is up to date"
+	logger -t LinkWRT-geoip "The country database is up to date"
 }
 
 if [ "$1" = once ]; then

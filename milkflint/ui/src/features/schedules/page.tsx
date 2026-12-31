@@ -449,9 +449,9 @@ function CrontabView({ text, setText, before }: { text: string; setText: (text: 
           </ul>
         )}
         <p className="text-sm text-muted-foreground">
-          {lines.some((l) => l.text.startsWith('# milkflint-banip begin')) && (
+          {lines.some((l) => /^# (LinkWRT banIP|milkflint-banip) begin/.test(l.text)) && (
             <>
-              banIP’s update, between its <code className="font-mono text-xs"># milkflint-banip</code> lines, is set on the{' '}
+              banIP’s update, between its <code className="font-mono text-xs"># LinkWRT banIP</code> lines, is set on the{' '}
               <a href={href('banip')} className="font-medium link">
                 banIP page
               </a>

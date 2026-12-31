@@ -120,14 +120,14 @@ function open_session(bus, email, app) {
 		return null;
 	}
 	note_sign_in(email);
-	system([ 'logger', '-t', 'milkflint-access', '-p', 'authpriv.info', `${email} signed in with Cloudflare Access` ]);
+	system([ 'logger', '-t', 'LinkWRT-access', '-p', 'authpriv.info', `${email} signed in with Cloudflare Access` ]);
 	return sid;
 }
 
 // Only an address whose signature was good is worth a line: anyone can send nonsense.
 function refused(who) {
 	if (who.error == 'unlisted')
-		system([ 'logger', '-t', 'milkflint-access', '-p', 'authpriv.warn', `${who.email} is not on the list for Cloudflare Access` ]);
+		system([ 'logger', '-t', 'LinkWRT-access', '-p', 'authpriv.warn', `${who.email} is not on the list for Cloudflare Access` ]);
 	return who;
 }
 

@@ -297,7 +297,7 @@ function selection(o, ctx) {
 function own_allowed() {
 	let n = 0;
 	for (let e in b.parse_list(readfile(b.LISTS.allowlist) ?? ''))
-		if (index([ 'v4', 'v6', 'mac', 'domain' ], e.kind) >= 0 && index(e.comment ?? '', b.MANAGED) != 0 && !match(e.comment ?? '', /^uplink added on /))
+		if (index([ 'v4', 'v6', 'mac', 'domain' ], e.kind) >= 0 && !b.managed(e.comment) && !match(e.comment ?? '', /^uplink added on /))
 			n++;
 	return n;
 }
@@ -1220,16 +1220,18 @@ function install(req) {
 	return ok();
 }
 
-const MAIL_BEGIN = '# milkflint-banip begin (managed by the web interface)';
-const MAIL_END = '# milkflint-banip end';
+const MAIL_BEGIN = '# LinkWRT banIP begin (managed by the web interface)';
+const MAIL_END = '# LinkWRT banIP end';
+// before 4.0.6
+const MAIL_OLD = [ '# milkflint-banip begin (managed by the web interface)', '# milkflint-banip end' ];
 
 function mail_block(text) {
 	const out = { inside: [], outside: [] };
 	let on = false;
 	for (let l in split(text ?? '', '\n')) {
-		if (l == MAIL_BEGIN)
+		if (l == MAIL_BEGIN || l == MAIL_OLD[0])
 			on = true;
-		else if (l == MAIL_END)
+		else if (l == MAIL_END || l == MAIL_OLD[1])
 			on = false;
 		else
 			push(on ? out.inside : out.outside, l);
@@ -1329,7 +1331,7 @@ function guarded(fn) {
 			return fn(req);
 		}
 		catch (e) {
-			warn(`milkflint.banip: ${e.message}\n`);
+			warn(`LinkWRT banIP: ${e.message}\n`);
 			return fail('internal');
 		}
 	};

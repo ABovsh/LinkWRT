@@ -155,7 +155,7 @@ export function yaml_config(o) {
 		: [];
 	push(users, `  - name: ${yq(API_USER)}`, `    password: ${yq(o.api_hash)}`);
 	return join('\n', [
-		'# MilkFlint wrote these first settings (its AdGuard Home page). AdGuard Home',
+		'# LinkWRT wrote these first settings (its AdGuard Home page). AdGuard Home',
 		'# rewrites this file: change its settings in its own web interface.',
 		'http:',
 		`  address: ${o.address}`,
@@ -812,17 +812,24 @@ export function api(method, path, body, secs) {
 
 export const VPN_PORT = 5454;
 export const VPN_USER = 'adguardvpn';
-export const VPN_CLIENT = 'Through the VPN (MilkFlint)';
-export const NOVPN_CLIENT = 'Not through the VPN (MilkFlint)';
+export const VPN_CLIENT = 'Through the VPN (LinkWRT)';
+export const NOVPN_CLIENT = 'Not through the VPN (LinkWRT)';
 // the router itself (its own checks of the DNS path), not counted
-export const ROUTER_CLIENT = 'This router (MilkFlint)';
+export const ROUTER_CLIENT = 'This router (LinkWRT)';
 // Device control's people with SafeSearch on: "Device control: Sam"
 export const DEVCTL_PREFIX = 'Device control: ';
+
+// their names before 4.0.6: the monitor renames them
+export const OLD_CLIENTS = {
+	'Through the VPN (MilkFlint)': VPN_CLIENT,
+	'Not through the VPN (MilkFlint)': NOVPN_CLIENT,
+	'This router (MilkFlint)': ROUTER_CLIENT
+};
 
 // LinkWRT's own clients, kept up by the monitor (anything else was made in
 // AdGuard Home's web interface and is left alone)
 export function own_client(name) {
-	return name in [ VPN_CLIENT, NOVPN_CLIENT, ROUTER_CLIENT ] || index(name ?? '', DEVCTL_PREFIX) == 0;
+	return OLD_CLIENTS[name ?? ''] != null || name in [ VPN_CLIENT, NOVPN_CLIENT, ROUTER_CLIENT ] || index(name ?? '', DEVCTL_PREFIX) == 0;
 };
 export const VPN_MARK = '0x10000000';
 export const VPN_MASK = '0xf0000000';

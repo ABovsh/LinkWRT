@@ -71,7 +71,7 @@ let fall_back = agh.falls_back();
 // to the system log, as milkflint-adguardhome (the Logs page's DNS and debug
 // logs copy these lines)
 function log(msg) {
-	system(`logger -t milkflint-adguardhome ${agh.sh_quote(msg)}`);
+	system(`logger -t LinkWRT-adguardhome ${agh.sh_quote(msg)}`);
 }
 
 function save(force) {
@@ -227,6 +227,15 @@ function vpn_clients(w) {
 	if (type(have) != 'object')
 		return false;
 	const list = have.clients ?? [];
+	for (let cl in list) {
+		const name = agh.OLD_CLIENTS[cl.name];
+		if (!name)
+			continue;
+		if (length(filter(list, (x) => x.name == name)))
+			agh.api('POST', '/control/clients/delete', { name: cl.name }, API_S);
+		else if (agh.api('POST', '/control/clients/update', { name: cl.name, data: { ...cl, name } }, API_S) != null)
+			cl.name = name;
+	}
 	const theirs = {};
 	for (let cl in list)
 		if (!agh.own_client(cl.name))

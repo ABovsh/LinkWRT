@@ -1047,7 +1047,7 @@ function ensureFirewallForVlan(d: VlanDraft, id: string, zoneName: string, state
         type: 'redirect',
         name: intName,
         values: {
-          name: `Intercept DNS ${d.label.trim()} (MilkFlint)`,
+          name: `Intercept DNS ${d.label.trim()} (LinkWRT)`,
           src: zoneName,
           src_dport: '53',
           proto: 'tcp udp',

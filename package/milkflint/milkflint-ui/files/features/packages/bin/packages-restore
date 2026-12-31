@@ -60,12 +60,12 @@ add() { # <line>
 	fi
 	# the owner chose this file when it was installed
 	if out=$(apk --wait 300 add ${copy:+--allow-untrusted} $offline -- "${copy:-$name}" 2>&1); then
-		logger -t milkflint-packages "$bare is back"
+		logger -t LinkWRT-packages "$bare is back"
 		stay_off
 		finish "$1"
 	elif [ "$fresh" = 1 ] || [ "$round" -ge "$ROUNDS" ]; then
 		reason=$(printf '%s' "$out" | tr '\t\n' '  ' | sed 's/  */ /g' | tail -c 300)
-		logger -t milkflint-packages "$bare is not back: $reason"
+		logger -t LinkWRT-packages "$bare is not back: $reason"
 		give_up "$1" "$bare" "$reason"
 	fi
 }

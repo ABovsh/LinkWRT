@@ -146,7 +146,7 @@ function revive() {
 			const route = match(output('ip -4 route get 1.1.1.1 2>/dev/null'), / dev ([^ ]+)/);
 			// the checks take a few seconds: it may have been turned off meanwhile
 			if (route && works(route[1]) && client_enabled()) {
-				system([ 'logger', '-t', 'milkflint-vpn', 'The tunnel is up, but nothing comes back through it: starting it again' ]);
+				system([ 'logger', '-t', 'LinkWRT-vpn', 'The tunnel is up, but nothing comes back through it: starting it again' ]);
 				system([ 'ifup', 'wg_out' ]);
 				seen.tried = now;
 			}
