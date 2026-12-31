@@ -2,7 +2,7 @@
 // the last day of drops, and what came since, also over the change to a new file. Run by run-plugins.sh.
 'use strict';
 
-import { mkdir, open, rename, unlink, utime, writefile } from 'fs';
+import { mkdir, open, rename, unlink, writefile } from 'fs';
 import { connect } from 'ubus';
 import { day_of, new_places, tail_of } from '/usr/libexec/milkflint/banip-places.uc';
 
@@ -95,7 +95,8 @@ const GEO = '/usr/share/GeoIP';
 system(`mkdir -p ${GEO} && echo x > ${GEO}/GeoLite2-Country.mmdb`);
 const auto = (args) => system(`/usr/libexec/milkflint/geoip-auto once ${args} > /dev/null 2>&1`);
 check(auto('7') == 0, 'a new list is good');
-utime(`${GEO}/GeoLite2-Country.mmdb`, time() - 10 * 86400);
+const old = localtime(time() - 10 * 86400);
+system(sprintf('touch -d "%04d-%02d-%02d 12:00:00" %s/GeoLite2-Country.mmdb', old.year, old.mon, old.mday, GEO));
 check(auto('') == 0 && auto('x') == 0, 'one of ten days is good for each day');
 check(auto('7') != 0, 'but not when banIP is turned on: it wants the internet');
 unlink(`${GEO}/GeoLite2-Country.mmdb`);
