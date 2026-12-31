@@ -5,7 +5,7 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 features=$here/../../package/milkflint/milkflint-ui/files/features
 
-docker build -t milkflint-router-tests --target fast - <"$here/Dockerfile"
+"$here/image.sh" plugins milkflint-router-tests
 # SYS_ADMIN: to mount something that has the name of a USB disk
 docker run --rm --network none --tmpfs /sys --cap-add SYS_ADMIN --security-opt apparmor=unconfined \
 	-v "$here/sys-modem/net:/sys/class/net:ro" \

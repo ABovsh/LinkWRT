@@ -31,7 +31,50 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Once for all jobs below, and kept: a change of the Dockerfile makes new ones.
+  images:
+    name: Test image, ${{ matrix.image }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: plugins
+            target: plugins
+          - image: plugins-25.12.0
+            target: plugins
+            openwrt: 25.12.0
+          - image: disk
+            target: disk
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Is it kept already
+        id: kept
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: test-image.tar.gz
+          key: test-image-${{ matrix.image }}-${{ hashFiles('milkflint/router-tests/Dockerfile') }}
+          lookup-only: true
+
+      - name: Make it
+        if: steps.kept.outputs.cache-hit != 'true'
+        env:
+          OPENWRT: ${{ matrix.openwrt }}
+          KEPT: test-image.tar.gz
+        run: milkflint/router-tests/image.sh ${{ matrix.target }} test
+
+      - name: Keep it
+        if: steps.kept.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: test-image.tar.gz
+          key: test-image-${{ matrix.image }}-${{ hashFiles('milkflint/router-tests/Dockerfile') }}
+
   plugins:
+    needs: images
     name: Every plugin answers
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -39,10 +82,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Take the test image
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: test-image.tar.gz
+          key: test-image-plugins-${{ hashFiles('milkflint/router-tests/Dockerfile') }}
+
       - name: Load every plugin in OpenWrt and call what the pages read
+        env:
+          KEPT: ${{ github.workspace }}/test-image.tar.gz
         run: milkflint/router-tests/run-plugins.sh
 
   plugins-oldest:
+    needs: images
     name: Every plugin answers on the oldest OpenWrt 25.12
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -50,13 +102,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Take the test image
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: test-image.tar.gz
+          key: test-image-plugins-25.12.0-${{ hashFiles('milkflint/router-tests/Dockerfile') }}
+
       # LinkUI runs on it, and its ucode is older than ours
       - name: Load every plugin there and call what the pages read
         env:
+          KEPT: ${{ github.workspace }}/test-image.tar.gz
           OPENWRT: 25.12.0
         run: milkflint/router-tests/run-plugins.sh
 
   boards:
+    needs: images
     name: Every router is described
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -64,10 +124,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Take the test image
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: test-image.tar.gz
+          key: test-image-plugins-${{ hashFiles('milkflint/router-tests/Dockerfile') }}
+
       - name: Describe every model that OpenWrt knows
+        env:
+          KEPT: ${{ github.workspace }}/test-image.tar.gz
         run: milkflint/router-tests/run-boards.sh
 
   content-filtering-app-names:
+    needs: images
     name: Content filtering app names check
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -75,10 +144,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Take the test image
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: test-image.tar.gz
+          key: test-image-plugins-${{ hashFiles('milkflint/router-tests/Dockerfile') }}
+
       - name: Compare the app names that we send with AdGuard Home's
+        env:
+          KEPT: ${{ github.workspace }}/test-image.tar.gz
         run: milkflint/router-tests/run-content-filtering-app-names.sh
 
   usb-share:
+    needs: images
     name: USB sharing
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -86,10 +164,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Take the test image
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: test-image.tar.gz
+          key: test-image-plugins-${{ hashFiles('milkflint/router-tests/Dockerfile') }}
+
       - name: Call the plugin in OpenWrt
+        env:
+          KEPT: ${{ github.workspace }}/test-image.tar.gz
         run: milkflint/router-tests/run.sh
 
   usb-disk:
+    needs: images
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -113,10 +200,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Take the test image
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: test-image.tar.gz
+          key: test-image-disk-${{ hashFiles('milkflint/router-tests/Dockerfile') }}
+
       - name: Use a disk in OpenWrt
+        env:
+          KEPT: ${{ github.workspace }}/test-image.tar.gz
         run: milkflint/router-tests/run-disk.sh ${{ matrix.set }}
 
   modem:
+    needs: images
     name: USB modem
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -124,5 +220,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Take the test image
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: test-image.tar.gz
+          key: test-image-plugins-${{ hashFiles('milkflint/router-tests/Dockerfile') }}
+
       - name: Find the modems in OpenWrt
+        env:
+          KEPT: ${{ github.workspace }}/test-image.tar.gz
         run: milkflint/router-tests/run-modem.sh

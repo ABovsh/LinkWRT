@@ -18,7 +18,7 @@ tar -xzOf "$work/source.tar.gz" "AdGuardHome-$version/internal/filtering/service
 cp "$package/milkflint-ui/files/features/content-filtering/bin/content-filter.uc" "$work/"
 chmod -R a+rX "$work"
 
-docker build -q -t milkflint-router-tests-plugins --target plugins - <"$here/Dockerfile" >/dev/null
+"$here/image.sh" plugins milkflint-router-tests-plugins
 docker run --rm --network none -v "$work:/work:ro" milkflint-router-tests-plugins ucode -e '
 	import { readfile } from "fs";
 	import * as cf from "/work/content-filter.uc";

@@ -80,10 +80,7 @@ export async function startRouter(): Promise<Router> {
   // Named by its content: another checkout can build another image at the same time.
   const dockerfile = readFileSync(`${repo}milkflint/router-tests/Dockerfile`);
   const image = `milkflint-router-tests-network:${createHash('sha256').update(dockerfile).digest('hex').slice(0, 12)}`;
-  execFileSync('docker', ['build', '-q', '-t', image, '--target', 'network', '-'], {
-    input: dockerfile,
-    stdio: ['pipe', 'ignore', 'inherit'],
-  });
+  execFileSync(`${repo}milkflint/router-tests/image.sh`, ['network', image], { stdio: ['ignore', 'ignore', 'inherit'] });
   // The rights are for the namespaces, the firewall and OpenWrt's own services. Never --privileged:
   // it gives the container the disks of this computer.
   const box = execFileSync(
