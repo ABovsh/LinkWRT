@@ -273,18 +273,20 @@ async function packages() {
     ["adguardhome", "/usr/bin/AdGuardHome", "adguardhome"],
   ]) {
     await go(id);
-    await page
-      .locator("main")
-      .getByRole("button", { name: /^Install / })
-      .click();
-    // OpenWrt's server is slow on some days: on 2026-12-31 AdGuard Home took minutes
-    const there = await until(
-      () =>
-        sh(
-          `[ -x ${program} ] && ubus call milkui.packages need_status`,
-        ).includes('"ok": true'),
-      600,
-    );
+    // OpenWrt's server is slow on some days, and breaks a download off: on 2026-12-31 AdGuard Home
+    // took minutes, and more than one time. A person then presses the button again.
+    const status = () => JSON.parse(sh("ubus call milkui.packages need_status"));
+    let there = false;
+    for (let time = 0; time < 6 && !there; time++) {
+      await page
+        .locator("main")
+        .getByRole("button", { name: /^Install / })
+        .click();
+      await wait(2000);
+      await until(() => !status().busy, 600);
+      there = sh(`[ -x ${program} ] && echo yes; true`).includes("yes") && status().ok;
+      if (!there) await wait(3000);
+    }
     check(
       `${id} installs what it needs`,
       there,
