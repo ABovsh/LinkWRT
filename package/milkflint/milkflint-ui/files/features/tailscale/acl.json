@@ -8,7 +8,7 @@
 		},
 		"write": {
 			"ubus": {
-				"milkflint.tailscale": [ "set_enabled", "login", "logout" ]
+				"milkflint.tailscale": [ "set_enabled", "set_reach", "login", "logout" ]
 			}
 		}
 	}

@@ -5,6 +5,7 @@ import { feature as adminPassword } from './admin-password/feature';
 import { feature as backupReset } from './backup-reset/feature';
 import { feature as burrowVpn } from './burrow-vpn/feature';
 import { feature as banip } from './banip/feature';
+import { feature as banipMap } from './banip-map/feature';
 import { feature as clients } from './clients/feature';
 import { feature as cloudflared } from './cloudflared/feature';
 import { feature as contentFiltering } from './content-filtering/feature';
@@ -13,6 +14,7 @@ import { feature as dataStatistics } from './data-statistics/feature';
 import { feature as deviceControl } from './device-control/feature';
 import { feature as dynamicDns } from './dynamic-dns/feature';
 import { feature as dns } from './dns/feature';
+import { feature as localDns } from './local-dns/feature';
 import { feature as firewall } from './firewall/feature';
 import { feature as firewallLog } from './firewall-log/feature';
 import { groups } from './groups';
@@ -71,6 +73,7 @@ const byId: { readonly [K in FeatureId]: Feature & { id: K } } = {
   dashboard,
   internet,
   dns,
+  'local-dns': localDns,
   mode,
   wifi,
   'wifi-guest': wifiGuest,
@@ -114,6 +117,7 @@ const byId: { readonly [K in FeatureId]: Feature & { id: K } } = {
   'content-filtering': contentFiltering,
   adguardhome,
   banip,
+  'banip-map': banipMap,
   upnp,
   'system-overview': systemOverview,
   startup,

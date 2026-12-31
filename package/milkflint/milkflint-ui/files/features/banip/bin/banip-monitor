@@ -6,7 +6,7 @@
 //   stage (setting up its table, the lists, the domain names), each list
 //   that failed and why, when it ended, and an error that stopped it;
 // - the drops it logs (prefix banIP/<inbound|outbound|pre-…>/<policy>/<set>),
-//   parsed, in DROPS (RAM: at most 1 MB, the older one in DROPS_OLD), and
+//   parsed, with the country and the network of the address outside, in DROPS (RAM: at most 1 MB, the older one in DROPS_OLD), and
 //   counted per five minutes;
 // - its log monitor's blocks ("add IP … to blocklist"), in EVENTS;
 // and every five minutes it reads the counters of banIP's rules (they count
@@ -18,6 +18,7 @@
 
 import { open, stat, rename, mkdir, readfile, popen, unlink } from 'fs';
 import * as b from '/usr/libexec/milkflint/banip.uc';
+import { new_places } from '/usr/libexec/milkflint/banip-places.uc';
 
 const STEP = 300;
 const SLOTS = 288;
@@ -140,6 +141,10 @@ function append(which, line) {
 		events_f = f;
 }
 
+// where an address is: looked up here, one for each line as it comes, so that
+// the page's map has nothing to look up
+const places = new_places();
+
 const clean = (s) => replace(`${s ?? ''}`, /[\t\n\r]/g, ' ');
 
 // ---- banIP's lines -----------------------------------------------------------------
@@ -160,9 +165,11 @@ function on_drop(t, msg) {
 	const mac = match(kv.MAC ?? '', /^([0-9a-f]{2}(:[0-9a-f]{2}){5}):([0-9a-f]{2}(:[0-9a-f]{2}){5}):/);
 	const dir = (m[1] == 'inbound') ? 'in' : (m[1] == 'outbound') ? 'out' : 'pre';
 	const proto = lc(kv.PROTO ?? '');
+	const place = places.of((dir == 'out') ? kv.DST : kv.SRC);
 	append('drops', join('\t', [
 		t, dir, (dir == 'pre') ? substr(m[1], 4) : '', m[2], clean(m[4] ?? ''), clean(kv.IN), clean(kv.OUT),
-		clean(kv.SRC), clean(kv.DST), clean(proto), clean(kv.SPT ?? kv.TYPE ?? ''), clean(kv.DPT ?? kv.CODE ?? ''), mac ? mac[3] : ''
+		clean(kv.SRC), clean(kv.DST), clean(proto), clean(kv.SPT ?? kv.TYPE ?? ''), clean(kv.DPT ?? kv.CODE ?? ''), mac ? mac[3] : '',
+		place.cc, clean(place.org)
 	]));
 	count('logged', 1, t);
 }
@@ -376,7 +383,7 @@ function repair() {
 		return;
 	half = -4;
 	repairs++;
-	system('logger -t milkflint-banip -p daemon.warn "banIP has not loaded all of its lists, so it runs again"');
+	system('logger -t LinkWRT-banip -p daemon.warn "banIP has not loaded all of its lists, so it runs again"');
 	system('/usr/libexec/milkflint/banip-action restart > /dev/null 2>&1 &');
 }
 for (let line = src.read('line'); line != null && line != ''; line = src.read('line')) {
@@ -392,6 +399,8 @@ for (let line = src.read('line'); line != null && line != ''; line = src.read('l
 	if (now - sampled >= STEP) {
 		sample(now);
 		sampled = now;
+		// a newer country list is read from here on
+		places.renew();
 		state.nft = b.table_loaded();
 		// the country rules: their lists once a day, or as soon as a download works
 		if (now - countries >= 3600 || !b.country_rules_ready()) {

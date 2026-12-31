@@ -19,6 +19,7 @@ import {
   MapIcon,
   MemoryStickIcon,
   MonitorSmartphoneIcon,
+  RadarIcon,
   RadioTowerIcon,
   RouteIcon,
   RouterIcon,
@@ -45,6 +46,7 @@ import { RadiosCard } from './radios-card';
 import { CpuCard, MemoryCard } from './resources-cards';
 import { ResponsivenessCard } from './responsiveness-card';
 import { ScheduleCard } from './schedule-card';
+import { BanMapCard } from './ban-map-card';
 import { AdGuardCard, BanipCard } from './security-cards';
 import { SqmCard } from './sqm-card';
 import { SystemCard } from './system-card';
@@ -271,6 +273,16 @@ export const widgets = {
     group: 'Security',
     sizes: [size(1, 1), size(2, 1)],
     render: () => <BanipCard />,
+    // the main router faces the internet
+    hidden: ({ ap }) => ap,
+  },
+  'ban-map': {
+    title: 'banIP Map',
+    description: 'Where the attacks that banIP blocks come from, live on a map of the world.',
+    icon: RadarIcon,
+    group: 'Security',
+    sizes: [size(2, 2), size(2, 1)],
+    render: () => <BanMapCard />,
     // the main router faces the internet
     hidden: ({ ap }) => ap,
   },

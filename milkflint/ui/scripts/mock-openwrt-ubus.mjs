@@ -1212,6 +1212,13 @@ function milkflintStub(object, method, params = {}) {
       return modeStatus();
     case 'milkflint.mode switch':
       return { started: true, at: NOW(), seconds: 30 };
+    case 'milkflint.dns lookup': {
+      const here = Object.values(uci.dhcp).find((s) => s['.type'] === 'domain' && [s.name].flat().includes(params.name));
+      const answer = { found: true, v4: [here?.ip ?? '203.0.113.80'], v6: [] };
+      return { ok: true, name: params.name, adguard: false, own: answer, device: answer, rule: null };
+    }
+    case 'milkflint.dns forget':
+      return { ok: true, cleared: false };
     case 'milkflint.dns status':
       return { installed: true, running: true };
     case 'milkflint.adminpassword status':
@@ -1322,6 +1329,20 @@ function milkflintStub(object, method, params = {}) {
       return { generated: NOW(), summary: {} };
     case 'milkflint.banip drops':
       return { entries: [], total: 0 };
+    case 'milkflint.banip live':
+      return {
+        ok: true,
+        now: NOW(),
+        packets: null,
+        next: '0',
+        home: 'DK',
+        listed: 0,
+        countries: {},
+        ports: [],
+        sets: [],
+        rows: [],
+        moments: [],
+      };
     case 'milkflint.banip log':
       return { lines: [] };
     case 'milkflint.banip feed_test':
@@ -2088,6 +2109,8 @@ function milkflintStub(object, method, params = {}) {
         name: '',
         ip: '',
         url: tailscaleOn === true ? 'https://login.tailscale.com/a/debug' : '',
+        reach: { chosen: true, router: true, lan: false, exit: false },
+        network: '192.168.1.0/24',
       };
     case 'milkflint.tailscale set_enabled':
       tailscaleOn = params.enabled === true;

@@ -5,7 +5,7 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 features=$here/../../package/milkflint/milkflint-ui/files/features
 
-docker build -t milkflint-router-tests --target fast - <"$here/Dockerfile"
+"$here/image.sh" plugins milkflint-router-tests
 docker run --rm --network none \
 	-v "$here/sys-block:/sys/block:ro" \
 	-v "$features/usb-share/bin/usb-disk.uc:/usr/libexec/milkflint/usb-disk.uc:ro" \

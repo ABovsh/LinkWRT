@@ -9,6 +9,8 @@ export const keywords: Partial<Readonly<Record<FeatureId, string>>> = {
   internet:
     'wan pppoe dhcp vlan provider isp connection link speed duplex 10g phy sfp port lan move wan port wan/lan1 case motorcomm usb modem phone iphone tether 4g 5g lte sim apn mobile backup wwan hotspot repeater extender client wireless wisp travel hotel captive portal login page',
   dns: 'resolver nameserver doh dot quad9 cloudflare pi-hole encrypted',
+  'local-dns':
+    'zones split dns hosts custom names local domain home.arpa lan.local records alias cname technitium pi-hole rewrites resolve',
   mode: 'access point ap bridge router mode',
   wifi: 'wireless ssid password network name channel band 2.4 5 ghz radio country transmit power dfs',
   'wifi-guest': 'guest visitors qr client isolation keep devices apart vlan id trunk tagged',
@@ -51,6 +53,7 @@ export const keywords: Partial<Readonly<Record<FeatureId, string>>> = {
     'content filter filtering parental controls categories adult gambling malware social media games youtube tiktok roblox safesearch blocklist allowlist doh dot bypass exception private dns 853',
   adguardhome: 'ads adblock filtering dns blocklist trackers',
   banip: 'blocklist ban ip country asn threats allow only inbound maxmind account id license key wireguard',
+  'banip-map': 'attack map world countries live blocked bans replay hackers scanners who is attacking',
   upnp: 'upnp nat-pmp pcp ipv6 pinholes ports games console',
   'port-forwards': 'port forward nat dmz open ports games console camera server',
   'dynamic-dns': 'dynamic dns dyndns ddns hostname domain cloudflare ddclient WAN changing address selfhosting',

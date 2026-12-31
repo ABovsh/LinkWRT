@@ -3,6 +3,7 @@
 # fails without. When a page gets its test, delete its line.
 
 admin-password       run.py sets the password; no more to keep
+banip-map            shows what banIP blocked; milkflint/router-tests/banip-live.uc has its answers
 burrow-vpn           needs an account at a VPN provider
 cloudflared          installs its program from the internet; milkflint/router-tests/cloudflared.sh and cloudflare-access.sh
 dashboard            shows what others set

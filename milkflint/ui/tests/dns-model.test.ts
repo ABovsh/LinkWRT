@@ -26,7 +26,6 @@ const form = (over: Partial<DnsForm> = {}): DnsForm => ({
   intercept: false,
   rebind: true,
   domain: 'lan',
-  records: [],
   devices: { own: false, ipv4: '', ipv6: '' },
   ...over,
 });
@@ -215,24 +214,15 @@ test('no milkflint.dns yet: added rather than set', () => {
   );
 });
 
-test('host records: added, changed and removed', () => {
-  const kept = { key: 'a', section: 'cfg1', name: 'nas', ip: '192.168.1.5' };
-  const gone = { key: 'b', section: 'cfg2', name: 'old', ip: '192.168.1.6' };
-  const fresh = { key: 'c', section: undefined, name: 'printer', ip: '192.168.1.7' };
-  const changes = toChanges(form({ records: [kept, fresh] }), data(form({ records: [kept, gone] }))).filter(
-    (c) => c.config === 'dhcp' && (c.op === 'delete' || c.op === 'add' || (c.op === 'set' && c.section === 'cfg1')),
-  );
-  assert.deepEqual(changes, [
-    { op: 'delete', config: 'dhcp', section: 'cfg2' },
-    { op: 'set', config: 'dhcp', section: 'cfg1', values: { name: 'nas', ip: '192.168.1.5' } },
-    { op: 'add', config: 'dhcp', type: 'domain', values: { name: 'printer', ip: '192.168.1.7' } },
-  ]);
+test('names and the local domain belong to Local DNS: this page never writes them', () => {
+  const f = form({ mode: 'static', domain: 'lan.local' });
+  const written = JSON.stringify(toChanges(f, data(form({ domain: 'lan.local' }))));
+  assert.doesNotMatch(written, /lan\.local|"domain"|"local"/);
 });
 
 test('its checks', () => {
   const errors = (f: DnsForm): ReturnType<typeof validate> => validate(f, data(f));
-  assert.deepEqual(errors(form()), { form: {}, records: {} });
-  assert.notEqual(errors(form({ domain: 'two words' })).form.domain, undefined);
+  assert.deepEqual(errors(form()), { form: {} });
   assert.notEqual(errors(form({ mode: 'static', provider: 'custom', custom: 'not an ip' })).form.custom, undefined);
   assert.equal(errors(form({ mode: 'static', provider: 'custom', custom: '1.1.1.1, fd00::1' })).form.custom, undefined);
   assert.notEqual(errors(form({ mode: 'encrypted', provider: 'custom', custom: 'http://x' })).form.custom, undefined);
@@ -242,11 +232,6 @@ test('its checks', () => {
   );
   assert.notEqual(errors(form({ mode: 'static', pair: 'parallel', provider: 'quad9', backup: 'quad9' })).form.backup, undefined);
   assert.notEqual(errors(form({ devices: { own: true, ipv4: '192.168.1.1', ipv6: '' } })).form.ownIpv4, undefined);
-  assert.notEqual(
-    errors(form({ records: [{ key: 'k', section: undefined, name: 'bad name', ip: '1.2.3.4' }] })).records['k'],
-    undefined,
-  );
-  assert.notEqual(errors(form({ records: [{ key: 'k', section: undefined, name: 'nas', ip: 'x' }] })).records['k'], undefined);
 });
 
 test('the cache: its size, empty for the default, and HTTPS records beside others from LuCI', () => {

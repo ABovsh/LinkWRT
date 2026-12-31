@@ -398,7 +398,8 @@ export function formatEntry(value: string, comment?: string | null): string {
 /** Who keeps a line up: LinkWRT (the inside networks), banIP (the uplink, looked-up names, the log monitor) or you. */
 export function lineOwner(comment: string | null | undefined): 'milkflint' | 'uplink' | 'lookup' | 'monitor' | 'you' {
   const c = comment ?? '';
-  if (c.startsWith('milkflint: ')) return 'milkflint';
+  // before 4.0.6 it was "milkflint: "
+  if (c.startsWith('LinkWRT: ') || c.startsWith('milkflint: ')) return 'milkflint';
   if (c.startsWith('uplink added on ')) return 'uplink';
   if (/^'[^']+' added on /.test(c)) return 'lookup';
   if (c.startsWith('added on ')) return 'monitor';
@@ -505,6 +506,14 @@ export function serviceOf(d: Pick<Drop, 'proto' | 'sport' | 'dport'>): string {
   const port = d.dport === '' ? d.proto.toUpperCase() : `${d.proto.toUpperCase()} ${d.dport}`;
   return name === undefined ? port : `${name} (${port})`;
 }
+
+/** "tcp/22" → "SSH (TCP 22)", "icmp" → "ICMP" */
+export function portLabel(k: string): string {
+  const [proto = '', port = ''] = k.split('/');
+  return serviceOf({ proto, sport: '', dport: port });
+}
+
+export const setName = (s: string): string => (s === '' ? '–' : s.replace(/\.(v4|v6)(MAC)?$/, ''));
 
 export interface DropWords {
   direction: string;

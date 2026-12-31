@@ -27,7 +27,7 @@ vpn_dns_args() {
 # the kill switch's own table, which a restart of the firewall does not touch; nothing to guard takes it away
 guard() {
 	ucode -e 'import * as g from "/usr/libexec/milkflint/vpn-guard.uc"; exit(g.apply() ? 0 : 1);' 2> /dev/null ||
-		logger -t milkflint-vpn "Could not load the guard of the kill switch"
+		logger -t LinkWRT-vpn "Could not load the guard of the kill switch"
 }
 
 clear_nft() {
@@ -113,7 +113,7 @@ wait_provider() {
 
 start_service() {
 	guard
-	start_dns || logger -t milkflint-vpn "Could not start VPN DNS"
+	start_dns || logger -t LinkWRT-vpn "Could not start VPN DNS"
 
 	# every 30s: fallthrough when the peer is dead and kill switch is off
 	procd_open_instance dead

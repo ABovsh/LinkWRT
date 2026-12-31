@@ -28,6 +28,7 @@ import { getRestoreStatus, lostByUpgrade } from '../packages/status';
 import { AddonCard } from './addon-card';
 import { type Check, checkImage, discardImage, startUpgrade, uploadImage, type Validation, validateImage } from './api';
 import { NewestCard } from './newest-card';
+import { releaseNotes } from './notes';
 import { BuildCard } from './build-card';
 import { erasedText, type KeepChoice, keepChoice } from './keep';
 
@@ -128,7 +129,7 @@ function RunningNow({
                 <>
                   {' '}
                   <a
-                    href={`${RELEASES}/tag/v${board?.release?.version ?? ''}`}
+                    href={releaseNotes(RELEASES, board?.release?.version ?? '', board?.board_name)}
                     target="_blank"
                     rel="noreferrer"
                     className="font-medium link"
@@ -354,7 +355,9 @@ export function UpgradePage(): ReactElement {
           </>
         )}
 
-        {!ADDON && canDrop && <NewestCard releases={RELEASES} onImage={(name) => void inspect(name, 'release')} />}
+        {!ADDON && canDrop && (
+          <NewestCard board={board?.board_name} releases={RELEASES} onImage={(name) => void inspect(name, 'release')} />
+        )}
 
         <Card>
           <CardHeading

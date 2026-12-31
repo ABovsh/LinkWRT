@@ -4,6 +4,7 @@ import { LoaderCircleIcon } from 'lucide-react';
 import { type ReactElement, useState } from 'react';
 import { z } from 'zod';
 import { ApplyStatus } from '@/components/apply-status';
+import { CardHeading } from '@/components/card-heading';
 import { explain } from '@/components/explain';
 import { NeedsPackage } from '@/components/needs-package';
 import { Field } from '@/components/field';
@@ -29,6 +30,10 @@ const statusSchema = z.object({
   name: z.string(),
   ip: z.string(),
   url: z.string(),
+  /** what the tailnet may reach through this router */
+  reach: z.object({ chosen: z.boolean(), router: z.boolean(), lan: z.boolean(), exit: z.boolean() }).optional(),
+  network: z.string().nullish(),
+  error: z.string().optional(),
 });
 
 type TailscaleStatus = z.output<typeof statusSchema>;
@@ -50,6 +55,7 @@ export function TailscalePage(): ReactElement {
     setToast({ phase: 'applying' });
     try {
       const next = await fn();
+      if (next.error !== undefined) throw new Error(next.error);
       if (next.state === 'connected' || next.state === 'stopped') setLoginHint(undefined);
       else if (next.url !== '') setLoginHint(next.url);
       setToast({ phase: 'done', nothingChanged: false, note: doneNote });
@@ -61,6 +67,24 @@ export function TailscalePage(): ReactElement {
       setBusy(false);
     }
   };
+
+  const reachSwitch = (id: string, label: string, text: string, which: 'router' | 'lan' | 'exit'): ReactElement => (
+    <Field id={id} label={label} {...explain(text, [])}>
+      <Switch
+        id={id}
+        checked={data?.reach?.[which] === true}
+        disabled={busy}
+        onCheckedChange={(on) => {
+          const { router = false, lan = false, exit = false } = data?.reach ?? {};
+          void run(
+            () => call('milkflint.tailscale', 'set_reach', { router, lan, exit, [which]: on }, statusSchema),
+            'Tailscale could not be changed.',
+            on ? `${label}: your tailnet can reach it.` : `${label}: closed to your tailnet.`,
+          );
+        }}
+      />
+    </Field>
+  );
 
   return (
     <>
@@ -92,7 +116,7 @@ export function TailscalePage(): ReactElement {
                   id="tailscale-on"
                   label="Tailscale"
                   {...explain(
-                    'Turning this on starts Tailscale now and after every restart. Until then, it does not run or open a port. Turning it off keeps the sign-in, so Tailscale reconnects next time. Tailscale does not replace the router’s DNS and does not accept other nodes’ routes. Exit node and subnet routing stay on the command line, because each one changes who can see this network.',
+                    'Turning this on starts Tailscale now and after every restart. Until then, it does not run or open a port. Turning it off keeps the sign-in, so Tailscale reconnects next time. Tailscale does not replace the router’s DNS and does not accept other nodes’ routes.',
                     [],
                   )}
                 >
@@ -183,6 +207,31 @@ export function TailscalePage(): ReactElement {
                 </div>
               </CardContent>
             </Card>
+            {data.reach !== undefined && data.installed && (
+              <Card>
+                <CardHeading title="What your tailnet can reach" />
+                <CardContent className="flex flex-col gap-5">
+                  {reachSwitch(
+                    'tailscale-router',
+                    'This router',
+                    'Open these pages at the router’s Tailscale address, from anywhere. The password is still asked. Every device of your tailnet can reach the router then.',
+                    'router',
+                  )}
+                  {reachSwitch(
+                    'tailscale-lan',
+                    `Your home network${data.network === null || data.network === undefined ? '' : ` (${data.network})`}`,
+                    'A subnet route: your tailnet reaches the devices at home by their own address. Allow the route once in Tailscale’s admin console, at this router.',
+                    'lan',
+                  )}
+                  {reachSwitch(
+                    'tailscale-exit',
+                    'The internet, through this router',
+                    'An exit node: a phone can use your internet at home from anywhere. Allow it once in Tailscale’s admin console, and choose this router in the app.',
+                    'exit',
+                  )}
+                </CardContent>
+              </Card>
+            )}
           </>
         )}
       </div>

@@ -32,6 +32,6 @@ for phy; do
 	*) mode=auto ;;
 	esac
 	# the driver refuses it when the firmware does: writing it again retries
-	echo "$mode" 2> /dev/null > "$f" || logger -t milkflint-wifi "$phy: the Wi-Fi driver didn't take spatial reuse $mode"
+	echo "$mode" 2> /dev/null > "$f" || logger -t LinkWRT-wifi "$phy: the Wi-Fi driver didn't take spatial reuse $mode"
 done
 exit 0

@@ -198,7 +198,7 @@ export function buildExport(
 export function exportName(data: RunData): string {
   const d = new Date(data.meta.created_wall * 1000);
   const day = `${String(d.getFullYear())}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  return `milkflint-bench-${day}-${data.meta.id}.json`;
+  return `LinkWRT-bench-${day}-${data.meta.id}.json`;
 }
 
 const fileSchema = z.object({

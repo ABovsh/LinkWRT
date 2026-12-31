@@ -16,6 +16,7 @@
 import { readfile, writefile, access, mkdir, chmod, unlink, lsdir, stat, popen, open } from 'fs';
 import { cursor } from 'uci';
 import * as b from '/usr/libexec/milkflint/banip.uc';
+import { day_of, tail_of } from '/usr/libexec/milkflint/banip-places.uc';
 
 const ACTION = '/usr/libexec/milkflint/banip-action';
 const INSTALLER = '/usr/libexec/milkflint/banip-install';
@@ -296,7 +297,7 @@ function selection(o, ctx) {
 function own_allowed() {
 	let n = 0;
 	for (let e in b.parse_list(readfile(b.LISTS.allowlist) ?? ''))
-		if (index([ 'v4', 'v6', 'mac', 'domain' ], e.kind) >= 0 && index(e.comment ?? '', b.MANAGED) != 0 && !match(e.comment ?? '', /^uplink added on /))
+		if (index([ 'v4', 'v6', 'mac', 'domain' ], e.kind) >= 0 && !b.managed(e.comment) && !match(e.comment ?? '', /^uplink added on /))
 			n++;
 	return n;
 }
@@ -452,6 +453,19 @@ function set_options(req) {
 	return ok({ action, changed, memory: mem });
 }
 
+// The live map needs the country list. LinkUI has it off until a person wants something of it: now.
+// Not for one who switched the updates of a firmware off.
+function fresh_places() {
+	const c = cursor();
+	if (access('/usr/share/milkflint/addon') && c.get('milkflint', 'geoip', 'auto') != '1') {
+		c.set('milkflint', 'geoip', 'geoip');
+		c.set('milkflint', 'geoip', 'auto', '1');
+		c.commit('milkflint');
+	}
+	if (c.get('milkflint', 'geoip', 'auto') != '0')
+		system('( /usr/libexec/milkflint/geoip-auto once 7; /etc/init.d/milkflint-firewall-log restart ) > /dev/null 2>&1 &');
+}
+
 function enable(req) {
 	if (!b.installed())
 		return fail('not_installed');
@@ -460,6 +474,14 @@ function enable(req) {
 	if (on && b.router_mode(c) == 'ap')
 		return fail('access_point');
 	ours(c);
+	// what it blocks from the internet is listed from the start, so a person sees that it works.
+	// Once: it stays off when they switch it off
+	if (on && c.get('milkflint', 'banip', 'log_chosen') != '1') {
+		if (c.get('banip', 'global', 'ban_loginbound') == null)
+			c.set('banip', 'global', 'ban_loginbound', '1');
+		c.set('milkflint', 'banip', 'log_chosen', '1');
+		c.commit('milkflint');
+	}
 	c.set('banip', 'global', 'ban_enabled', on ? '1' : '0');
 	c.commit('banip');
 	// banIP's init asks rpcd (rpc-sys) for its package list each time it's
@@ -468,6 +490,7 @@ function enable(req) {
 		// LinkWRT's init: banIP's start at boot, the schedule, the monitor,
 		// and banIP itself (once)
 		system('( /etc/init.d/milkflint-banip enable; /etc/init.d/milkflint-banip restart ) > /dev/null 2>&1 &');
+		fresh_places();
 	}
 	else {
 		// its rules go at once; its service and the rest right after
@@ -796,7 +819,7 @@ function report(req) {
 
 // ---- drops (the monitor's) ---------------------------------------------------------------
 
-const DROP_FIELDS = [ 't', 'dir', 'kind', 'policy', 'set', 'in', 'out', 'src', 'dst', 'proto', 'sport', 'dport', 'mac' ];
+const DROP_FIELDS = [ 't', 'dir', 'kind', 'policy', 'set', 'in', 'out', 'src', 'dst', 'proto', 'sport', 'dport', 'mac', 'cc', 'org' ];
 
 function drops(req) {
 	const offset = +(req.args.offset ?? 0), limit = +(req.args.limit ?? 50);
@@ -858,6 +881,34 @@ function drops(req) {
 		first: length(rows) ? rows[-1].t : null,
 		events
 	});
+}
+
+// Where the router is, as a country code: the one its Wi-Fi is set to.
+function home_country() {
+	let cc = '';
+	cursor().foreach('wireless', 'wifi-device', (r) => {
+		if (cc == '' && match(r.country ?? '', /^[A-Z]{2}$/s))
+			cc = r.country;
+	});
+	return cc;
+}
+
+// The live map. Without `from`: the last day (its countries, ports and lists, and drops spread
+// over it for the replay). With `from` (`next` of the answer before): only what came since.
+function live(req) {
+	const from = req.args.from ?? '';
+	if (!str(from, 24) || !match(from, /^([0-9]+)?$/s))
+		return fail('range');
+	let packets = null;
+	if (cursor().get('banip', 'global', 'ban_nftcount') == '1') {
+		packets = 0;
+		for (let set, r in b.set_rules())
+			packets += (r.verdict == 'accept') ? 0 : (r.in_packets ?? 0) + (r.out_packets ?? 0);
+	}
+	const now = time();
+	if (from != '')
+		return ok({ now, packets, ...tail_of(b.DROPS, b.DROPS_OLD, +from) });
+	return ok({ now, packets, home: home_country(), ...day_of(b.DROPS, b.DROPS_OLD, now) });
 }
 
 // banIP's own lines in the system log (its processing log)
@@ -1169,16 +1220,18 @@ function install(req) {
 	return ok();
 }
 
-const MAIL_BEGIN = '# milkflint-banip begin (managed by the web interface)';
-const MAIL_END = '# milkflint-banip end';
+const MAIL_BEGIN = '# LinkWRT banIP begin (managed by the web interface)';
+const MAIL_END = '# LinkWRT banIP end';
+// before 4.0.6
+const MAIL_OLD = [ '# milkflint-banip begin (managed by the web interface)', '# milkflint-banip end' ];
 
 function mail_block(text) {
 	const out = { inside: [], outside: [] };
 	let on = false;
 	for (let l in split(text ?? '', '\n')) {
-		if (l == MAIL_BEGIN)
+		if (l == MAIL_BEGIN || l == MAIL_OLD[0])
 			on = true;
-		else if (l == MAIL_END)
+		else if (l == MAIL_END || l == MAIL_OLD[1])
 			on = false;
 		else
 			push(on ? out.inside : out.outside, l);
@@ -1278,7 +1331,7 @@ function guarded(fn) {
 			return fn(req);
 		}
 		catch (e) {
-			warn(`milkflint.banip: ${e.message}\n`);
+			warn(`LinkWRT banIP: ${e.message}\n`);
 			return fail('internal');
 		}
 	};
@@ -1300,6 +1353,7 @@ return {
 		survey: { args: { set: '', offset: 0, limit: 100, filter: '', hits: false, fresh: false }, call: guarded(survey) },
 		report: { args: { refresh: false }, call: guarded(report) },
 		drops: { args: { offset: 0, limit: 50, filter: {} }, call: guarded(drops) },
+		live: { args: { from: '' }, call: guarded(live) },
 		log: { args: { lines: 200 }, call: guarded(log) },
 		feed: { args: { op: '', name: '', feed: {}, text: '' }, call: guarded(feed) },
 		feed_test: { args: { url: '', rule: '', flag: '' }, call: guarded(feed_test) },

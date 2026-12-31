@@ -12,6 +12,7 @@ import { formatBytes } from '@/lib/format';
 import { call } from '@/lib/ubus';
 import { errorMessage } from '@/lib/utils';
 import { arrival } from './build';
+import { releaseNotes } from './notes';
 
 const newestSchema = z.object({
   running: z.string(),
@@ -22,7 +23,16 @@ const newestSchema = z.object({
 });
 type Newest = z.output<typeof newestSchema>;
 
-export function NewestCard({ releases, onImage }: { releases: string; onImage: (name: string) => void }): ReactElement {
+export function NewestCard({
+  releases,
+  board,
+  onImage,
+}: {
+  releases: string;
+  /** the router's board name, "glinet,gl-mt6000" */
+  board: string | undefined;
+  onImage: (name: string) => void;
+}): ReactElement {
   const [found, setFound] = useState<Newest>();
   const [busy, setBusy] = useState<'look' | 'get'>();
   const [bytes, setBytes] = useState(0);
@@ -83,7 +93,7 @@ export function NewestCard({ releases, onImage }: { releases: string; onImage: (
         {found?.newer === true && found.version !== null && (
           <Note tone="info" icon={<SparklesIcon />} title={`LinkWRT ${found.version} is out`}>
             You have {found.running}.{' '}
-            <a href={`${releases}/tag/v${found.version}`} target="_blank" rel="noreferrer" className="font-medium link">
+            <a href={releaseNotes(releases, found.version, board)} target="_blank" rel="noreferrer" className="font-medium link">
               What is new
             </a>
           </Note>

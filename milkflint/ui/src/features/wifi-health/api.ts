@@ -101,6 +101,12 @@ export interface WifiHealthData {
   events: ExplainedWifiEvent[];
 }
 
+/** netifd says the channel of the settings as a number or as text; "auto" is none. */
+export function channelOf(value: unknown): number | undefined {
+  const n = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value;
+  return typeof n === 'number' && n > 0 ? n : undefined;
+}
+
 export async function loadWifiHealth(): Promise<WifiHealthData> {
   const [backend, wireless, leases, hints] = await Promise.all([
     call('milkflint.wifi_health', 'status', {}, statusSchema),
@@ -151,7 +157,8 @@ export async function loadWifiHealth(): Promise<WifiHealthData> {
         up: radio.up,
         disabled: radio.disabled === true,
         retryFailed: radio.retry_setup_failed === true,
-        channel: info?.channel ?? (typeof radio.config?.channel === 'number' ? radio.config.channel : undefined),
+        // a radio with only an MLO network has no access point of its own to ask: its setting then
+        channel: info?.channel ?? channelOf(radio.config?.channel),
         htmode: info?.htmode ?? radio.config?.htmode,
         txpower: info?.txpower,
         noise: info?.noise,

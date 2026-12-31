@@ -5,7 +5,7 @@
 // Activity (what's been blocked); everything else in the Advanced sheet.
 // banIP does the work (its own nftables table); the router side is
 // source/feed/milkflint-ui/files/features/banip.
-import { ArrowUpCircleIcon, ChevronRightIcon, InfoIcon, PackageXIcon, SlidersHorizontalIcon } from 'lucide-react';
+import { ArrowUpCircleIcon, ChevronRightIcon, InfoIcon, PackageXIcon, RadarIcon, SlidersHorizontalIcon } from 'lucide-react';
 import { type ReactElement, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
 import { PageHeader } from '@/components/layout/page-header';
@@ -82,15 +82,22 @@ export function BanipPage(): ReactElement {
       description="Blocks connections from addresses known for attacks, and to addresses your devices should never reach."
       actions={
         c?.installed === true && c.mode !== 'ap' ? (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setAdvanced(true);
-            }}
-          >
-            <SlidersHorizontalIcon /> Advanced
-          </Button>
+          <>
+            <Button variant="outline" size="sm" asChild>
+              <a href={href('banip-map')}>
+                <RadarIcon /> Map
+              </a>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setAdvanced(true);
+              }}
+            >
+              <SlidersHorizontalIcon /> Advanced
+            </Button>
+          </>
         ) : undefined
       }
     />

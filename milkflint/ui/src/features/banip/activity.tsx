@@ -47,7 +47,7 @@ import {
 } from './api';
 import { infoOf } from './feeds';
 import { LookupResult } from './lookup';
-import { describeDrop, parseLogLine, serviceOf } from './model';
+import { describeDrop, parseLogLine, portLabel, setName } from './model';
 import { Segmented } from '@/components/ui/segmented';
 
 const PAGE = 50;
@@ -58,14 +58,6 @@ function timeText(t: number): string {
     ? d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
     : d.toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 }
-
-/** "tcp/22" → "SSH (TCP 22)", "icmp" → "ICMP" */
-function portLabel(k: string): string {
-  const [proto = '', port = ''] = k.split('/');
-  return serviceOf({ proto, sport: '', dport: port });
-}
-
-const setName = (s: string): string => (s === '' ? '–' : s.replace(/\.(v4|v6)(MAC)?$/, ''));
 
 function Recording({ c, s, onSaved }: { c: BanipConfig; s: BanipStatus | undefined; onSaved: () => void }): ReactElement {
   const [busy, setBusy] = useState<string>();
@@ -136,7 +128,7 @@ function Recording({ c, s, onSaved }: { c: BanipConfig; s: BanipStatus | undefin
   );
 }
 
-function Top({
+export function Top({
   title,
   rows,
   mono = false,

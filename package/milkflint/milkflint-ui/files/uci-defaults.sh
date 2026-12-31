@@ -323,4 +323,9 @@ if [ -x /etc/init.d/rpcbind ] && ! grep -q '^[^#[:space:]]' /etc/exports 2>/dev/
 fi
 # avahi says the router's name, but not its processor and system
 [ -f /etc/avahi/avahi-daemon.conf ] && sed -i 's/^publish-hinfo=yes/publish-hinfo=no/' /etc/avahi/avahi-daemon.conf
+# Rules of the firewall that still have the name from before LinkWRT. Only the name changes.
+uci -q show firewall | sed -n "s/^firewall\.\(milkflint_[A-Za-z0-9_]*\)\.name='\(.*\) (MilkFlint[24]\{0,1\})'$/\1 \2/p" | while read -r section name; do
+	uci -q set "firewall.$section.name=$name (LinkWRT)"
+done
+[ -z "$(uci -q changes firewall)" ] || uci -q commit firewall
 exit 0

@@ -176,7 +176,7 @@ function load_profiles() {
 		const damaged = `${PROFILES}.damaged`;
 		if (access(damaged) || !chmod(PROFILES, 0o600) || !rename(PROFILES, damaged))
 			return bad;
-		system([ 'logger', '-t', 'milkflint-vpn', 'Kept damaged VPN profiles in vpn-profiles.json.damaged.' ]);
+		system([ 'logger', '-t', 'LinkWRT-vpn', 'Kept damaged VPN profiles in vpn-profiles.json.damaged.' ]);
 		return empty;
 	}
 	const raw = data.profiles;

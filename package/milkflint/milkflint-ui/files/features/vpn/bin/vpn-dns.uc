@@ -131,6 +131,15 @@ export function dnsmasq_args(c, direct) {
 		push(custom_domains, name);
 		push(out, `--server=/${name}/${DNSMASQ_LOCAL}`);
 	});
+	// and the zones of the Local DNS page that exist only at home (no server behind the name)
+	for (let s in as_list(c.get('dhcp', '@dnsmasq[0]', 'server'))) {
+		const name = match(`${s}`, /^\/([A-Za-z0-9.-]+)\/$/s)?.[1];
+		if (!name || seen_domain[name] || name == domain)
+			continue;
+		seen_domain[name] = true;
+		push(custom_domains, name);
+		push(out, `--server=/${name}/${DNSMASQ_LOCAL}`);
+	}
 
 	// Even if the old fallthrough is still there, the kill switch wins.
 	// Only local names and an actual fallthrough may ask the router.

@@ -258,6 +258,7 @@ test('list lines as banIP reads them', () => {
   assert.equal(lineOwner('uplink added on 2026-01-01 00:00:00'), 'uplink');
   assert.equal(lineOwner("'example.com' added on 2026-01-01 00:00:00"), 'lookup');
   assert.equal(lineOwner('added on 2026-01-01 00:00:00'), 'monitor');
+  assert.equal(lineOwner('LinkWRT: inside network lan'), 'milkflint');
   assert.equal(lineOwner('milkflint: inside network lan'), 'milkflint');
   assert.equal(lineOwner('mine'), 'you');
 });
