@@ -16,6 +16,7 @@
 import { readfile, writefile, access, mkdir, chmod, unlink, lsdir, stat, popen, open } from 'fs';
 import { cursor } from 'uci';
 import * as b from '/usr/libexec/milkflint/banip.uc';
+import { day_of, tail_of } from '/usr/libexec/milkflint/banip-places.uc';
 
 const ACTION = '/usr/libexec/milkflint/banip-action';
 const INSTALLER = '/usr/libexec/milkflint/banip-install';
@@ -796,7 +797,7 @@ function report(req) {
 
 // ---- drops (the monitor's) ---------------------------------------------------------------
 
-const DROP_FIELDS = [ 't', 'dir', 'kind', 'policy', 'set', 'in', 'out', 'src', 'dst', 'proto', 'sport', 'dport', 'mac' ];
+const DROP_FIELDS = [ 't', 'dir', 'kind', 'policy', 'set', 'in', 'out', 'src', 'dst', 'proto', 'sport', 'dport', 'mac', 'cc', 'org' ];
 
 function drops(req) {
 	const offset = +(req.args.offset ?? 0), limit = +(req.args.limit ?? 50);
@@ -858,6 +859,34 @@ function drops(req) {
 		first: length(rows) ? rows[-1].t : null,
 		events
 	});
+}
+
+// Where the router is, as a country code: the one its Wi-Fi is set to.
+function home_country() {
+	let cc = '';
+	cursor().foreach('wireless', 'wifi-device', (r) => {
+		if (cc == '' && match(r.country ?? '', /^[A-Z]{2}$/s))
+			cc = r.country;
+	});
+	return cc;
+}
+
+// The live map. Without `from`: the last day (its countries, ports and lists, and drops spread
+// over it for the replay). With `from` (`next` of the answer before): only what came since.
+function live(req) {
+	const from = req.args.from ?? '';
+	if (!str(from, 24) || !match(from, /^([0-9]+)?$/s))
+		return fail('range');
+	let packets = null;
+	if (cursor().get('banip', 'global', 'ban_nftcount') == '1') {
+		packets = 0;
+		for (let set, r in b.set_rules())
+			packets += (r.verdict == 'accept') ? 0 : (r.in_packets ?? 0) + (r.out_packets ?? 0);
+	}
+	const now = time();
+	if (from != '')
+		return ok({ now, packets, ...tail_of(b.DROPS, b.DROPS_OLD, +from) });
+	return ok({ now, packets, home: home_country(), ...day_of(b.DROPS, b.DROPS_OLD, now) });
 }
 
 // banIP's own lines in the system log (its processing log)
@@ -1300,6 +1329,7 @@ return {
 		survey: { args: { set: '', offset: 0, limit: 100, filter: '', hits: false, fresh: false }, call: guarded(survey) },
 		report: { args: { refresh: false }, call: guarded(report) },
 		drops: { args: { offset: 0, limit: 50, filter: {} }, call: guarded(drops) },
+		live: { args: { from: '' }, call: guarded(live) },
 		log: { args: { lines: 200 }, call: guarded(log) },
 		feed: { args: { op: '', name: '', feed: {}, text: '' }, call: guarded(feed) },
 		feed_test: { args: { url: '', rule: '', flag: '' }, call: guarded(feed_test) },
