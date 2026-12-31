@@ -16,7 +16,8 @@ if [ -s "${KEPT:-}" ]; then
 fi
 
 build() {
-	docker build -q -t "$name" ${1:+--build-arg "OPENWRT=$1"} --target "$target" - <"$here/Dockerfile" >&2
+	# a download can also hang
+	timeout 300 docker build -q -t "$name" ${1:+--build-arg "OPENWRT=$1"} --target "$target" - <"$here/Dockerfile" >&2
 }
 try=1
 until build "${OPENWRT:-}"; do
