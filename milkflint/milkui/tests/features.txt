@@ -7,4 +7,3 @@ tuning
 history
 terminal
 firewall-log
-local-dns
