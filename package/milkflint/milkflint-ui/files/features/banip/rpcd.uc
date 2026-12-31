@@ -474,6 +474,14 @@ function enable(req) {
 	if (on && b.router_mode(c) == 'ap')
 		return fail('access_point');
 	ours(c);
+	// what it blocks from the internet is listed from the start, so a person sees that it works.
+	// Once: it stays off when they switch it off
+	if (on && c.get('milkflint', 'banip', 'log_chosen') != '1') {
+		if (c.get('banip', 'global', 'ban_loginbound') == null)
+			c.set('banip', 'global', 'ban_loginbound', '1');
+		c.set('milkflint', 'banip', 'log_chosen', '1');
+		c.commit('milkflint');
+	}
 	c.set('banip', 'global', 'ban_enabled', on ? '1' : '0');
 	c.commit('banip');
 	// banIP's init asks rpcd (rpc-sys) for its package list each time it's

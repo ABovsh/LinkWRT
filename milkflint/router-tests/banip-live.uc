@@ -2,8 +2,10 @@
 // the last day of drops, and what came since, also over the change to a new file. Run by run-plugins.sh.
 'use strict';
 
-import { mkdir, open, rename, unlink, writefile } from 'fs';
+import { chmod, mkdir, open, rename, unlink, writefile } from 'fs';
 import { connect } from 'ubus';
+import { cursor } from 'uci';
+import { INIT, SERVICE } from '/usr/libexec/milkflint/banip.uc';
 import { day_of, new_places, tail_of } from '/usr/libexec/milkflint/banip-places.uc';
 
 let bad = 0;
@@ -100,5 +102,28 @@ system(sprintf('touch -d "%04d-%02d-%02d 12:00:00" %s/GeoLite2-Country.mmdb', ol
 check(auto('') == 0 && auto('x') == 0, 'one of ten days is good for each day');
 check(auto('7') != 0, 'but not when banIP is turned on: it wants the internet');
 unlink(`${GEO}/GeoLite2-Country.mmdb`);
+// what comes from the internet is listed from the first time banIP is on, and stays off for who switched it off
+const chosen = (now, was) => {
+	system('touch /etc/config/banip /etc/config/milkflint; uci -q batch <<-X\n\tset banip.global=banip\n\tset milkflint.banip=banip\n\tdelete banip.global.ban_loginbound\n\tdelete milkflint.banip.log_chosen\nX\n');
+	if (now != null)
+		system(`uci set banip.global.ban_loginbound=${now}`);
+	if (was)
+		system('uci set milkflint.banip.log_chosen=1');
+	system('uci commit');
+	const r = bus.call('milkflint.banip', 'enable', { on: true });
+	if (r?.ok != true)
+		return sprintf('%J', r);
+	return cursor().get('banip', 'global', 'ban_loginbound');
+};
+for (let f in [ INIT, SERVICE, '/usr/bin/gawk' ]) {
+	writefile(f, '#!/bin/sh\n');
+	chmod(f, 0o755);
+}
+check(chosen(null, false) == '1', 'turning banIP on also lists what comes from the internet');
+check(chosen('0', false) == '0', 'not for a person who switched that off');
+check(chosen(null, true) == null, 'and only the first time');
+bus.call('milkflint.banip', 'enable', { on: false });
+for (let f in [ INIT, SERVICE, '/usr/bin/gawk' ])
+	unlink(f);
 system(`rm -rf ${DIR}`);
 exit(bad ? 1 : 0);

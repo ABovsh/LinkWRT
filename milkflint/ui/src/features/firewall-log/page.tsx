@@ -316,7 +316,15 @@ export function FirewallLogPage(): ReactElement {
   return (
     <>
       <div className="flex flex-col gap-4">
-        <PageHeader title="Firewall Log" description="What the firewall dropped from the internet." />
+        <PageHeader
+          title="Firewall Log"
+          description="What the router’s own rules dropped from the internet. What banIP’s lists block is on the banIP Map."
+          actions={
+            <Button variant="outline" size="sm" asChild>
+              <a href={href('banip-map')}>banIP Map</a>
+            </Button>
+          }
+        />
         <ApplyStatus state={state} />
         {loading ? (
           <FormSkeleton />
