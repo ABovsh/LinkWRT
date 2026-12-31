@@ -269,7 +269,7 @@ const methods = {
 				return { ok: false, error: 'Invalid device.' };
 			let limit = +(req.args?.limit ?? 60);
 			if (limit != limit || limit < 1) limit = 60;
-			if (limit > 100) limit = 100;
+			if (limit > 500) limit = 500;
 
 			const readiness = adguard_readiness();
 			if (!readiness.enabled || readiness.state != 'active')
@@ -277,7 +277,7 @@ const methods = {
 
 			const people = person_ip_map(cursor());
 			const filter_ips = mac ? agh.addresses_of([ mac ]) : pid ? (people.by_person[pid] ?? []) : null;
-			const raw = agh.api('GET', '/control/querylog?limit=250&response_status=filtered', null, API_S);
+			const raw = agh.api('GET', '/control/querylog?limit=500&response_status=filtered', null, API_S);
 			if (type(raw?.data) != 'array')
 				return { ok: true, items: [] };
 

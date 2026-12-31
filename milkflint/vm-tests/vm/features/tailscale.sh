@@ -2,6 +2,21 @@ on() {
 	# The page once took this helper of Multi-WAN for the service, and did not start it.
 	/etc/init.d/tailscale running || { tailscale debug break-derp-conns >/dev/null 2>&1 & }
 	rpc milkflint.tailscale set_enabled '{"enabled":true}' @.state
+	# as the page saves "this router" and "your home network"
+	uci -q batch <<-X
+		set firewall.milkflint_tailscale=zone
+		set firewall.milkflint_tailscale.name='tailscale'
+		add_list firewall.milkflint_tailscale.device='tailscale0'
+		set firewall.milkflint_tailscale.input='ACCEPT'
+		set firewall.milkflint_tailscale.output='ACCEPT'
+		set firewall.milkflint_tailscale.forward='REJECT'
+		set firewall.milkflint_tailscale.mtu_fix='1'
+		set firewall.milkflint_tailscale_lan=forwarding
+		set firewall.milkflint_tailscale_lan.src='tailscale'
+		set firewall.milkflint_tailscale_lan.dest='lan'
+		commit firewall
+	X
+	/etc/init.d/firewall reload
 }
 check() {
 	want "it starts with the router" 'enabled tailscale'
@@ -9,6 +24,7 @@ check() {
 	# the release before this did not work next to Multi-WAN
 	[ -z "${patience:-}" ] || return 0
 	want "Multi-WAN has its rules next to Tailscale's" 'iptables -t mangle -S OUTPUT | grep -q -- "-j mwan3_hook"'
+	want "a tailnet reaches the router and the home, and no more" 'nft list ruleset | grep -q "iifname \"tailscale0\" jump input_tailscale" && nft list chain inet fw4 forward_tailscale | grep -q accept_to_lan && ! nft list chain inet fw4 forward_tailscale | grep -q accept_to_wan'
 	want "it can share its address (masquerade)" 'lsmod | grep -q ^xt_MASQUERADE'
 	# There is no login here: a route in its table stands for a peer.
 	ip route add 100.64.1.1 dev lo table 52

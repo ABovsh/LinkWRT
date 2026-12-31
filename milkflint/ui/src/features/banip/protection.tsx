@@ -35,7 +35,7 @@ import type { ApplyState } from '@/hooks/use-apply';
 import { formatBytes, formatNumber } from '@/lib/format';
 import { cn, errorMessage } from '@/lib/utils';
 import { type BanipConfig, type BanipStatus, enableBanip, type Feed, saveOptions } from './api';
-import { CATEGORIES, type Category, infoOf, PRESETS, type PresetId, type Risk } from './feeds';
+import { CATEGORIES, type Category, infoOf, PRESETS, type PresetId, type Risk, sourcesOf } from './feeds';
 import { FeedSheet } from './feed-sheet';
 import { MaxMindKey } from './maxmind-key';
 import {
@@ -240,6 +240,7 @@ function FeedRow({
   const info = infoOf(f.name);
   const risk = RISK[info?.risk ?? 'low'];
   const limit = portLimit(f.flag);
+  const sources = sourcesOf(f);
   const id = `banip-feed-${f.name}`;
   return (
     // the switch beside the name at every width; the direction under the text on a phone, at the right from sm
@@ -282,6 +283,22 @@ function FeedRow({
           {limit !== null && !reset ? `, on ${limitText(limit)} only` : ''}
           {on && loaded && result === undefined ? ', loaded' : ''}
           {result !== undefined && <span className="text-warning">, last update: {RESULTS[result] ?? result}</span>}
+          {sources.maker !== undefined && (
+            <>
+              {' · '}
+              <a href={sources.maker} target="_blank" rel="noreferrer" className="link" aria-label={`Who makes ${f.name}`}>
+                Who makes it
+              </a>
+            </>
+          )}
+          {sources.list !== undefined && (
+            <>
+              {' · '}
+              <a href={sources.list} target="_blank" rel="noreferrer" className="link" aria-label={`The list ${f.name}`}>
+                The list
+              </a>
+            </>
+          )}
         </p>
         {authKey !== undefined && on && <AuthKeyField name={f.name} {...authKey} />}
         {limit !== null && on && (

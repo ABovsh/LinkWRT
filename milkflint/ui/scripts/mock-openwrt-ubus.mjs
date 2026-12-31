@@ -2109,6 +2109,8 @@ function milkflintStub(object, method, params = {}) {
         name: '',
         ip: '',
         url: tailscaleOn === true ? 'https://login.tailscale.com/a/debug' : '',
+        reach: { chosen: true, router: true, lan: false, exit: false },
+        network: '192.168.1.0/24',
       };
     case 'milkflint.tailscale set_enabled':
       tailscaleOn = params.enabled === true;

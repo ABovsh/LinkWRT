@@ -1,7 +1,7 @@
 // The Themes page's list: every theme as a card with a picture of it in
 // light and dark, the one in use marked; built-in themes first, then your
 // own. More themes only add cards: the grid takes as many as come.
-import { CopyIcon, PencilIcon, Trash2Icon } from 'lucide-react';
+import { CopyIcon, DownloadIcon, PencilIcon, Trash2Icon } from 'lucide-react';
 import { type ReactElement, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,8 @@ export interface CardActions {
   /** a custom theme's own page */
   edit?: string;
   onDelete?: () => void;
+  /** saves it as a file */
+  onExport?: () => void;
 }
 
 function ThemeCard({
@@ -71,6 +73,11 @@ function ThemeCard({
                 <CopyIcon />
               </a>
             </Button>
+            {actions.onExport !== undefined && (
+              <Button size="sm" variant="ghost" aria-label={`Export ${theme.name}`} title="Export" onClick={actions.onExport}>
+                <DownloadIcon />
+              </Button>
+            )}
             <Button
               size="sm"
               variant="ghost"

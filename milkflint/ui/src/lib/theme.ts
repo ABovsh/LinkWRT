@@ -12,7 +12,7 @@ import { getThemeSettings, setThemeSettings } from '@/lib/api/themes';
 import { resolveSchemeChoice, SCHEME_KEY, SCHEME_MIGRATION_KEY, type SchemeChoice } from '@/lib/theme-scheme';
 import type { Theme } from '@/theme/contract';
 import { themeCss } from '@/theme/css';
-import { type CustomTheme, parseSettings, resolveCustom, type ThemeSettings } from '@/theme/custom-runtime';
+import { type CustomTheme, MAX_CUSTOM, parseSettings, resolveCustom, type ThemeSettings } from '@/theme/custom-runtime';
 import { DEFAULT_THEME_ID, themes as builtIn } from '@/theme/themes';
 
 /** Light or dark; "system" follows the device. */
@@ -208,6 +208,14 @@ export async function saveCustomTheme(theme: CustomTheme, { use = false }: { use
     const list = at === -1 ? [...others, theme] : [...others.slice(0, at), theme, ...others.slice(at)];
     return { theme: use ? theme.id : s.theme, custom: list };
   });
+}
+
+/** Adds themes from a file. */
+export async function addCustomThemes(themes: readonly CustomTheme[]): Promise<void> {
+  await change((s) => ({
+    ...s,
+    custom: [...s.custom, ...themes.filter((t) => !s.custom.some((c) => c.id === t.id))].slice(0, MAX_CUSTOM),
+  }));
 }
 
 /** Removes a custom theme; if it was in use, the default takes over. */

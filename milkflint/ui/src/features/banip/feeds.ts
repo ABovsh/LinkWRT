@@ -283,3 +283,63 @@ export const PRESETS: readonly Preset[] = [
 export function infoOf(name: string): FeedInfo | undefined {
   return FEED_INFO[name];
 }
+
+/** Where the makers of banIP's lists say what they collect, and why. */
+const MAKERS: Readonly<Record<string, string>> = {
+  abuseipdb: 'https://github.com/borestad/blocklist-abuseipdb',
+  asn: 'https://asn.ipinfo.app',
+  becyber: 'https://github.com/duggytuxy/Data-Shield_IPv4_Blocklist',
+  binarydefense: 'https://www.binarydefense.com',
+  bogon: 'https://www.team-cymru.com/bogon-networks',
+  bruteforceblock: 'https://danger.rulez.sk/projects/bruteforceblocker/',
+  cinsscore: 'https://cinsscore.com',
+  country: 'https://www.ipdeny.com',
+  debl: 'https://www.blocklist.de/en/index.html',
+  dns: 'https://public-dns.info',
+  doh: 'https://github.com/dibdot/DoH-IP-blocklists',
+  dshield: 'https://www.dshield.org',
+  etcompromised: 'https://iplists.firehol.org/?ipset=et_compromised',
+  feodo: 'https://feodotracker.abuse.ch',
+  firehol1: 'https://iplists.firehol.org/?ipset=firehol_level1',
+  firehol2: 'https://iplists.firehol.org/?ipset=firehol_level2',
+  firehol3: 'https://iplists.firehol.org/?ipset=firehol_level3',
+  firehol4: 'https://iplists.firehol.org/?ipset=firehol_level4',
+  greensnow: 'https://greensnow.co',
+  hagezi: 'https://github.com/hagezi/dns-blocklists',
+  ipblackhole: 'https://blackhole.monster',
+  ipexdbl: 'https://github.com/ZEROF/ipextractor',
+  ipsum: 'https://github.com/stamparm/ipsum',
+  ipthreat: 'https://ipthreat.net',
+  myip: 'https://myip.ms',
+  proxy: 'https://iplists.firehol.org/?ipset=proxylists',
+  spamhaus: 'https://www.spamhaus.org/blocklists/do-not-route-or-peer/',
+  threat: 'https://rules.emergingthreats.net',
+  threatfox: 'https://threatfox.abuse.ch',
+  threatview: 'https://threatview.io',
+  tor: 'https://www.dan.me.uk/tornodes',
+  turris: 'https://view.sentinel.turris.cz',
+  uceprotect1: 'https://www.uceprotect.net/en/index.php',
+  uceprotect2: 'https://www.uceprotect.net/en/index.php',
+  uceprotect3: 'https://www.uceprotect.net/en/index.php',
+  urlhaus: 'https://urlhaus.abuse.ch',
+  voip: 'https://voipbl.org',
+  vpn: 'https://github.com/X4BNet/lists_vpn',
+  vpndc: 'https://github.com/X4BNet/lists_vpn',
+  webclient: 'https://iplists.firehol.org/?ipset=firehol_webclient',
+};
+
+/** A list's links: its maker's page, and the list itself (not for one that needs a key or a choice in its address). */
+export function sourcesOf(f: {
+  name: string;
+  own?: boolean;
+  changed?: boolean;
+  url_4?: string | null | undefined;
+  url_6?: string | null | undefined;
+}): {
+  maker?: string;
+  list?: string;
+} {
+  const list = [f.url_4, f.url_6].find((u) => typeof u === 'string' && /^https?:\/\/[^{}\s]+$/.test(u));
+  const maker = f.own === true || f.changed === true ? undefined : MAKERS[f.name];
+  return { ...(maker === undefined ? {} : { maker }), ...(typeof list === 'string' ? { list } : {}) };
+}

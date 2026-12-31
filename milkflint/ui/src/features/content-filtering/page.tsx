@@ -11,6 +11,7 @@ import {
   UserCheckIcon,
   UsersIcon,
 } from 'lucide-react';
+import { BlockedTable } from './blocked-table';
 import { type ReactElement, useCallback, useId, useMemo, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
 import { CardHeading } from '@/components/card-heading';
@@ -27,7 +28,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { type TabItem, TabPanel, Tabs } from '@/components/ui/tabs';
 import { useLoad } from '@/hooks/use-load';
 import { href } from '@/lib/router';
@@ -157,7 +157,7 @@ export function ContentFilteringPage(): ReactElement {
       const items = await fetchBlockedLog({
         search,
         ...(personId !== 'all' ? { personId } : {}),
-        limit: 60,
+        limit: 500,
       });
       setLogItems(items);
     } catch {
@@ -758,57 +758,15 @@ export function ContentFilteringPage(): ReactElement {
                             : 'Turn on AdGuard Home to see blocked DNS activity.'}
                       </p>
                     ) : (
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>Domain</TableHead>
-                            <TableHead>Device / person</TableHead>
-                            <TableHead>Reason</TableHead>
-                            <TableHead className="text-right">Action</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {logItems.map((item, idx) => {
-                            const desc = describeFilterReason(item.reason);
-                            return (
-                              <TableRow key={`${item.time}-${item.domain}-${item.client_ip}-${String(idx)}`}>
-                                <TableCell className="font-mono text-xs">{item.domain}</TableCell>
-                                <TableCell className="text-xs">
-                                  <div>{item.client_name}</div>
-                                  <div className="text-muted-foreground">{item.client_ip}</div>
-                                </TableCell>
-                                <TableCell>
-                                  <Badge variant={desc.tone}>{desc.label}</Badge>
-                                </TableCell>
-                                <TableCell className="text-right">
-                                  <div className="flex justify-end gap-1.5">
-                                    {item.person_id !== null && (
-                                      <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="outline"
-                                        disabled={saveBusy}
-                                        onClick={() => void handleQuickAllow(item.domain, item.person_id ?? undefined)}
-                                      >
-                                        Allow for person
-                                      </Button>
-                                    )}
-                                    <Button
-                                      type="button"
-                                      size="sm"
-                                      variant="ghost"
-                                      disabled={saveBusy}
-                                      onClick={() => void handleQuickAllow(item.domain)}
-                                    >
-                                      Allow everywhere
-                                    </Button>
-                                  </div>
-                                </TableCell>
-                              </TableRow>
-                            );
-                          })}
-                        </TableBody>
-                      </Table>
+                      <BlockedTable
+                        items={logItems}
+                        busy={saveBusy}
+                        onAllow={(domain, person) => void handleQuickAllow(domain, person)}
+                        onShow={(search) => {
+                          setLogSearch(search);
+                          void loadLog(search, logPerson);
+                        }}
+                      />
                     )}
                   </CardContent>
                 </Card>

@@ -3,7 +3,7 @@
 // own. Built-in themes can be customised into your own, kept on the router.
 // #/themes lists them; #/themes/new/<id> customises one (a built-in, or a
 // copy of your own); #/themes/edit/<id> changes one of yours.
-import { TriangleAlertIcon } from 'lucide-react';
+import { DownloadIcon, TriangleAlertIcon, UploadIcon } from 'lucide-react';
 import { type ReactElement, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
 import { PageHeader } from '@/components/layout/page-header';
@@ -11,9 +11,14 @@ import { Note } from '@/components/note';
 import { Segmented } from '@/components/ui/segmented';
 import type { ApplyState } from '@/hooks/use-apply';
 import { useSubPath } from '@/lib/router';
-import { deleteCustomTheme, type SchemeChoice, setTheme, setThemeId, useTheme, useThemes } from '@/lib/theme';
+import { addCustomThemes, deleteCustomTheme, type SchemeChoice, setTheme, setThemeId, useTheme, useThemes } from '@/lib/theme';
 import type { Theme } from '@/theme/contract';
+import { contrastFailures, textMinimum } from '@/theme/checks';
 import { baseOf } from '@/theme/custom';
+import { type CustomTheme, resolveCustom } from '@/theme/custom-runtime';
+import { Button } from '@/components/ui/button';
+import { ImportDialog } from './import-dialog';
+import { exportText } from './transfer';
 import { themes as builtIn } from '@/theme/themes';
 import { type EditorSource, ThemeEditor } from './editor';
 import { errorMessage } from '@/lib/utils';
@@ -55,10 +60,20 @@ function SchemePicker(): ReactElement {
   );
 }
 
+function save(themes: readonly CustomTheme[]): void {
+  const url = URL.createObjectURL(new Blob([exportText(themes)], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = themes.length === 1 ? `${themes[0]?.id.replace(/^custom-/, '') ?? 'theme'}.json` : 'themes.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export function ThemesPage(): ReactElement {
   const path = useSubPath();
   const view = useThemes();
   const [state, setState] = useState<ApplyState>({ phase: 'idle' });
+  const [importing, setImporting] = useState(false);
   const busy = state.phase === 'applying';
   const source = path === '' ? undefined : sourceFor(path, view);
 
@@ -121,9 +136,34 @@ export function ThemesPage(): ReactElement {
           />
         </section>
         <section aria-labelledby="themes-yours" className="flex flex-col gap-3">
-          <h2 id="themes-yours" className="text-base font-semibold">
-            Your themes
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="themes-yours" className="text-base font-semibold">
+              Your themes
+            </h2>
+            <div className="flex gap-2">
+              {view.custom.length > 1 && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    save(view.custom.map((c) => c.saved));
+                  }}
+                >
+                  <DownloadIcon /> Export all
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={() => {
+                  setImporting(true);
+                }}
+              >
+                <UploadIcon /> Import
+              </Button>
+            </div>
+          </div>
           {view.custom.length === 0 ? (
             <p className="max-w-prose text-sm text-muted-foreground">None yet. Customize a theme above to make your own.</p>
           ) : (
@@ -138,6 +178,9 @@ export function ThemesPage(): ReactElement {
                 },
                 customise: `#/themes/new/${t.id}`,
                 edit: `#/themes/edit/${t.id}`,
+                onExport: () => {
+                  save(view.custom.filter((c) => c.saved.id === t.id).map((c) => c.saved));
+                },
                 onDelete: () => {
                   void run(() => deleteCustomTheme(t.id), `${t.name} is gone from the router.`);
                 },
@@ -147,6 +190,30 @@ export function ThemesPage(): ReactElement {
         </section>
       </div>
       <ApplyStatus state={state} />
+      <ImportDialog
+        open={importing}
+        onClose={() => {
+          setImporting(false);
+        }}
+        taken={view.custom.map((c) => c.saved)}
+        onImport={({ themes, left }) => {
+          const names = themes.map((t) => t.name).join(', ');
+          const hard = themes.filter((t) => {
+            const theme = resolveCustom(t, builtIn);
+            return [theme.schemes.light, theme.schemes.dark].some(
+              (s) => s !== undefined && contrastFailures(s.color, textMinimum(theme)).length > 0,
+            );
+          });
+          void run(
+            () => addCustomThemes(themes),
+            [
+              `${names}: on the router now.`,
+              ...(left > 0 ? [`${String(left)} in the file were left out.`] : []),
+              ...(hard.length > 0 ? [`Hard to read in places: ${hard.map((t) => t.name).join(', ')}. Edit shows where.`] : []),
+            ].join(' '),
+          );
+        }}
+      />
     </>
   );
 }

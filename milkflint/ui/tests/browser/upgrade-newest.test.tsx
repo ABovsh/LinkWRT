@@ -28,7 +28,7 @@ test('a newer version: get it, and it goes on to the check of the image', async 
     fetch_status: { busy: false, bytes: 1000, done: true, error: '' },
   };
   const got = vi.fn();
-  const screen = await render(<NewestCard releases="https://github.com/x/y/releases" onImage={got} />);
+  const screen = await render(<NewestCard board="glinet,gl-mt6000" releases="https://github.com/x/y/releases" onImage={got} />);
   // it asks nobody until someone presses the button
   expect(router.calls).toEqual([]);
   await screen.getByRole('button', { name: 'Look for a new version' }).click();
@@ -46,7 +46,7 @@ test('a newer version: get it, and it goes on to the check of the image', async 
 
 test('the newest version is on the router already', async () => {
   router.answers = { newest: { running: '9.9.9', version: '9.9.9', newer: false, error: '' } };
-  const screen = await render(<NewestCard releases="x" onImage={() => undefined} />);
+  const screen = await render(<NewestCard board="glinet,gl-mt6000" releases="x" onImage={() => undefined} />);
   await screen.getByRole('button', { name: 'Look for a new version' }).click();
   await expect.element(screen.getByText('You have the newest version')).toBeVisible();
 });
@@ -58,7 +58,7 @@ test('a wrong checksum is said, and nothing goes on', async () => {
     fetch_status: { busy: false, bytes: 0, done: false, error: 'The checksum of the image is wrong, so it was thrown away.' },
   };
   const got = vi.fn();
-  const screen = await render(<NewestCard releases="x" onImage={got} />);
+  const screen = await render(<NewestCard board="glinet,gl-mt6000" releases="x" onImage={got} />);
   await screen.getByRole('button', { name: 'Look for a new version' }).click();
   await screen.getByRole('button', { name: 'Get it' }).click();
   await expect.element(screen.getByText(/checksum of the image is wrong/)).toBeVisible();
