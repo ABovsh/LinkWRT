@@ -41,13 +41,6 @@ const MAX_CACHE_SIZE = 100_000;
 export const cacheRrTypes = (values: readonly string[]): string[] => values.flatMap((v) => v.split(',')).filter((t) => t !== '');
 export const isHttpsRr = (type: string): boolean => type.toLowerCase() === 'https' || type === '65';
 
-export interface DnsRecord {
-  key: string;
-  section: string | undefined;
-  name: string;
-  ip: string;
-}
-
 export interface DnsForm {
   mode: Mode;
   provider: ProviderId | 'custom';
@@ -74,8 +67,8 @@ export interface DnsForm {
   keepHours: string;
   intercept: boolean;
   rebind: boolean;
+  /** the local domain, only to name it: it is changed on Local DNS */
   domain: string;
-  records: DnsRecord[];
   /** The DNS server the home network's devices are told to use. */
   devices: DeviceDns;
 }
@@ -138,23 +131,20 @@ export function plan(f: DnsForm): { dnsmasq: string[]; proxy: ProxyServers | und
   return { dnsmasq: [], proxy: undefined };
 }
 
-const NAME = /^(?=.{1,253}$)([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/;
-
 type FormErrors = Partial<
-  Record<'custom' | 'backup' | 'backupCustom' | 'backupMore' | 'domain' | 'cacheSize' | 'ownIpv4' | 'ownIpv6', string>
+  Record<'custom' | 'backup' | 'backupCustom' | 'backupMore' | 'cacheSize' | 'ownIpv4' | 'ownIpv6', string>
 >;
 
 const ADDRESS_LIST = 'One or more IP addresses, separated by commas.';
 const ENCRYPTED_URL = 'An address starting https://, tls://, quic:// or sdns://.';
 const ENCRYPTED_URLS = 'Addresses starting https://, tls://, quic:// or sdns://, separated by commas.';
 
-export function validate(f: DnsForm, data: DnsData): { form: FormErrors; records: Record<string, string> } {
+export function validate(f: DnsForm, data: DnsData): { form: FormErrors } {
   const own = validateDeviceDns(f.devices, data.routerIp);
   const form: FormErrors = {
     ...(own.ipv4 === undefined ? {} : { ownIpv4: own.ipv4 }),
     ...(own.ipv6 === undefined ? {} : { ownIpv6: own.ipv6 }),
   };
-  const records: Record<string, string> = {};
   if (f.mode !== 'auto') {
     const ok = f.mode === 'static' ? isAddressList : isEncryptedUrl;
     const message = f.mode === 'static' ? ADDRESS_LIST : ENCRYPTED_URL;
@@ -169,7 +159,6 @@ export function validate(f: DnsForm, data: DnsData): { form: FormErrors; records
       }
     }
   }
-  if (!/^[A-Za-z0-9-]{1,63}$/.test(f.domain)) form.domain = 'One word: letters, digits and hyphens.';
   if (
     f.cacheOn &&
     f.cacheSize !== '' &&
@@ -177,11 +166,7 @@ export function validate(f: DnsForm, data: DnsData): { form: FormErrors; records
   ) {
     form.cacheSize = `A whole number from 1 to ${String(MAX_CACHE_SIZE)}, or empty for ${DEFAULT_CACHE_SIZE}.`;
   }
-  for (const r of f.records) {
-    if (!NAME.test(r.name)) records[r.key] = 'Enter a hostname, e.g. nas or printer.home.';
-    else if (ipToInt(r.ip) === undefined) records[r.key] = 'Enter an IPv4 address.';
-  }
-  return { form, records };
+  return { form };
 }
 
 export function toChanges(f: DnsForm, data: DnsData): Change[] {
@@ -231,8 +216,6 @@ export function toChanges(f: DnsForm, data: DnsData): Change[] {
       section: data.dnsmasq,
       values: {
         rebind_protection: f.rebind ? '1' : '0',
-        domain: f.domain,
-        local: `/${f.domain}/`,
         cachesize: !f.cacheOn ? '0' : f.cacheSize === '' ? DEFAULT_CACHE_SIZE : String(Number(f.cacheSize)),
         ...(cacheRr.length > 0 ? { cache_rr: cacheRr } : {}),
         ...(stale ? { use_stale_cache: String(Number(f.keepHours) * 3600) } : {}),
@@ -329,17 +312,6 @@ export function toChanges(f: DnsForm, data: DnsData): Change[] {
       continue;
     }
     if (!keep.has(s.section)) changes.push({ op: 'delete', config: 'firewall', section: s.section });
-  }
-
-  const kept = new Set(f.records.flatMap((r) => (r.section === undefined ? [] : [r.section])));
-  for (const r of data.form.records)
-    if (r.section !== undefined && !kept.has(r.section)) changes.push({ op: 'delete', config: 'dhcp', section: r.section });
-  for (const r of f.records) {
-    changes.push(
-      r.section === undefined
-        ? { op: 'add', config: 'dhcp', type: 'domain', values: { name: r.name, ip: r.ip } }
-        : { op: 'set', config: 'dhcp', section: r.section, values: { name: r.name, ip: r.ip } },
-    );
   }
   return changes;
 }

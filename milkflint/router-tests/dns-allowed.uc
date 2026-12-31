@@ -45,6 +45,12 @@ function upstreams(direct) {
 const provider = '--server=10.64.0.1 --server=2001:db8::53';
 check('through the VPN', upstreams(false) == provider);
 check('directly, only the router', upstreams(true) == '--server=127.0.0.1#53');
+// Local DNS: a zone that exists only at home is asked at home, also by a device in the tunnel
+sections['@dnsmasq[0]'] = { domain: 'lan.local', server: [ '/home.example/', '/*.example.net/#', '/lan.local/', '127.0.0.1#5453', '/corp.example/192.0.2.9' ] };
+const zoned = dnsmasq_args(config, false);
+check('a zone only at home', '--server=/home.example/127.0.0.1#53' in zoned && '--rebind-domain-ok=/home.example/' in zoned);
+check('and nothing else', !length(filter(zoned, (a) => index(a, '*') >= 0 || index(a, 'corp') >= 0)) && length(filter(zoned, (a) => index(a, '--server=/lan.local/') == 0)) == 1);
+delete sections['@dnsmasq[0]'];
 sections.wg_out_kill = {};
 check('the kill switch wins over old fallthrough', upstreams(true) == provider);
 sections.vpn_client.dns = [ '127.0.0.1', '::1', '2001:db8::53' ];

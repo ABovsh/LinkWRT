@@ -25,7 +25,6 @@ const form = (over: Partial<DnsForm> = {}): DnsForm => ({
   intercept: false,
   rebind: true,
   domain: 'lan',
-  records: [],
   devices: { own: false, ipv4: '', ipv6: '' },
   ...over,
 });
@@ -93,11 +92,8 @@ test('dns answer: the cache and protection in a line', () => {
 test('dns more settings summary: only what isn’t usual', () => {
   assert.equal(moreSummary(form(), { uncovered: false, invalid: false }), undefined);
   assert.equal(
-    moreSummary(
-      form({ rebind: false, domain: 'home', records: [{ key: 'a', section: 'cfg1', name: 'nas', ip: '192.168.1.20' }] }),
-      { uncovered: false, invalid: true },
-    ),
-    'needs a fix · rebinding protection off · domain home · 1 custom name',
+    moreSummary(form({ rebind: false }), { uncovered: false, invalid: true }),
+    'needs a fix · rebinding protection off',
   );
   assert.equal(
     moreSummary(form({ intercept: true }), { uncovered: true, invalid: false }),

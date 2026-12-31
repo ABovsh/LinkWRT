@@ -12,6 +12,7 @@ const featureIds = [
   'dashboard',
   'internet',
   'dns',
+  'local-dns',
   'mode',
   'wifi',
   'wifi-guest',

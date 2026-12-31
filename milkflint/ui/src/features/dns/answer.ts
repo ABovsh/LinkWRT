@@ -130,14 +130,11 @@ export function outsideNote(o: OutsideDns, mode: Mode): { title: string; text: s
  * value, so nothing unusual hides behind the fold; undefined when all is.
  */
 export function moreSummary(f: DnsForm, flags: { uncovered: boolean; invalid: boolean }): string | undefined {
-  const names = f.records.length;
   const odd = [
     flags.invalid ? 'needs a fix' : undefined,
     flags.uncovered ? 'not on every guest network yet' : undefined,
     f.intercept && !f.devices.own ? 'catches devices’ own DNS' : undefined,
     f.rebind ? undefined : 'rebinding protection off',
-    f.domain === 'lan' ? undefined : `domain ${f.domain}`,
-    names === 0 ? undefined : `${String(names)} custom ${names === 1 ? 'name' : 'names'}`,
   ].filter((x) => x !== undefined);
   return odd.length === 0 ? undefined : odd.join(' · ');
 }

@@ -10,15 +10,12 @@ import { LivePicture } from '@/components/live-picture/scene';
 import { useDnsTimes } from './times';
 import { blockedShare, dnsScene } from './picture';
 import {
-  ArrowRightIcon,
   LockIcon,
   LockOpenIcon,
   type LucideIcon,
-  PlusIcon,
   RouterIcon,
   ServerCogIcon,
   ShieldBanIcon,
-  Trash2Icon,
   TriangleAlertIcon,
   WandSparklesIcon,
 } from 'lucide-react';
@@ -32,7 +29,6 @@ import { Note } from '@/components/note';
 import { FormSkeleton, LoadError } from '@/components/page-states';
 import { SaveBar } from '@/components/save-bar';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -161,8 +157,6 @@ function slotHints(pair: Pair, mode: Mode, main: string): [string, string] {
   ];
 }
 
-let nextKey = 0;
-
 function protosOf(provider: ProviderId | 'custom'): readonly Proto[] {
   return provider === 'custom' ? [] : providers[provider].protos;
 }
@@ -238,9 +232,6 @@ async function loadDns(): Promise<DnsData> {
       intercept: interceptOn(firewall),
       rebind: bool(dnsmasq, 'rebind_protection', true),
       domain: str(dnsmasq, 'domain') ?? 'lan',
-      records: dhcp
-        .filter((s) => s['.type'] === 'domain')
-        .map((s) => ({ key: s['.name'], section: s['.name'], name: str(s, 'name') ?? '', ip: str(s, 'ip') ?? '' })),
       devices: readDeviceDns(lanDhcp),
     },
     dnsmasq: dnsmasq?.['.name'],
@@ -409,8 +400,9 @@ export function DnsPage(): ReactElement {
   const set = <K extends keyof DnsForm>(key: K, value: DnsForm[K]): void => {
     update((f) => ({ ...f, [key]: value }));
   };
-  const errors = form === undefined || data === undefined ? { form: {}, records: {} } : validate(form, data);
-  const invalid = Object.keys(errors.form).length > 0 || Object.keys(errors.records).length > 0;
+  const errors =
+    form === undefined || data === undefined ? { form: {} as ReturnType<typeof validate>['form'] } : validate(form, data);
+  const invalid = Object.keys(errors.form).length > 0;
   // on, but a guest network has no redirect of its own yet (made before the switch covered them)
   const catching = form?.intercept === true && !form.devices.own && data?.form.intercept === true;
   const uncovered = catching && data.interceptZones.some((z) => !data.intercepts.some((x) => x.section === interceptSection(z)));
@@ -485,7 +477,6 @@ export function DnsPage(): ReactElement {
             const outsideWarning = outside === undefined ? undefined : outsideNote(outside, data.form.mode);
             const notRunning = data.form.mode === 'encrypted' && status?.running === false;
             const lan = data.lanDhcp?.['.name'] ?? 'lan';
-            const foldErrors = errors.form.domain !== undefined || Object.keys(errors.records).length > 0;
             return (
               <>
                 <Answer columns={3} label="DNS now">
@@ -745,12 +736,11 @@ export function DnsPage(): ReactElement {
                             {backupDnssec}
                           </Note>
                         )}
-                        {sends.length > 0 &&
-                          Object.keys(errors.form).every((k) => k === 'domain' || k === 'cacheSize' || k.startsWith('own')) && (
-                            <p className="text-xs text-muted-foreground">
-                              Sends to <span className="font-mono break-all text-foreground">{sends.join(', ')}</span>
-                            </p>
-                          )}
+                        {sends.length > 0 && Object.keys(errors.form).every((k) => k === 'cacheSize' || k.startsWith('own')) && (
+                          <p className="text-xs text-muted-foreground">
+                            Sends to <span className="font-mono break-all text-foreground">{sends.join(', ')}</span>
+                          </p>
+                        )}
                       </section>
                     )}
                   </CardContent>
@@ -873,7 +863,7 @@ export function DnsPage(): ReactElement {
                         )}
                       </>
                     )}
-                    <MoreSettings summary={moreSummary(form, { uncovered, invalid: foldErrors })}>
+                    <MoreSettings summary={moreSummary(form, { uncovered, invalid: false })}>
                       <Field
                         id="dns-intercept"
                         label="Catch devices with their own DNS"
@@ -924,114 +914,18 @@ export function DnsPage(): ReactElement {
                           }}
                         />
                       </Field>
-                      <Field
-                        id="dns-domain"
-                        label="Local domain"
-                        {...explain(`Devices are reachable as name.${form.domain}.`, [`${DNSMASQ}.domain`, `${DNSMASQ}.local`])}
-                        error={errors.form.domain}
-                      >
-                        <Input
-                          id="dns-domain"
-                          className="font-mono"
-                          value={form.domain}
-                          aria-invalid={errors.form.domain !== undefined}
-                          onChange={(e) => {
-                            set('domain', e.target.value.trim());
-                          }}
-                        />
-                      </Field>
-                      <section aria-labelledby="dns-names" className="flex flex-col gap-3 py-3.5">
-                        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-                          <div className="flex min-w-0 flex-col gap-1">
-                            <h3 id="dns-names" className="text-sm font-medium">
-                              Custom names
-                            </h3>
-                            <p className="text-xs text-muted-foreground">
-                              Names the router answers itself, for every device on your network. Each is a{' '}
-                              <code className="font-mono">domain</code> section in dhcp.
-                            </p>
-                          </div>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              update((f) => ({
-                                ...f,
-                                records: [
-                                  ...f.records,
-                                  { key: `new-${String(nextKey++)}`, section: undefined, name: '', ip: '' },
-                                ],
-                              }));
-                            }}
-                          >
-                            <PlusIcon /> Add
-                          </Button>
-                        </div>
-                        {form.records.length === 0 ? (
-                          <p className="text-sm text-muted-foreground">None yet. For example: nas, at 192.168.1.20.</p>
-                        ) : (
-                          <ul className="flex max-w-2xl flex-col gap-3">
-                            {form.records.map((r, i) => {
-                              const which = r.name === '' ? `custom name ${String(i + 1)}` : r.name;
-                              const rowError = errors.records[r.key];
-                              return (
-                                <li key={r.key} className="flex flex-col gap-1">
-                                  <div className="flex items-start gap-2">
-                                    <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center">
-                                      <Input
-                                        aria-label={`Name, ${which}`}
-                                        placeholder="nas"
-                                        className="font-mono"
-                                        value={r.name}
-                                        aria-invalid={rowError !== undefined}
-                                        onChange={(e) => {
-                                          const name = e.target.value.trim();
-                                          update((f) => ({
-                                            ...f,
-                                            records: f.records.map((x) => (x.key === r.key ? { ...x, name } : x)),
-                                          }));
-                                        }}
-                                      />
-                                      <ArrowRightIcon
-                                        className="hidden size-4 text-muted-foreground sm:block"
-                                        aria-hidden="true"
-                                      />
-                                      <Input
-                                        aria-label={`IP address, ${which}`}
-                                        placeholder="192.168.1.20"
-                                        className="font-mono"
-                                        value={r.ip}
-                                        aria-invalid={rowError !== undefined}
-                                        onChange={(e) => {
-                                          const ip = e.target.value.trim();
-                                          update((f) => ({
-                                            ...f,
-                                            records: f.records.map((x) => (x.key === r.key ? { ...x, ip } : x)),
-                                          }));
-                                        }}
-                                      />
-                                    </div>
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      className="text-muted-foreground hover:text-foreground"
-                                      aria-label={`Remove ${which}`}
-                                      onClick={() => {
-                                        update((f) => ({ ...f, records: f.records.filter((x) => x.key !== r.key) }));
-                                      }}
-                                    >
-                                      <Trash2Icon />
-                                    </Button>
-                                  </div>
-                                  {rowError !== undefined && <p className="text-xs font-medium text-destructive">{rowError}</p>}
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        )}
-                      </section>
                     </MoreSettings>
                   </CardContent>
+                </Card>
+
+                <Card className="flex-row flex-wrap items-center justify-between gap-3 px-5 py-4">
+                  <div className="min-w-0 flex-1 basis-64">
+                    <p className="font-medium">Your own names at home</p>
+                    <p className="text-sm text-muted-foreground">
+                      Custom names, zones such as example.net, and the local domain of your devices are on their own page.
+                    </p>
+                  </div>
+                  <GoLink href={href('local-dns')}>Local DNS</GoLink>
                 </Card>
 
                 <CacheCard form={form} set={set} sizeError={errors.form.cacheSize} adguard={aghOn} />

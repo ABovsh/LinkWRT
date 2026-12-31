@@ -14,6 +14,7 @@ import { feature as dataStatistics } from './data-statistics/feature';
 import { feature as deviceControl } from './device-control/feature';
 import { feature as dynamicDns } from './dynamic-dns/feature';
 import { feature as dns } from './dns/feature';
+import { feature as localDns } from './local-dns/feature';
 import { feature as firewall } from './firewall/feature';
 import { feature as firewallLog } from './firewall-log/feature';
 import { groups } from './groups';
@@ -72,6 +73,7 @@ const byId: { readonly [K in FeatureId]: Feature & { id: K } } = {
   dashboard,
   internet,
   dns,
+  'local-dns': localDns,
   mode,
   wifi,
   'wifi-guest': wifiGuest,
