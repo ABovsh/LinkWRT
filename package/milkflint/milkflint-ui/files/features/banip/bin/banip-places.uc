@@ -55,6 +55,25 @@ export function new_places(dirs) {
 	return self;
 };
 
+// Where the router is, as a country code: where its internet address is, as in Live Traffic. The
+// country of the Wi-Fi only when that is not known: people set another one there. `lines` is
+// netifd's list of interfaces; those with a default route lead to the internet.
+export function home_of(lines, wifi, dirs) {
+	const places = new_places(dirs);
+	let cc = '';
+	for (let i in lines) {
+		if (!length(filter(i.route ?? [], (r) => r.mask == 0)))
+			continue;
+		for (let a in [ ...(i['ipv4-address'] ?? []), ...(i['ipv6-address'] ?? []) ])
+			cc = cc || places.of(a.address).cc;
+	}
+	places.renew();
+	for (let set in wifi)
+		if (cc == '' && match(set ?? '', /^[A-Z]{2}$/s))
+			cc = set;
+	return cc;
+};
+
 // one line of the monitor, as the map needs it. A flood (pre) has no list.
 function hit(line) {
 	const x = split(line, '\t');
