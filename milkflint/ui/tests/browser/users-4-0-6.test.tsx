@@ -89,7 +89,7 @@ test('a theme from pasted text, and a sentence when it is none', async () => {
   const screen = await render(<ImportDialog open onClose={vi.fn()} taken={[]} onImport={onImport} />);
   await screen.getByLabelText('Theme text').fill('hello');
   await screen.getByRole('button', { name: 'Import' }).click();
-  await expect.element(screen.getByRole('alert')).toHaveTextContent(/no valid JSON/);
+  await expect.element(screen.getByRole('alert')).toHaveTextContent('This is not a theme file: it has no valid JSON.');
   await screen
     .getByLabelText('Theme text')
     .fill(JSON.stringify({ name: 'Dracula', base: 'linkwrt', colors: { dark: { background: '#101010' } } }));
