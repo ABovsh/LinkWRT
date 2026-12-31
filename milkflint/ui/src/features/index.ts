@@ -5,6 +5,7 @@ import { feature as adminPassword } from './admin-password/feature';
 import { feature as backupReset } from './backup-reset/feature';
 import { feature as burrowVpn } from './burrow-vpn/feature';
 import { feature as banip } from './banip/feature';
+import { feature as banipMap } from './banip-map/feature';
 import { feature as clients } from './clients/feature';
 import { feature as cloudflared } from './cloudflared/feature';
 import { feature as contentFiltering } from './content-filtering/feature';
@@ -114,6 +115,7 @@ const byId: { readonly [K in FeatureId]: Feature & { id: K } } = {
   'content-filtering': contentFiltering,
   adguardhome,
   banip,
+  'banip-map': banipMap,
   upnp,
   'system-overview': systemOverview,
   startup,

@@ -47,6 +47,7 @@ export const featureIds = [
   'content-filtering',
   'adguardhome',
   'banip',
+  'banip-map',
   'upnp',
   'system-overview',
   'startup',

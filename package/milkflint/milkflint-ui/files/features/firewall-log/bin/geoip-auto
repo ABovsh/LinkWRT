@@ -5,6 +5,7 @@
 # download works, lookups use the database that ships in the image.
 # milkflint-firewall-log runs this while milkflint.geoip.auto is not 0.
 # "geoip-auto once" checks one time: exit 0 up to date, 1 failed, 2 no internet.
+# "geoip-auto once 7" also takes a new one when it is over 7 days old.
 
 DB=/usr/share/GeoIP/GeoLite2-Country.mmdb
 MAX_DAYS=30
@@ -32,6 +33,7 @@ check() {
 }
 
 if [ "$1" = once ]; then
+	case "$2" in '' | *[!0-9]*) ;; *) MAX_DAYS=$2 ;; esac
 	check
 	exit
 fi

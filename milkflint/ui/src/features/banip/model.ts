@@ -506,6 +506,14 @@ export function serviceOf(d: Pick<Drop, 'proto' | 'sport' | 'dport'>): string {
   return name === undefined ? port : `${name} (${port})`;
 }
 
+/** "tcp/22" → "SSH (TCP 22)", "icmp" → "ICMP" */
+export function portLabel(k: string): string {
+  const [proto = '', port = ''] = k.split('/');
+  return serviceOf({ proto, sport: '', dport: port });
+}
+
+export const setName = (s: string): string => (s === '' ? '–' : s.replace(/\.(v4|v6)(MAC)?$/, ''));
+
 export interface DropWords {
   direction: string;
   /** the address outside: who knocked (inbound), or where a device tried to go (outbound) */

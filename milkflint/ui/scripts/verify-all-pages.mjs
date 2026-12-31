@@ -48,6 +48,7 @@ const featureIds = [
   'content-filtering',
   'adguardhome',
   'banip',
+  'banip-map',
   'upnp',
   'packages',
   'luci-access',

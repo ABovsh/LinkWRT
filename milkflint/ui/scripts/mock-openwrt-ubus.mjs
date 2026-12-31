@@ -1322,6 +1322,20 @@ function milkflintStub(object, method, params = {}) {
       return { generated: NOW(), summary: {} };
     case 'milkflint.banip drops':
       return { entries: [], total: 0 };
+    case 'milkflint.banip live':
+      return {
+        ok: true,
+        now: NOW(),
+        packets: null,
+        next: '0',
+        home: 'DK',
+        listed: 0,
+        countries: {},
+        ports: [],
+        sets: [],
+        rows: [],
+        moments: [],
+      };
     case 'milkflint.banip log':
       return { lines: [] };
     case 'milkflint.banip feed_test':

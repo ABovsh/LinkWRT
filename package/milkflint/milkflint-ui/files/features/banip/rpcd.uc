@@ -453,6 +453,19 @@ function set_options(req) {
 	return ok({ action, changed, memory: mem });
 }
 
+// The live map needs the country list. LinkUI has it off until a person wants something of it: now.
+// Not for one who switched the updates of a firmware off.
+function fresh_places() {
+	const c = cursor();
+	if (access('/usr/share/milkflint/addon') && c.get('milkflint', 'geoip', 'auto') != '1') {
+		c.set('milkflint', 'geoip', 'geoip');
+		c.set('milkflint', 'geoip', 'auto', '1');
+		c.commit('milkflint');
+	}
+	if (c.get('milkflint', 'geoip', 'auto') != '0')
+		system('( /usr/libexec/milkflint/geoip-auto once 7; /etc/init.d/milkflint-firewall-log restart ) > /dev/null 2>&1 &');
+}
+
 function enable(req) {
 	if (!b.installed())
 		return fail('not_installed');
@@ -469,6 +482,7 @@ function enable(req) {
 		// LinkWRT's init: banIP's start at boot, the schedule, the monitor,
 		// and banIP itself (once)
 		system('( /etc/init.d/milkflint-banip enable; /etc/init.d/milkflint-banip restart ) > /dev/null 2>&1 &');
+		fresh_places();
 	}
 	else {
 		// its rules go at once; its service and the rest right after

@@ -2,7 +2,7 @@
 // the last day of drops, and what came since, also over the change to a new file. Run by run-plugins.sh.
 'use strict';
 
-import { mkdir, open, rename, unlink, writefile } from 'fs';
+import { mkdir, open, rename, unlink, utime, writefile } from 'fs';
 import { connect } from 'ubus';
 import { day_of, new_places, tail_of } from '/usr/libexec/milkflint/banip-places.uc';
 
@@ -49,6 +49,7 @@ writefile(FILE, line(now - 400, 'in', '1.1.1.3', 23) + line(now - 300, 'in', '1.
 let d = day_of(FILE, OLD, now);
 check(d.listed == 4 && d.countries.AU == 1 && d.countries.NL == 2 && d.nowhere == 1, 'the last day, with the old file, and nothing from before it');
 check(d.ports[0].key == 'tcp/22' && d.ports[0].count == 2 && d.sets[0].key == 'debl.v4', 'its ports and lists');
+check(d.networks[0].key == 'Example' && d.networks[0].count == 3 && length(d.addresses) == 4, 'its networks and addresses');
 check(d.rows[0].dir == 'out' && d.rows[0].ip == '203.0.113.1' && d.rows[1].ip == '1.1.1.4', 'newest first, and the address outside');
 check(d.first == now - 5000 && length(d.moments) == 4 && d.moments[0].t == now - 5000, 'the replay goes from old to new');
 
@@ -89,5 +90,14 @@ check(said?.ok == true && said.listed == 0 && said.next == '0', 'the plugin answ
 check(bus.call('milkflint.banip', 'live', { from: '0' })?.ok == true, 'and for what is new');
 for (let odd in [ '-1', 'x', "1\nx", '1;reboot', '../../etc/passwd' ])
 	check(bus.call('milkflint.banip', 'live', { from: odd })?.error == 'range', `no place in the file: ${sprintf('%J', odd)}`);
+// turning banIP on takes a newer country list when it is a week old, and each day only after a month
+const GEO = '/usr/share/GeoIP';
+system(`mkdir -p ${GEO} && echo x > ${GEO}/GeoLite2-Country.mmdb`);
+const auto = (args) => system(`/usr/libexec/milkflint/geoip-auto once ${args} > /dev/null 2>&1`);
+check(auto('7') == 0, 'a new list is good');
+utime(`${GEO}/GeoLite2-Country.mmdb`, time() - 10 * 86400);
+check(auto('') == 0 && auto('x') == 0, 'one of ten days is good for each day');
+check(auto('7') != 0, 'but not when banIP is turned on: it wants the internet');
+unlink(`${GEO}/GeoLite2-Country.mmdb`);
 system(`rm -rf ${DIR}`);
 exit(bad ? 1 : 0);

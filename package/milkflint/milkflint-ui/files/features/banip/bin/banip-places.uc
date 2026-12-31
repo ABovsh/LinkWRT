@@ -110,7 +110,7 @@ export function day_of(path, old, now) {
 	const text = read_from(path, 0);
 	const end = rindex(text, '\n') + 1;
 	const lines = [ ...split(read_from(old, 0), '\n'), ...split(substr(text, 0, end), '\n') ];
-	const countries = {}, ports = {}, sets = {}, kept = [];
+	const countries = {}, ports = {}, sets = {}, networks = {}, addresses = {}, kept = [];
 	let nowhere = 0;
 	// split() and no pattern for each line: there can be 20 000
 	for (let line in lines) {
@@ -127,6 +127,10 @@ export function day_of(path, old, now) {
 		ports[port] = (ports[port] ?? 0) + 1;
 		const set = (x[4] != '') ? x[4] : x[2];
 		sets[set] = (sets[set] ?? 0) + 1;
+		if (x[14])
+			networks[x[14]] = (networks[x[14]] ?? 0) + 1;
+		const ip = (x[1] == 'out') ? x[8] : x[7];
+		addresses[ip] = (addresses[ip] ?? 0) + 1;
 	}
 	const n = length(kept), moments = [], rows = [];
 	const step = (n > MOMENTS) ? n / (MOMENTS + 0.0) : 1;
@@ -141,7 +145,8 @@ export function day_of(path, old, now) {
 			push(rows, h);
 	}
 	return {
-		next: `${size - (length(text) - end)}`, listed: n, nowhere, countries, ports: top(ports, 8), sets: top(sets, 8),
+		next: `${size - (length(text) - end)}`, listed: n, nowhere, countries, ports: top(ports, 40), sets: top(sets, 40),
+		networks: top(networks, 40), addresses: top(addresses, 40),
 		first: n ? +split(kept[0], '\t', 2)[0] : null, moments, rows
 	};
 };

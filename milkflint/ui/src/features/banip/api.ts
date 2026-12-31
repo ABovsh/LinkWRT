@@ -508,6 +508,48 @@ export function getDrops(offset: number, limit: number, filter: DropFilter): Pro
 const logSchema = z.object({ ok: z.boolean().optional(), lines: z.array(z.string()), truncated: z.boolean().optional() });
 
 /** banIP's own lines in the system log */
+/** One blocked connection on the live map: the address outside, its country and its network. */
+const liveHitSchema = z.object({
+  t: z.number(),
+  dir: z.string(),
+  ip: z.string(),
+  set: z.string(),
+  proto: z.string(),
+  sport: z.string(),
+  dport: z.string(),
+  cc: z.string(),
+  org: z.string(),
+});
+export type LiveHit = z.output<typeof liveHitSchema>;
+
+const liveSchema = z.object({
+  ok: z.boolean().optional(),
+  error: z.string().optional(),
+  now: z.number(),
+  /** what the firewall counted since banIP started; null while counting is off */
+  packets: nullableNumber,
+  /** where the next question goes on */
+  next: z.string(),
+  /** newest first, and only the newest ones: `count` has them all */
+  rows: z.array(liveHitSchema),
+  count: z.number().optional(),
+  // only in the first answer: the last day
+  home: z.string().optional(),
+  listed: z.number().optional(),
+  countries: z.record(z.string(), z.number()).optional(),
+  ports: topSchema.optional(),
+  sets: topSchema.optional(),
+  networks: topSchema.optional(),
+  addresses: topSchema.optional(),
+  moments: z.array(liveHitSchema).optional(),
+});
+export type Live = z.output<typeof liveSchema>;
+
+/** The live map: the last day, or with `from` only what came since. */
+export function getLive(from = ''): Promise<Live> {
+  return call('milkflint.banip', 'live', { from }, liveSchema);
+}
+
 export function getProcessingLog(lines = 300): Promise<z.output<typeof logSchema>> {
   return call('milkflint.banip', 'log', { lines }, logSchema);
 }
