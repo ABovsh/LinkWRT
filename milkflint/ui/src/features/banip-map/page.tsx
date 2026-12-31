@@ -430,9 +430,14 @@ export function BanipMapPage(): ReactElement {
         title="banIP Map"
         description="Who knocks on your door right now, and gets nothing."
         actions={
-          <Button variant="outline" size="sm" asChild>
-            <a href={href('banip')}>banIP settings</a>
-          </Button>
+          <>
+            <Button variant="outline" size="sm" asChild>
+              <a href={href('firewall-log')}>Firewall Log</a>
+            </Button>
+            <Button variant="outline" size="sm" asChild>
+              <a href={href('banip')}>banIP settings</a>
+            </Button>
+          </>
         }
       />
       {s !== undefined && c !== undefined ? (

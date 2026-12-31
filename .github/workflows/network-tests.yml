@@ -12,6 +12,7 @@ on:
       - targets/gl-be14000/boot-policy.txt
       - milkflint/router-tests/Dockerfile
       - milkflint/router-tests/home-network
+      - milkflint/router-tests/image.sh
       - milkflint/router-tests/leak-network
       - milkflint/router-tests/leak-send
       - milkflint/router-tests/network-boot.sh
@@ -32,6 +33,7 @@ on:
       - targets/gl-be14000/boot-policy.txt
       - milkflint/router-tests/Dockerfile
       - milkflint/router-tests/home-network
+      - milkflint/router-tests/image.sh
       - milkflint/router-tests/leak-network
       - milkflint/router-tests/leak-send
       - milkflint/router-tests/network-boot.sh
@@ -55,7 +57,45 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Once for all jobs below, and kept: a change of the Dockerfile makes new ones.
+  images:
+    name: Test image, ${{ matrix.image }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: network
+            target: network
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Is it kept already
+        id: kept
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: test-image.tar.gz
+          key: test-image-${{ matrix.image }}-${{ hashFiles('milkflint/router-tests/Dockerfile') }}
+          lookup-only: true
+
+      - name: Make it
+        if: steps.kept.outputs.cache-hit != 'true'
+        env:
+          OPENWRT: ${{ matrix.openwrt }}
+          KEPT: test-image.tar.gz
+        run: milkflint/router-tests/image.sh ${{ matrix.target }} test
+
+      - name: Keep it
+        if: steps.kept.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: test-image.tar.gz
+          key: test-image-${{ matrix.image }}-${{ hashFiles('milkflint/router-tests/Dockerfile') }}
+
   network:
+    needs: images
     name: Packets, ${{ matrix.test }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -79,6 +119,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Take the test image
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: test-image.tar.gz
+          key: test-image-network-${{ hashFiles('milkflint/router-tests/Dockerfile') }}
+
       - name: pnpm
         uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
         with:
@@ -101,4 +147,6 @@ jobs:
         run: sudo modprobe wireguard
 
       - name: Save with the page's code and send packets
+        env:
+          KEPT: ${{ github.workspace }}/test-image.tar.gz
         run: milkflint/router-tests/run-network.sh ${{ matrix.test }}

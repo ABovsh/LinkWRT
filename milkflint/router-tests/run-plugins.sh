@@ -35,7 +35,7 @@ chmod a+x "$root"/libexec/* "$root"/cgi/*
 
 # OPENWRT=25.12.0 for another version of OpenWrt: LinkUI also runs on the older ones
 image=milkflint-router-tests-plugins${OPENWRT:+-$OPENWRT}
-docker build -t "$image" ${OPENWRT:+--build-arg "OPENWRT=$OPENWRT"} --target plugins - <"$here/Dockerfile"
+"$here/image.sh" plugins "$image"
 # in_openwrt COMMAND: in an OpenWrt of its own, so that two of them can run at the same time
 in_openwrt() {
 	docker run --rm --network none \

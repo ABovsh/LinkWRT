@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { href } from '@/lib/router';
 import { useApply } from '@/hooks/use-apply';
 import { useLoad } from '@/hooks/use-load';
 import { usePoll } from '@/hooks/use-poll';
@@ -316,7 +317,15 @@ export function FirewallLogPage(): ReactElement {
   return (
     <>
       <div className="flex flex-col gap-4">
-        <PageHeader title="Firewall Log" description="What the firewall dropped from the internet." />
+        <PageHeader
+          title="Firewall Log"
+          description="What the router’s own rules dropped from the internet. What banIP’s lists block is on the banIP Map."
+          actions={
+            <Button variant="outline" size="sm" asChild>
+              <a href={href('banip-map')}>banIP Map</a>
+            </Button>
+          }
+        />
         <ApplyStatus state={state} />
         {loading ? (
           <FormSkeleton />
