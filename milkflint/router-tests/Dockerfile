@@ -11,26 +11,30 @@ FROM openwrt/rootfs:x86-64-${OPENWRT} AS amd64
 FROM openwrt/rootfs:armsr-armv8-${OPENWRT} AS arm64
 
 FROM ${TARGETARCH} AS fast
-RUN mkdir -p /var/lock && apk update && apk add rpcd-mod-ucode blkid e2fsprogs exfat-mkfs
+# apk keeps what it has when a download breaks off, so the next time gets only the rest. A whole new
+# try of the image starts from nothing: on 2026-12-31 four of those were not enough.
+RUN mkdir -p /var/lock && printf '%s\n' '#!/bin/sh' 'for i in 1 2 3 4 5 6 7 8 9 10; do' \
+	'	apk "$@" && exit 0' '	echo "apk $1: time $i did not get everything" >&2; sleep 5' 'done' 'exit 1' >/usr/bin/get && \
+	chmod +x /usr/bin/get && get update && get add rpcd-mod-ucode blkid e2fsprogs exfat-mkfs
 
 # For run-plugins.sh: the ucode modules that the plugins import.
 FROM fast AS modules
-RUN apk add ucode-mod-fs ucode-mod-uci ucode-mod-ubus ucode-mod-uloop ucode-mod-io ucode-mod-socket ucode-mod-resolv ucode-mod-nl80211 ucode-mod-digest coreutils-stty
+RUN get add ucode-mod-fs ucode-mod-uci ucode-mod-ubus ucode-mod-uloop ucode-mod-io ucode-mod-socket ucode-mod-resolv ucode-mod-nl80211 ucode-mod-digest coreutils-stty
 
 # And what cloudflare-access.sh needs. Not in the network router: the check of a VPN server uses curl when it is there.
 FROM modules AS plugins
-RUN apk add uhttpd curl openssl-util
+RUN get add uhttpd curl openssl-util
 
 # For run-disk.sh: also the servers that share the disk.
 FROM fast AS disk
-RUN apk add losetup block-mount sfdisk blockdev dosfstools samba4-server samba4-client minidlna wsdd2
+RUN get add losetup block-mount sfdisk blockdev dosfstools samba4-server samba4-client minidlna wsdd2
 CMD ["/sbin/init"]
 
 # For the tests in milkflint/ui/tests/router: network namespaces are the devices and the internet.
 FROM modules AS network
-RUN apk add ip-full wireguard-tools mwan3
+RUN get add ip-full wireguard-tools mwan3
 # network-boot.sh installs the milkflint-ui package with its own Makefile, and all its services run.
-RUN apk add make bash coreutils-install ucode-mod-rtnl
+RUN get add make bash coreutils-install ucode-mod-rtnl
 # The firewall of this tree, not the older one of the release. check-milkflint.py compares it.
 ARG FIREWALL4=0aaebe8e42c73d767b051ae5172fe7e79b679a13
 RUN wget -qO /tmp/fw4.tar.gz https://codeload.github.com/openwrt/firewall4/tar.gz/$FIREWALL4 && \
