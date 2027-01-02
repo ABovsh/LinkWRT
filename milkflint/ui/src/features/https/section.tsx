@@ -119,7 +119,7 @@ export function CertificateCard({ h }: { h: Https }): ReactElement | null {
             <Button
               variant="outline"
               size="sm"
-              disabled={renew.phase === 'busy'}
+              disabled={renew.phase === 'busy' || h.state.phase === 'applying'}
               onClick={() => {
                 h.setRenew({ phase: 'confirm' });
               }}
@@ -223,7 +223,15 @@ export function CertificateCard({ h }: { h: Https }): ReactElement | null {
 }
 
 /** After a save that moves this page to the other protocol: where it carries on. */
-export function Moved({ url, fingerprint }: { url: string; fingerprint: string | undefined }): ReactElement {
+export function Moved({
+  url,
+  fingerprint,
+  undoMinutes,
+}: {
+  url: string;
+  fingerprint: string | undefined;
+  undoMinutes: number | undefined;
+}): ReactElement {
   const https = url.startsWith('https:');
   return (
     <Alert variant="info">
@@ -235,7 +243,10 @@ export function Moved({ url, fingerprint }: { url: string; fingerprint: string |
           <a href={url} className="font-mono font-medium text-primary underline">
             {url}
           </a>{' '}
-          and sign in again there.
+          and sign in again there
+          {undoMinutes === undefined
+            ? '.'
+            : ` within ${String(undoMinutes)} minutes. If you don’t, the router goes back to the old setting.`}
         </p>
         {https && (
           <p className="mt-1">

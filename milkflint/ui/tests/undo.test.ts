@@ -1,8 +1,10 @@
 // The automatic undo: which saves get one, how long, and what the page does.
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, mock, test } from 'node:test';
+import { renewCertificate } from '@/features/https/api';
 import {
   armUndo,
+  resumeUndo,
   timeLeft,
   UNDO_SECONDS,
   UNDO_SECONDS_RADAR,
@@ -40,12 +42,14 @@ test('texts', () => {
 
 let calls: string[] = [];
 let reachable = true;
+let left: number | null = null;
 const flush = async (): Promise<void> => {
   for (let i = 0; i < 20; i++) await Promise.resolve();
 };
 beforeEach(() => {
   calls = [];
   reachable = true;
+  left = null;
   mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   Object.assign(globalThis, {
     window: globalThis,
@@ -56,7 +60,7 @@ beforeEach(() => {
     const asked = JSON.parse(init.body) as { id: number; params: [string, string, string, unknown] }[];
     const replies = asked.map(({ id, params }) => {
       calls.push(params[2]);
-      const data = { arm: { armed: true }, confirm: { in_time: true }, status: { left: null, undone: null } }[params[2]];
+      const data = { arm: { armed: true }, confirm: { in_time: true }, status: { left, undone: null } }[params[2]];
       return { jsonrpc: '2.0', id, result: [0, data ?? {}] };
     });
     return Promise.resolve({ json: () => Promise.resolve(replies) });
@@ -110,4 +114,57 @@ test('a save that is one call to the router is watched too', async () => {
   mock.timers.tick(8000);
   await flush();
   assert.deepEqual(calls, ['status', 'arm', 'confirm']);
+});
+
+test('a new certificate cuts the connection, so it waits until the save before it is confirmed', async () => {
+  watchUndo(180, false);
+  mock.timers.tick(1000);
+  const renewed = renewCertificate();
+  await flush();
+  assert.equal(calls.length, 0);
+  mock.timers.tick(7000);
+  await renewed;
+  assert.deepEqual(calls, ['confirm', 'renew']);
+});
+
+test('a new certificate right after the page opens waits for what the router still keeps', async () => {
+  left = 170;
+  void resumeUndo();
+  const renewed = renewCertificate();
+  await flush();
+  assert.deepEqual(calls, ['status']);
+  mock.timers.tick(8000);
+  await renewed;
+  assert.deepEqual(calls, ['status', 'confirm', 'renew']);
+});
+
+test('a save while the new certificate waits is confirmed first, too', async () => {
+  watchUndo(180, false);
+  const renewed = renewCertificate();
+  mock.timers.tick(4000);
+  watchUndo(180, false);
+  mock.timers.tick(4000);
+  await flush();
+  assert.equal(calls.length, 0);
+  mock.timers.tick(4000);
+  await renewed;
+  assert.deepEqual(calls, ['confirm', 'renew']);
+});
+
+test('no new certificate while the router does not answer', async () => {
+  watchUndo(180, false);
+  reachable = false;
+  const renewed = renewCertificate();
+  mock.timers.tick(8000);
+  await flush();
+  reachable = true;
+  assert.equal(calls.length, 0);
+  mock.timers.tick(2000);
+  await renewed;
+  assert.deepEqual(calls, ['confirm', 'renew']);
+});
+
+test('a new certificate with nothing to confirm is made at once, and confirms nothing', async () => {
+  await renewCertificate();
+  assert.deepEqual(calls, ['renew']);
 });

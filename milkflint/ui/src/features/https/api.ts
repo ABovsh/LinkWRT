@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { getConfig } from '@/lib/api/uci';
 import { call } from '@/lib/ubus';
+import { confirmed } from '@/lib/undo';
 import { configOf, type HttpsConfig } from './model';
 
 const statusSchema = z.object({
@@ -40,6 +41,8 @@ export async function getHttpsConfig(): Promise<HttpsConfig | undefined> {
 
 /** Replace the router's certificate with a new one; uhttpd restarts a second after it answers. */
 export async function renewCertificate(): Promise<void> {
+  // the browser doesn't trust the new one yet, so a page over HTTPS loses the router
+  await confirmed();
   const r = await call(
     'milkflint.https',
     'renew',

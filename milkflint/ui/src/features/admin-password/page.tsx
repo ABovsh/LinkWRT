@@ -189,7 +189,7 @@ export function RouterAccessPage(): ReactElement {
       <PageHeader title="Router Access" description="Who can sign in to LinkWRT and SSH, HTTPS, and Dropbear’s keys." />
       <div className="flex flex-col gap-4">
         {h.state.phase === 'moved' ? (
-          <Moved url={h.state.url} fingerprint={h.fingerprint} />
+          <Moved url={h.state.url} fingerprint={h.fingerprint} undoMinutes={h.state.undoMinutes} />
         ) : tab === 'password' ? (
           <ApplyStatus state={pwState} />
         ) : tab === 'https' ? (

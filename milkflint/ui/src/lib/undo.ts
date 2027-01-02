@@ -95,6 +95,8 @@ export async function trialRuns(): Promise<boolean> {
 
 // one watch at a time: a newer save, or a cancel, ends the one before
 let watch = 0;
+let waiting = Promise.resolve();
+let resumed = Promise.resolve();
 
 /**
  * Have the router keep a copy before a risky save. A router that can't (its
@@ -106,6 +108,18 @@ export async function armUndo(plan: { configs: string[]; seconds: number; trial?
     () => undefined,
   );
   return reply?.armed === true;
+}
+
+/**
+ * Ends once no save of this page waits for its confirmation. For something
+ * that cuts the page's own connection: it can't confirm after that.
+ */
+export async function confirmed(): Promise<void> {
+  await resumed;
+  for (let seen; seen !== waiting;) {
+    seen = waiting;
+    await seen;
+  }
 }
 
 /** The save failed and the settings are the old ones: nothing to undo. */
@@ -153,19 +167,24 @@ export async function endTrial(): Promise<void> {
 export function watchUndo(seconds: number, wifi: boolean, settleMs = SETTLE_MS): void {
   const mine = ++watch;
   const until = Date.now() + seconds * 1000;
+  let ended = (): void => undefined;
+  waiting = new Promise((done) => {
+    ended = done;
+  });
   // A page that closes, or a phone that locks, confirms at once if it still can: nobody is locked out then.
   const leaving = (): void => {
     if (document.visibilityState === 'hidden' && mine === watch) void confirmChange().then(finish, () => undefined);
   };
   const finish = (): void => {
     document.removeEventListener('visibilitychange', leaving);
+    ended();
     if (mine !== watch) return;
     watch++;
     setState({ phase: 'idle' });
   };
   const check = async (): Promise<void> => {
     if (mine !== watch) {
-      document.removeEventListener('visibilitychange', leaving);
+      finish();
       return;
     }
     try {
@@ -173,7 +192,10 @@ export function watchUndo(seconds: number, wifi: boolean, settleMs = SETTLE_MS):
       finish();
       if (!in_time) await lookForUndone();
     } catch {
-      if (mine !== watch) return;
+      if (mine !== watch) {
+        finish();
+        return;
+      }
       setState({ phase: 'lost', until, wifi });
       window.setTimeout(() => void check(), RETRY_MS);
     }
@@ -192,7 +214,11 @@ async function lookForUndone(): Promise<void> {
  * to a new address, or the person joined the new Wi-Fi with another device).
  * Being here is the proof that nobody is locked out.
  */
-export async function resumeUndo(): Promise<void> {
+export function resumeUndo(): Promise<void> {
+  resumed = resume();
+  return resumed;
+}
+async function resume(): Promise<void> {
   try {
     const s = await call('milkflint.undo', 'status', {}, statusReply);
     if (s.undone !== null) setState({ phase: 'undone', configs: s.undone.configs, trial: s.undone.trial });
