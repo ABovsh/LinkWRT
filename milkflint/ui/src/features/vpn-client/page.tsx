@@ -97,7 +97,7 @@ import {
   renameProfile,
   upsertProfile,
 } from './profiles';
-import { checkProfile, type ProfileCheck, saveAndApplyProfiles } from './profiles-api';
+import { checkProfile, type ProfileCheck, saveAndApplyProfiles, saveProfiles } from './profiles-api';
 import { CLIENT, CLIENT_BYPASS4, CLIENT_BYPASS_DHCP, CLIENT_META, CLIENT_PEER, CLIENT_TABLE } from './sections';
 
 function ImportDialog({
@@ -1407,8 +1407,9 @@ export function VpnClientPage(): ReactElement {
             <DialogTitle>Remove the VPN?</DialogTitle>
             <DialogDescription>
               The WireGuard interface and its keys, its routing rules, its firewall zone, marks and kill switch
-              {data?.sqm === true ? ', and its Smart Queue' : ''} are removed, and every device goes out directly. To pause the
-              VPN, turn it off instead.{dirty ? ' Changes you haven’t saved are dropped too.' : ''}
+              {data?.sqm === true ? ', and its Smart Queue' : ''} are removed, and every device goes out directly. All saved
+              profiles are deleted with their keys; History still keeps the active one, so that you can go back. To pause the VPN,
+              turn it off instead.{dirty ? ' Changes you haven’t saved are dropped too.' : ''}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -1425,16 +1426,26 @@ export function VpnClientPage(): ReactElement {
               onClick={() => {
                 setConfirmRemove(false);
                 if (data === undefined) return;
+                setProfileError(undefined);
                 const changes = removal(data);
                 const banipGlobal = data.present.banip?.find((section) => section['.name'] === 'global');
                 restartBanip.current =
                   changes.some((change) => change.config === 'banip') && str(banipGlobal, 'ban_enabled') === '1';
-                void apply(
-                  changes,
-                  withSqmSync(changes, {
-                    note: 'Deleted the VPN’s interface and keys, its routing rules, its firewall zone and rules. Every device goes out directly.',
-                  }),
-                ).then((ok) => {
+                const options = withSqmSync(changes, {
+                  note: 'Deleted the VPN’s interface and keys, its saved profiles, routing rules, firewall zone and rules. Every device goes out directly.',
+                });
+                const deleteProfiles = (): Promise<unknown> =>
+                  saveProfiles({ active: undefined, profiles: [] }).catch(() => {
+                    throw new Error(
+                      'The VPN is removed, but its saved profiles with their keys may still be on this router. To delete them, set up a VPN and remove it again.',
+                    );
+                  });
+                void apply(changes, {
+                  ...options,
+                  after: async () => {
+                    await Promise.all([deleteProfiles(), options.after?.()]);
+                  },
+                }).then((ok) => {
                   if (ok) {
                     setEdit(undefined);
                     setProfilesEdit(undefined);
